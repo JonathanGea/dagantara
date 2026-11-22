@@ -33,6 +33,29 @@ Pengujian harus membuktikan business rules dan acceptance scenarios yang telah d
 - Jalankan skenario yang mengubah data di lingkungan uji terisolasi. Gunakan fixture unik tiap run dan siapkan cara membersihkan fixture atau mereset lingkungan bila run terhenti. Simpan kredensial uji di secret lokal Bruno atau variabel proses.
 - Dari `bruno/`, jalankan `bru run <folder-skenario> --env Local`, atau pilih environment `Local` dan jalankan folder itu lewat Collection Runner. Untuk smoke test, gunakan `bru run smoke --env Local`. Aktifkan `--bail` jika skenario harus berhenti saat setup gagal dan pembersihan dapat dilakukan di luar run.
 
+## Laporan HTML setelah tes Bruno
+
+Hasilkan laporan HTML pada setiap run Bruno CLI dan sertakan tautannya saat melaporkan hasil. Simpan tiap run di direktori khusus laporan di luar repository. Gunakan fixture dan hilangkan header serta body dari report agar token dan password tidak ikut tersalin. Pastikan URL request dan nama tes juga bebas data sensitif.
+
+Contoh smoke test di PowerShell dari folder `bruno/`.
+
+```powershell
+$reportDir = Join-Path $env:TEMP 'Dagantara/Bruno-Reports'
+New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+$reportName = 'smoke-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.html'
+$reportPath = Join-Path $reportDir $reportName
+bru run smoke --env Local --reporter-html $reportPath --reporter-skip-all-headers --reporter-skip-body
+$brunoExitCode = $LASTEXITCODE
+```
+
+Jika file HTML dihasilkan, sajikan direktori laporan lewat server lokal yang terikat ke `127.0.0.1`. Gunakan kembali server yang sudah menyajikan direktori tersebut. Contoh perintah di terminal terpisah pada port yang tersedia.
+
+```powershell
+python -m http.server 9323 --bind 127.0.0.1 --directory (Join-Path $env:TEMP 'Dagantara/Bruno-Reports')
+```
+
+Verifikasi bahwa `http://127.0.0.1:9323/<nama-file>.html` yang sesuai mengembalikan HTTP 200 dan memuat laporan run tersebut. Biarkan server menyala agar tautan dapat dibuka dari komputer yang menjalankannya. Gunakan `$brunoExitCode` dan ringkasan CLI untuk melaporkan status aktual, lalu sertakan tautan laporan meski ada tes yang gagal. Jika server lokal tidak tersedia, sertakan tautan ke file HTML dan jelaskan keterbatasannya.
+
 ## Skenario minimum berdasarkan dokumentasi
 
 | ID | Hal yang harus dibuktikan |
@@ -57,4 +80,4 @@ Pengujian harus membuktikan business rules dan acceptance scenarios yang telah d
 
 ## Definition of done
 
-Laporkan test yang ditambah, scenario ID yang dicakup, perintah aktual, hasil test, dan gap pengujian/keputusan yang masih terbuka.
+Laporkan test yang ditambah, scenario ID yang dicakup, perintah aktual, hasil test, tautan laporan HTML Bruno, dan gap pengujian/keputusan yang masih terbuka.
