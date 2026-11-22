@@ -10,7 +10,7 @@ Terima ide, masalah, atau usulan revisi. Baca `AGENTS.md`, `docs/README.md`, spe
 ## Bahas dan konfirmasi desain
 
 1. Temukan fakta dari repo. Petakan keputusan yang masih terbuka dan hubungan prasyaratnya. Telusuri alur nyata, termasuk kasus batas yang bisa mengubah hasil, pihak yang berwenang, kepemilikan tenant, serta dampak terhadap data atau kontrak yang sudah dipakai jika relevan.
-2. Per putaran, ajukan keputusan yang prasyaratnya sudah jelas. Beri nomor pada setiap pertanyaan dan sertakan rekomendasi, alasan, serta konsekuensi penting. Tunggu jawaban sebelum membahas keputusan turunannya. Catat keputusan yang sudah dijawab atau secara eksplisit didelegasikan.
+2. Per putaran, bahas keputusan yang prasyaratnya sudah jelas. Mulai setiap keputusan dengan pertanyaan bernomor, lalu sajikan opsi yang layak dan perbedaan pentingnya. Setelah daftar opsi, nyatakan satu pilihan yang direkomendasikan dan jelaskan mengapa pilihan itu sesuai dengan tujuan pengguna dan fakta dari repo. Sebutkan konsekuensi penting dan asumsi yang bisa mengubah rekomendasi. Minta pengguna memilih opsi atau menyesuaikannya. Tunggu jawaban sebelum membahas keputusan turunannya. Catat keputusan yang sudah dijawab atau secara eksplisit didelegasikan.
 3. Usulkan antarmuka publik tempat perilaku akan diuji. Utamakan antarmuka yang ada dan paling dekat dengan cara fitur dipakai. Jelaskan perilaku yang dapat diamati di sana.
 4. Saat keputusan yang memengaruhi hasil dan verifikasi sudah terjawab, rangkum tujuan, perilaku, batas cakupan, dan cara mengujinya. Tunggu konfirmasi pengguna sebelum menulis spec final. Jika ada keputusan penghambat yang ditunda, identifikasi cakupan yang tertahan dan minta konfirmasi atas cakupan yang bisa diselesaikan.
 
