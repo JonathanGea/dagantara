@@ -24,7 +24,7 @@ The matrix records module ownership and proposed priorities. Module specificatio
 | 6 | Inventory Management | Tenant Admin | P0 | Stock receipts, corrections, and variant availability in [v1](../specs/inventory-management.md). Reservation rules are tracked in [DEP-03](development-dependencies.md#open-decisions--blockers). |
 | 7 | Product Catalog / Discovery | Storefront | P0 | Public listing and detail are available. [Discovery v1](../specs/product-discovery.md) adds name search and one category filter. Collections remain a future discussion. |
 | 8 | Customer Management | Tenant Admin / Storefront | P0 | [Guest checkout v1](../specs/customer-management.md) and buyer identity per order. Buyer accounts are deferred. |
-| 9 | Cart Management | Storefront | P0 | Cart items and quantity |
+| 9 | Cart Management | Storefront | P0 | [Guest cart v1](../specs/cart-management.md) covers cart resumption, item changes, and stock availability. |
 | 10 | Checkout Management | Storefront | P0 | Checkout validation and order submission |
 | 11 | Order Management | Tenant Admin / Storefront | P0 | Order lifecycle and history |
 | 12 | Payment Management | Tenant Admin / Storefront | P0 | Manual transfer and admin verification |
