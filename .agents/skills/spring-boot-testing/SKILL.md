@@ -36,4 +36,4 @@ Pengujian harus membuktikan business rules dan acceptance scenarios yang telah d
 
 ## Definition of done
 
-Laporkan test yang ditambah, scenario ID yang dicakup, perintah aktual, hasil test, dan gap pengujian/keputusan yang masih terbuka.
+Laporkan test yang ditambah, scenario ID yang dicakup, perintah aktual, hasil test, tautan laporan HTML Bruno, dan gap pengujian/keputusan yang masih terbuka.
