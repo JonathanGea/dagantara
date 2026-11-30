@@ -28,6 +28,29 @@ Contoh `UM-AT-01` memerlukan bukti bahwa akun tersimpan di tenant pelaku dan rol
 
 1. Gunakan environment `Local` dan pastikan target adalah backend worktree yang sedang diuji. Gunakan `spring-boot-run` bila perlu menyiapkan atau memeriksa backend lokal. Saat dipanggil dari `implement-from-spec`, lanjutkan verifikasi lokal dalam cakupan sebagai bagian dari tugas tersebut.
 2. Dari folder `bruno/`, jalankan `bru run smoke --env Local`. Setelah smoke lulus, jalankan `bru run <folder-skenario> --env Local` untuk setiap skenario HTTP dalam cakupan. Urutkan request yang saling bergantung. Gunakan `--bail` bila pembersihan tetap bisa dijalankan setelah run berhenti.
-3. Laporkan rujukan kriteria, perintah aktual, serta hasil `pass`, `fail`, atau `not run`. Bedakan kegagalan assertion fitur dari setup yang gagal sebelum aksi. Jika membuat report, hilangkan header dan payload yang memuat rahasia atau PII.
+3. Laporkan rujukan kriteria, perintah aktual, serta hasil `pass`, `fail`, atau `not run`. Bedakan kegagalan assertion fitur dari setup yang gagal sebelum aksi.
+
+## Laporan HTML setelah tes Bruno
+
+Hasilkan laporan HTML pada setiap run Bruno CLI dan sertakan tautannya saat melaporkan hasil. Simpan tiap run di direktori khusus laporan di luar repository. Gunakan fixture dan hilangkan header serta body dari report agar token dan password tidak ikut tersalin. Pastikan URL request dan nama tes juga bebas data sensitif.
+
+Contoh smoke test di PowerShell dari folder `bruno/`.
+
+```powershell
+$reportDir = Join-Path $env:TEMP 'Dagantara/Bruno-Reports'
+New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+$reportName = 'smoke-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.html'
+$reportPath = Join-Path $reportDir $reportName
+bru run smoke --env Local --reporter-html $reportPath --reporter-skip-all-headers --reporter-skip-body
+$brunoExitCode = $LASTEXITCODE
+```
+
+Jika file HTML dihasilkan, sajikan direktori laporan lewat server lokal yang terikat ke `127.0.0.1`. Gunakan kembali server yang sudah menyajikan direktori tersebut. Contoh perintah di terminal terpisah pada port yang tersedia.
+
+```powershell
+python -m http.server 9323 --bind 127.0.0.1 --directory (Join-Path $env:TEMP 'Dagantara/Bruno-Reports')
+```
+
+Verifikasi bahwa `http://127.0.0.1:9323/<nama-file>.html` yang sesuai mengembalikan HTTP 200 dan memuat laporan run tersebut. Biarkan server menyala agar tautan dapat dibuka dari komputer yang menjalankannya. Gunakan `$brunoExitCode` dan ringkasan CLI untuk melaporkan status aktual, lalu sertakan tautan laporan meski ada tes yang gagal. Jika server lokal tidak tersedia, sertakan tautan ke file HTML dan jelaskan keterbatasannya.
 
 [Pola assertion Bruno](https://github.com/bruno-collections/bruno-agent-skills/blob/main/bruno-test-writer/references/testing-patterns.md) · [Opsi Bruno CLI](https://docs.usebruno.com/bru-cli/run/options)
