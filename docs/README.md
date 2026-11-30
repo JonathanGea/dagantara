@@ -23,7 +23,14 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 
-Draf spec untuk modul yang menunggu pembahasan ditautkan dari [Progres Modul](planning/progress.md).
+Draf spec ditautkan dari todo pembahasannya di [Progres Modul](planning/progress.md).
+
+## Memperbarui progres
+
+- Catat satu hasil yang bisa diperiksa per todo. Pertahankan ID, tautkan spec atau tiket terkait, dan sertakan prompt yang bisa disalin ke sesi baru.
+- Catat prasyarat di [Development Dependencies](planning/development-dependencies.md#prasyarat-untuk-todo). Pindahkan todo ke **Siap dikerjakan** saat prasyarat mulai terpenuhi dan ke **Sedang dikerjakan** saat pekerjaan dimulai.
+- Centang dan pindahkan todo ke **Selesai** setelah keputusan disetujui dan dicatat, atau setelah hasil implementasi dan penerimaan dalam cakupan todo terverifikasi. Tautkan hasilnya, lalu cek todo yang kini bisa dimulai. Untuk penerimaan API HTTP, jalankan `bru run --env Local` dari `bruno/`.
+- Pertahankan tautan dari draf spec ke prompt pembahasan yang masih terbuka. Regenerasi viewer setelah memperbarui tracker atau dokumen planning.
 
 ## Penggunaan dalam Pengembangan
 

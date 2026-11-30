@@ -28,7 +28,7 @@ Simpan sebagai `docs/specs/<slug>.md` dan tautkan dari `docs/README.md`. Pilih j
 
 Periksa kesiapan dari sudut pandang sesi baru. Spec dan rujukannya harus cukup untuk menentukan hasil yang dibangun, keputusan yang wajib diikuti, dan cara membuktikan hasil tanpa menggali riwayat percakapan.
 
-Setelah spec versi yang dilacak disetujui dan ditulis, centang **Spec selesai** di `docs/planning/progress.md` dan tautkan spec. Jika modul itu bertanda **Berikutnya dibahas**, pindahkan penanda ke satu modul sesuai urutan roadmap, keputusan penundaan, dan dependensi yang tercatat. Sebutkan modul berikutnya dan satu keputusan pembuka di ringkasan akhir. Ikuti petunjuk regenerasi viewer di `docs/README.md` untuk halaman baru.
+Setelah keputusan atau spec dalam cakupan todo disetujui dan dicatat, tautkan hasilnya dari todo terkait di `docs/planning/progress.md`. Perbarui status, periksa prasyarat todo lanjutan, dan regenerasi viewer sesuai bagian **Memperbarui progres** di `docs/README.md`.
 
 ## Serahkan ke implementasi
 

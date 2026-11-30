@@ -6,9 +6,76 @@
 
 This plan records interface contracts, integration gates, and workstream ownership. Approved module specifications define business behavior, UI navigation, and data models. Tenant isolation and server-side validation apply across workstreams.
 
+## Prasyarat untuk todo
+
+ID di bagian ini mengikuti [Progres Modul](progress.md). Pekerjaan dapat diambil setelah semua prasyarat mulai pada barisnya terpenuhi. Pekerjaan yang membutuhkan kontrak dapat dimulai setelah kontraknya selesai disepakati. Untuk penerimaan terintegrasi, gunakan implementasi upstream yang sudah tersedia di branch kerja. Detail keputusan bisnis tetap dicatat di spec terkait.
+
+### Pekerjaan awal MVP
+
+| Todo | Prasyarat mulai |
+| --- | --- |
+| PD-API | Kontrak publikasi dan katalog publik dari Product Management serta status varian dari Inventory v1 tersedia. |
+| CART-API | Pemetaan tenant, produk dan varian publik, saldo stok, [DEP-02](#dep-02-cart-item-availability), serta [DEP-04](#dep-04-guest-checkout-and-customer-identity) tersedia. DEP-07 berlaku pada snapshot harga di transaksi. |
+| CHK-DATA | Kebijakan tamu CM-01 sampai CM-03 dan validasi item CART-06 sudah disetujui. Pembahasan data wajib dapat berjalan sambil API Cart dikerjakan. |
+| FE-SMOKE | Workspace 0A dan proxy dev ketiga aplikasi tersedia. Penyiapan PostgreSQL dan Spring Boot lokal termasuk dalam pekerjaan ini. |
+
+### Kontrak dan API transaksi
+
+| Todo | Prasyarat mulai |
+| --- | --- |
+| TX-CONTRACT | CHK-DATA. Sepakati kontrak bersama yang cukup untuk memulai Order, Payment, Shipping, dan reservasi. Rujuk [DEP-03, DEP-06, dan DEP-07](#open-decisions--blockers). |
+| ADR-SPEC | CHK-DATA. Sepakati data alamat tujuan untuk Checkout dan snapshot Order, serta data asal minimum bersama Shipping untuk [DEP-05](#open-decisions--blockers). |
+| PAY-SPEC | TX-CONTRACT. Hubungkan bukti transfer dan verifikasi dengan status awal Order dan titik perubahan status. |
+| SHP-SPEC | TX-CONTRACT dan ADR-SPEC. Hubungkan biaya dan metode pengiriman dengan alamat dan status Order. |
+| INV-RES-SPEC | TX-CONTRACT dan PAY-SPEC. Tetapkan aturan tahan, lepas, kedaluwarsa, dan komit berdasarkan waktu pemesanan dan verifikasi pembayaran. |
+| ORD-SPEC | TX-CONTRACT, ADR-SPEC, PAY-SPEC, SHP-SPEC, dan INV-RES-SPEC. Gabungkan keputusan itu menjadi aturan transisi serta snapshot Order. |
+| CHK-SPEC | ORD-SPEC, PAY-SPEC, dan SHP-SPEC. Kontrak Order membawa hasil CHK-DATA, ADR-SPEC, dan INV-RES-SPEC. |
+| PAY-API | PAY-SPEC dan INV-RES-SPEC. Kontrak Order dari TX-CONTRACT tersedia. |
+| SHP-API | SHP-SPEC. Kontrak Order dan alamat dari TX-CONTRACT serta ADR-SPEC tersedia. |
+| INV-RES | INV-RES-SPEC. Gunakan identitas varian dan saldo Inventory yang sudah ada. |
+| ORD-API | ORD-SPEC. Mulai terhadap kontrak reservasi yang disetujui. |
+| CHK-API | CHK-SPEC dan CART-API. Mulai terhadap kontrak Order, Payment, dan Shipping yang disetujui. |
+| TX-AT | CART-API, CHK-API, ORD-API, INV-RES, PAY-API, dan SHP-API telah terintegrasi. Jalankan CART-AT-06 dan [IG-03 sampai IG-07](#integration-gates--acceptance-scenarios) pada backend. |
+| CUS-AT | Cart, Checkout, dan Order sudah terintegrasi dan Checkout dapat membuat pesanan dengan pilihan bayar dan kirim yang disetujui. Jalankan CM-AT-01 sampai CM-AT-03 dalam tahap penerimaan backend yang sama dengan TX-AT. |
+
+ADR-SPEC menetapkan tanggung jawab modul atas alamat. Pekerjaan implementasinya dilacak melalui Checkout, Order, dan Shipping sesuai cakupan yang disetujui. PAY-API dan SHP-API dapat berjalan paralel dengan ORD-API setelah prasyarat masing-masing terpenuhi. CHK-API dan ORD-API dapat berjalan paralel setelah kontrak bersama stabil dan API Cart tersedia.
+
+### Fondasi dan integrasi frontend
+
+Rencana proyek menempatkan fase fitur frontend setelah backend MVP pada cakupan yang disepakati. Fase ini dibuka setelah PD-API, TX-AT, dan CUS-AT selesai. Bootstrap 0A, prototipe Tenant Admin, tema yang sudah tersedia, dan verifikasi koneksi lokal dapat dipakai untuk menyiapkan fase tersebut.
+
+| Todo | Prasyarat mulai |
+| --- | --- |
+| 0B | Fase frontend dibuka dan 0A tersedia. Gunakan kontrak domain serta prefiks toko dari User Management, Product Management, dan Tenant Management. |
+| 0C | Fase frontend dibuka. Kontrak User Management dan prototipe Tenant Admin tersedia. Review dapat berjalan paralel dengan 0B. |
+| 1A, 1B | 0B dan 0C. Review layout dapat berjalan paralel untuk kedua aplikasi admin. |
+| SF-SPEC | Fase frontend dibuka. Halaman publik yang tersedia, Store Settings, dan kontrak Discovery menjadi acuan. |
+| 1C | 0B dan SF-SPEC. Review layout publik memakai konteks toko, navigasi, dan identitas publik yang disepakati. |
+| UI-PA-ACCESS | 1A, FE-SMOKE, dan backend User Management. |
+| UI-TA-ACCESS | 1B, FE-SMOKE, dan backend User Management. |
+| UI-PA-ACCOUNTS | UI-PA-ACCESS dan kontrak operator, role platform, serta Help Center dari tiket User Management. |
+| UI-TA-ACCOUNTS | UI-TA-ACCESS dan kontrak akun serta role tenant dari tiket User Management. |
+| UI-ONBOARD | UI-PA-ACCESS dan User 02. Gunakan konteks domain Dagantara untuk pengajuan publik. |
+| UI-TENANTS | UI-PA-ACCESS dan backend Tenant Management. |
+| UI-SKU-PATTERN | 1B dan kontrak produk, varian, serta SKU dari Product Management dan Inventory. |
+| UI-CATALOG, UI-INVENTORY | UI-TA-ACCESS dan UI-SKU-PATTERN. Integrasi katalog dan stok dapat berjalan paralel terhadap API masing-masing. |
+| UI-IDENTITY | UI-TA-ACCESS dan backend Store Settings. Gunakan halaman publik yang tersedia untuk memeriksa hasil. |
+| SF-UI | 1C, FE-SMOKE, dan kontrak identitas serta daftar dan detail publik dari Store Settings, Product Management, dan Inventory. |
+| PD-CATEGORIES | Fase frontend dibuka. Gunakan aturan kategori publik dari spec Discovery sebagai dasar kontrak. Pembahasan dapat berjalan paralel dengan review layout. |
+| PD-UI | SF-UI, PD-API, dan PD-CATEGORIES. Sumber data kategori yang disepakati harus tersedia sebelum penerimaan browser. |
+| UI-CART | SF-UI dan CART-API. |
+| UI-CHECKOUT | UI-CART, TX-AT, dan CUS-AT. Gunakan kontrak Checkout, alamat, pilihan bayar dan kirim, serta konfirmasi Order. |
+| UI-PAYMENT | UI-CHECKOUT, UI-TA-ACCESS, dan PAY-API. |
+| UI-SHIPPING | UI-CHECKOUT, UI-TA-ACCESS, dan SHP-API. Dapat berjalan paralel dengan UI-PAYMENT. |
+| MVP-AT | PD-UI, UI-PAYMENT, dan UI-SHIPPING. Ketiganya membawa alur publik, Checkout tamu, dan akses admin yang diuji di [IG-08](#integration-gates--acceptance-scenarios). |
+
+### Backlog pasca-MVP
+
+Pembahasan draf masuk ke antrean aktif setelah review MVP dan pemilihan prioritas sesuai [roadmap](module-roadmap.md#module-matrix). Gunakan hasil transaksi MVP untuk promosi, pajak, notifikasi, pelaporan, dan pengembalian. Pembahasan Subscription & Billing dimulai dari keputusan apakah Dagantara akan memakai model langganan SaaS. Tambahkan todo implementasi setelah spec dan cakupan dipilih serta disetujui.
+
 ## Dependency Semantics
 
-- **Hard:** integration or correctness requires a stable upstream behavior/contract. Downstream implementation may start with mocks, but cannot pass integration gate until upstream is ready.
+- **Hard:** integration or correctness requires a stable upstream behavior or contract. Once the documented start prerequisites are met, a downstream task can use mocks based on the approved contract. Acceptance requires the real upstream behavior.
 - **Soft:** improves the feature but can be deferred or replaced by an explicit MVP fallback.
 - **Contract-first:** teams agree on tenant context, IDs, payloads, status transitions and ownership before editing independently.
 - **Parallel:** implementation can proceed concurrently if file ownership, contracts, and database boundaries are separated.
@@ -22,7 +89,7 @@ This plan records interface contracts, integration gates, and workstream ownersh
 | User Management | Tenant identity and authorization boundaries for tenant users | Tenant Admin UI | Existing spec may advance against stable tenant contract |
 | Product Management | Tenant isolation and product/variant identity contract | Categories/collections UI polish | Can advance alongside tenant setup using agreed tenant ID |
 | Store Settings | Tenant identity | Storefront advanced theme editor | Contract for tenant settings and publication |
-| Storefront Management (basic) | Tenant resolution, public settings contract | Advanced customization | Static UI and mock data can begin immediately |
+| Storefront Management (basic) | Tenant resolution, public settings contract | Advanced customization | Start from the frontend phase and the approved layout scope |
 | Inventory Management | Tenant, product/variant IDs | Warehouse/multi-location | Variant identity for stock in v1. Reservation integration follows DEP-03. |
 | Product Catalog / Discovery | Tenant resolution, published product/variant read contract | Live inventory badge, advanced filtering | Mock public catalog contract; final gate requires real product data |
 | Customer Management | Tenant context and guest checkout policy | Buyer accounts and loyalty | [DEP-04](#dep-04-guest-checkout-and-customer-identity) defines guest identity per order |
@@ -58,7 +125,7 @@ flowchart TD
   S --> G
 ```
 
-Arrows show **integration prerequisites**, not a ban on parallel coding. A node may be built against mocks while its upstream dependency is unfinished.
+Arrows show **integration prerequisites**. Use the [todo start prerequisites](#prasyarat-untuk-todo) to determine when approved contracts allow parallel coding.
 
 ## Parallel Development Plan
 
@@ -113,7 +180,7 @@ Each agent owns its module files and tests. Shared DTOs, migrations, auth middle
 | DEP-03 | Reservation duration, expiration and payment verification timing | Inventory/Order/Payment integration |
 | DEP-05 | Shipping fee calculation, origin and delivery methods for MVP | Checkout/Shipping |
 | DEP-06 | Order/payment/shipping state machine and cancellation rules | Order/Payment/Shipping |
-| DEP-07 | Money, price snapshots, discount/tax treatment | Cart/Checkout/Order |
+| DEP-07 | Money, price snapshots, discount/tax treatment | Checkout/Order and Cart price integration |
 
 Discovery already has the publication and availability rules it needs through [PM-07 and PM-08](../specs/product-management.md#publikasi-dan-storefront) and [IM-05](../specs/inventory-management.md#ketersediaan-untuk-storefront). [Product Discovery](../specs/product-discovery.md#tenant-publikasi-dan-stok) applies those rules to public search and filters.
 

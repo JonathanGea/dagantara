@@ -36,7 +36,7 @@ description: Implementasikan spec atau tiket Dagantara. Di Orca, koordinasikan t
 - Verifikasi perilaku melalui antarmuka uji yang disepakati di spec. Gunakan Testing Decisions dan Acceptance Criteria untuk spec atau tiket, serta Acceptance Scenarios untuk format modul. Cek hasil sukses dan penolakan yang tercakup, termasuk keadaan data setelah penolakan. Jalankan tes dan build yang tersedia untuk perubahan tersebut.
 - Untuk perubahan perilaku API HTTP, ikuti `bruno-api-testing` untuk menulis dan menjalankan skenario penerimaan lokal dalam cakupan. Skill tersebut menggunakan `spring-boot-run` jika backend perlu disiapkan. Gunakan `spring-boot-testing` untuk tes Spring Boot.
 - Laporkan hasil per kriteria atau ID skenario beserta perintah dan keputusan yang masih diperlukan. Nyatakan cakupan selesai setelah perilaku yang disepakati tercakup dan semua pemeriksaan wajib lulus. Untuk tiket, tandai kriteria yang terverifikasi dan ubah status menjadi `done` dalam perubahan yang sama. Sebutkan tiket lanjutan yang prasyaratnya lengkap setelah hasil ini tersedia di branch yang akan dipakai.
-- Setelah seluruh cakupan versi modul yang dilacak selesai dan verifikasi penerimaannya lulus, centang **Kode selesai** di `docs/planning/progress.md` dan tautkan bukti penyelesaian. Dalam orkestrasi, koordinator memperbarui status modul setelah verifikasi gabungan.
+- Setelah cakupan todo terverifikasi, perbarui todo terkait di `docs/planning/progress.md` dan tautkan bukti penerimaan sesuai bagian **Memperbarui progres** di `docs/README.md`. Dalam orkestrasi, koordinator memperbarui todo setelah verifikasi gabungan.
 
 ## Buka PR ke `dev` di Dagantara
 
