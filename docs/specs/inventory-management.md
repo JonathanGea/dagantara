@@ -63,6 +63,7 @@ Versi pertama memakai satu gudang dalam tiap tenant. Petugas menerima satu kirim
 
 - Kontrak baca menerima tenant yang sudah dipetakan server dan sekumpulan UUID varian miliknya. Hasil per varian adalah `IN_STOCK` untuk saldo positif atau `OUT_OF_STOCK` untuk saldo nol. Varian yang tidak berada dalam himpunan milik tenant tidak boleh menghasilkan status dari tenant lain.
 - Status mengikuti saldo yang sudah dikonfirmasi pada pembacaan berikutnya. Visibilitas produk ditentukan oleh status publikasi di Product Management. Storefront menampilkan label **Tersedia** atau **Habis** sesuai status yang dibaca.
+- Cart membaca saldo terkini per UUID varian dan tenant dari sumber saldo yang sama. Angka stok yang boleh ditampilkan kepada pembeli mengikuti [CART-04](cart-management.md#item-dan-ketersediaan).
 
 ### Kontrak HTTP
 

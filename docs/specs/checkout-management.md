@@ -20,6 +20,8 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 **Aturan identitas.** Checkout menerima keranjang tamu dari toko yang sama dan meneruskan identitas serta kontak tamu untuk disimpan pada pesanan. Ikuti [CM-01 sampai CM-03](customer-management.md#implementation-decisions).
 
+**Validasi keranjang.** Periksa kembali kelayakan produk dan varian serta kecukupan stok saat pembeli mengirim pesanan. Tolak pengiriman bila ada item yang tidak bisa dipenuhi. Ikuti [CART-06](cart-management.md#item-dan-ketersediaan) dan verifikasi melalui [CART-AT-06](cart-management.md#testing-decisions).
+
 **Rujukan pembahasan.** [DEP-05 dan DEP-07](../planning/development-dependencies.md#open-decisions--blockers)
 
 ## Testing Decisions

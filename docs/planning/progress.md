@@ -8,12 +8,13 @@ Selesaikan spesifikasi alur bisnis dan kode backend terlebih dahulu. Setelah fas
 | --- | --- | --- |
 | **Siap dikerjakan** | [API Product Discovery v1](#product-catalog--discovery) | Implementasikan pencarian dan filter kategori dengan kontrak publikasi dan stok yang tersedia. Verifikasi `PD-AT-01` sampai `PD-AT-06` dengan Bruno. |
 | **Spec selesai** | [Customer Management](#customer-management) | [DEP-04](development-dependencies.md#dep-04-guest-checkout-and-customer-identity) menetapkan checkout tamu dan identitas pembeli per pesanan. Verifikasi melalui integrasi Cart, Checkout, dan Order. |
-| **Diskusi selanjutnya** | [Cart Management](#cart-management) | Bahas cara mengenali kembali keranjang tamu, lalu aturan item saat produk, varian, atau stok berubah (DEP-02). |
-| **Perlu keputusan bersama** | [Checkout](#checkout-management), [Order](#order-management), dan [reservasi stok](#inventory-management) | Terapkan kebijakan checkout tamu dan selaraskan kontrak Cart, snapshot harga, status awal Order, serta waktu reservasi. Penerimaan Checkout terintegrasi juga memerlukan kontrak pilihan Payment dan Shipping. |
+| **Spec selesai** | [Cart Management](#cart-management) | Implementasikan keranjang tamu dan aturan ketersediaan sesuai [DEP-02](development-dependencies.md#dep-02-cart-item-availability). Verifikasi API Cart dengan Bruno. |
+| **Diskusi selanjutnya** | [Checkout Management](#checkout-management) | Bahas data wajib untuk membuat pesanan. Gunakan aturan Cart dan kebijakan checkout tamu. |
+| **Perlu keputusan bersama** | [Checkout](#checkout-management), [Order](#order-management), dan [reservasi stok](#inventory-management) | Selaraskan snapshot harga, status awal Order, dan waktu reservasi. Penerimaan Checkout terintegrasi juga memerlukan kontrak pilihan Payment dan Shipping. |
 | **Menunggu kontrak Order** | [Payment](#payment-management) dan [Shipping](#shipping-management) | Setelah identitas dan status Order disepakati (DEP-06), implementasi transfer manual dan pemenuhan bisa maju paralel sesuai kontrak masing-masing. |
 | **Menunggu konteks alamat** | [Address & Location](#address--location-management) | Bahas data minimum dan kepemilikan alamat pesanan bersama Checkout, serta asal kirim bersama Shipping (DEP-05). |
 
-API Product Discovery bisa dikerjakan bersamaan dengan diskusi Cart Management. Checkout dan Order bisa mulai dikerjakan paralel setelah kontrak bersama disetujui. Lihat [roadmap](module-roadmap.md#module-matrix) untuk prioritas dan [dependensi pengembangan](development-dependencies.md#open-decisions--blockers) untuk rincian keputusan terbuka.
+API Product Discovery dan API Cart bisa dikerjakan bersamaan dengan diskusi Checkout Management. Checkout dan Order bisa mulai dikerjakan paralel setelah kontrak bersama disetujui. Lihat [roadmap](module-roadmap.md#module-matrix) untuk prioritas dan [dependensi pengembangan](development-dependencies.md#open-decisions--blockers) untuk rincian keputusan terbuka.
 
 Pada tahap backend, bahas kebutuhan pembeli dan admin yang menentukan data, izin, validasi, status, atau respons sistem. Contohnya, data wajib untuk membuat pesanan dibahas di Checkout. Susunan form dan jumlah layar dibahas di sesi desain UI.
 
@@ -160,10 +161,8 @@ di Progres Modul setelah semua skenario lulus.
 
 ### Cart Management
 
-**Berikutnya dibahas.** Bagaimana toko mengenali keranjang tamu ketika pengunjung kembali membuka URL toko?
-
-- [ ] Spec selesai — [Draf spec](../specs/cart-management.md)
-- [ ] Kode selesai
+- [x] Spec selesai — [Keranjang Tamu dan Ketersediaan Stok v1](../specs/cart-management.md)
+- [ ] Kode selesai — verifikasi API Cart melalui [CART-AT-01 sampai CART-AT-05](../specs/cart-management.md#testing-decisions). Jalankan CART-AT-06 dalam penerimaan integrasi Checkout.
 
 <details>
 <summary>Prompt spec Cart Management</summary>
@@ -171,17 +170,9 @@ di Progres Modul setelah semua skenario lulus.
 ```text
 $write-module-spec
 
-Gunakan docs/specs/cart-management.md sebagai kerangka awal.
-Bahas Cart Management dengan merujuk keputusan Customer Management dan DEP-02. Mulai dari
-satu keputusan. Bagaimana toko mengenali keranjang pembeli ketika ia kembali membuka URL
-toko?
-
-Ajukan satu keputusan per putaran dengan rekomendasi dan contoh konkret. Tunggu jawaban
-saya sebelum lanjut dan catat tambahan yang disepakati.
-
-Rangkum cakupan dan kriteria penerimaan untuk saya konfirmasi. Setelah saya setuju,
-lengkapi draf yang sama sesuai template skill, tautkan spec dari docs/README.md, dan
-perbarui Progres Modul.
+Bahas perubahan berikutnya untuk Cart Management. Baca docs/specs/cart-management.md.
+Mulai dari kebutuhan pembeli yang ingin saya bahas dan dampaknya terhadap keranjang tamu,
+ketersediaan varian, serta Checkout.
 ```
 
 </details>
@@ -192,18 +183,16 @@ perbarui Progres Modul.
 ```text
 $implement-from-spec cart-management
 
-Baca docs/specs/cart-management.md dan cek status modul di docs/planning/progress.md.
-Mulai implementasi setelah spec dan cakupan pengerjaan disetujui. Jika spec masih draf
-atau tiket masih menunggu persetujuan, laporkan prasyarat yang tertahan.
-
-Kerjakan cakupan yang disetujui dan jalankan kriteria penerimaannya, termasuk Bruno jika
-ada API HTTP. Perbarui Kode selesai di Progres Modul setelah seluruh cakupan versi yang
-dilacak terverifikasi.
+Implementasikan API Cart sesuai docs/specs/cart-management.md. Jalankan CART-AT-01 sampai
+CART-AT-05 dengan Bruno dan perbarui Kode selesai setelah seluruh skenario API Cart lulus.
+Penerimaan CART-AT-06 dilakukan bersama Checkout.
 ```
 
 </details>
 
 ### Checkout Management
+
+**Berikutnya dibahas.** Data apa yang wajib diisi pembeli sebelum bisa membuat pesanan?
 
 - [ ] Spec selesai — [Draf spec](../specs/checkout-management.md)
 - [ ] Kode selesai
@@ -938,7 +927,7 @@ Urutan ini adalah urutan review. Mulai pekerjaan yang prasyaratnya sudah siap pa
 | **2** | **Kelola akun dan role** — [User Management](../specs/user-management.md#role-permission-dan-akun-yang-dilindungi) | Akun operator, role Platform, dan Help Center bisa maju bersama akun staf dan role Tenant Admin. | Gunakan pola daftar, detail, dan aksi akun yang sama. Periksa bahwa tiap aplikasi memperlihatkan tindakan sesuai izin pengguna. |
 | **3** | **Katalog dan stok di Tenant Admin** — [Product](../specs/product-management.md#opsi-varian-dan-sku) + [Inventory](../specs/inventory-management.md#penerimaan-barang) | Setelah pola pemilihan produk, varian, dan SKU jelas, kategori, media, dan publikasi bisa maju bersama penerimaan, koreksi, dan saldo stok. Sesi ini bisa maju sambil jalur akun dirinci. | Perlu konteks akses Tenant Admin dan kontrak varian yang stabil. Review dari memilih SKU sampai saldo dan riwayatnya terlihat. |
 | **4** | **Identitas toko dan katalog publik** — [Store Settings](../specs/store-settings.md#isian-penyimpanan-dan-tampilan) + [Storefront](#storefront-management) + [Product](../specs/product-management.md#publikasi-dan-storefront) + [Inventory](../specs/inventory-management.md#ketersediaan-untuk-storefront) + [Discovery](../specs/product-discovery.md#perilaku-tahap-frontend) | Form identitas toko dan kerangka katalog publik bisa maju bersamaan setelah data identitas jelas. Detail produk dapat direview memakai kontrak publik yang sudah ada. | Review perubahan identitas dari admin ke toko, pencarian, pemilihan kategori, detail dan stok varian. Integrasi Discovery menunggu API dan kontrak sumber pilihan kategori. Verifikasi `PD-AT-07` sampai `PD-AT-09` dengan browser. |
-| **5** | **Alur beli di Storefront** — [Customer](../specs/customer-management.md) + [Cart](../specs/cart-management.md) + [Checkout](../specs/checkout-management.md) + [Address & Location](../specs/address-location-management.md) + [Order](../specs/order-management.md) | Rinci Cart tamu dan alamat setelah kontrak keranjang serta data wajib jelas. Satukan keduanya saat review Checkout. | Gunakan kebijakan checkout tamu. Tunggu kontrak identitas keranjang, data wajib, serta pilihan bayar dan kirim. Review dari keranjang sampai konfirmasi pesanan. |
+| **5** | **Alur beli di Storefront** — [Customer](../specs/customer-management.md) + [Cart](../specs/cart-management.md) + [Checkout](../specs/checkout-management.md) + [Address & Location](../specs/address-location-management.md) + [Order](../specs/order-management.md) | Rinci Cart berdasarkan kontrak keranjang tamu dan data stok. Rinci alamat setelah data wajib disepakati, lalu satukan keduanya saat review Checkout. | Gunakan kebijakan checkout tamu. Integrasi menunggu API Cart, data wajib, serta pilihan bayar dan kirim. Review dari keranjang sampai konfirmasi pesanan. |
 | **6** | **Pesanan setelah checkout** — [Order](../specs/order-management.md) + [Payment](../specs/payment-management.md) + [Shipping](../specs/shipping-management.md) | Desain bukti transfer dan verifikasi bisa maju bersama desain pemenuhan dan pelacakan setelah kontrak Order dan tindakan tiap aktor jelas. | Review halaman pesanan pembeli bersama tindakan admin. Periksa bahwa hasil verifikasi pembayaran dan pengiriman terlihat sesuai status yang disepakati. |
 
 ### Storefront Management

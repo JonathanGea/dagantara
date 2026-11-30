@@ -420,7 +420,7 @@ This plan records interface contracts, integration gates, and workstream ownersh
 | Product Catalog / Discovery | Tenant resolution, published product/variant read contract | Live inventory badge, advanced filtering | Mock public catalog contract; final gate requires real product data |
 | Customer Management | Tenant context and guest checkout policy | Buyer accounts and loyalty | [DEP-04](#dep-04-guest-checkout-and-customer-identity) defines guest identity per order |
 | Address & Location | Tenant context and order address contract | External geocoding | Shipping address and origin schema agreed |
-| Cart Management | Tenant, product/variant selection, guest cart and pricing snapshot contracts | — | Cart item and guest cart resumption contracts agreed |
+| Cart Management | Tenant context, product/variant eligibility and current stock quantity | Price snapshot contract for later Checkout integration (DEP-07) | [DEP-02](#dep-02-cart-item-availability) and [DEP-04](#dep-04-guest-checkout-and-customer-identity) define the initial Cart API scope |
 | Checkout Management | Cart contract, order creation contract, payment/shipping selection contracts | Promotion engine | Shared checkout request/response and validation agreed |
 | Order Management | Tenant, customer/guest identity, item/price snapshot, inventory reservation contract | Notification | State machine and idempotent order creation agreed |
 | Payment Management | Order identity/amount/state contract | Gateway integrations | Manual transfer proof and verification contract agreed |
@@ -503,7 +503,6 @@ Each agent owns its module files and tests. Shared DTOs, migrations, auth middle
 
 | ID | Decision needed | Blocks |
 | --- | --- | --- |
-| DEP-02 | Cart rules for adding or updating items when a product is withdrawn, a variant is unavailable, or stock changes. | Cart integration |
 | DEP-03 | Reservation duration, expiration and payment verification timing | Inventory/Order/Payment integration |
 | DEP-05 | Shipping fee calculation, origin and delivery methods for MVP | Checkout/Shipping |
 | DEP-06 | Order/payment/shipping state machine and cancellation rules | Order/Payment/Shipping |
@@ -518,6 +517,10 @@ Resolve blockers in their module specifications and link stable requirement IDs 
 ### DEP-01 Tenant lifecycle
 
 [Tenant Management v1](../specs/tenant-management.md#implementation-decisions) defines how operators change tenant status, how inactive tenants retain their store address, and how storefront and internal access are suspended and restored. [Changing the store URL](../specs/tenant-management.md#further-notes) is a deferred enhancement.
+
+### DEP-02 Cart item availability
+
+[Cart Management v1](../specs/cart-management.md#item-dan-ketersediaan) preserves existing selections, reports current stock for eligible Cart items, rejects additions that cannot be fulfilled, and requires Checkout to revalidate all items before creating an order.
 
 ### DEP-04 Guest checkout and customer identity
 
@@ -550,7 +553,7 @@ The matrix records module ownership and proposed priorities. Module specificatio
 | 6 | Inventory Management | Tenant Admin | P0 | Stock receipts, corrections, and variant availability in [v1](../specs/inventory-management.md). Reservation rules are tracked in [DEP-03](development-dependencies.md#open-decisions--blockers). |
 | 7 | Product Catalog / Discovery | Storefront | P0 | Public listing and detail are available. [Discovery v1](../specs/product-discovery.md) adds name search and one category filter. Collections remain a future discussion. |
 | 8 | Customer Management | Tenant Admin / Storefront | P0 | [Guest checkout v1](../specs/customer-management.md) and buyer identity per order. Buyer accounts are deferred. |
-| 9 | Cart Management | Storefront | P0 | Cart items and quantity |
+| 9 | Cart Management | Storefront | P0 | [Guest cart v1](../specs/cart-management.md) covers cart resumption, item changes, and stock availability. |
 | 10 | Checkout Management | Storefront | P0 | Checkout validation and order submission |
 | 11 | Order Management | Tenant Admin / Storefront | P0 | Order lifecycle and history |
 | 12 | Payment Management | Tenant Admin / Storefront | P0 | Manual transfer and admin verification |
@@ -755,6 +758,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
+- [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md)
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 
@@ -1034,6 +1038,7 @@ Versi pertama memakai satu gudang dalam tiap tenant. Petugas menerima satu kirim
 
 - Kontrak baca menerima tenant yang sudah dipetakan server dan sekumpulan UUID varian miliknya. Hasil per varian adalah `IN_STOCK` untuk saldo positif atau `OUT_OF_STOCK` untuk saldo nol. Varian yang tidak berada dalam himpunan milik tenant tidak boleh menghasilkan status dari tenant lain.
 - Status mengikuti saldo yang sudah dikonfirmasi pada pembacaan berikutnya. Visibilitas produk ditentukan oleh status publikasi di Product Management. Storefront menampilkan label **Tersedia** atau **Habis** sesuai status yang dibaca.
+- Cart membaca saldo terkini per UUID varian dan tenant dari sumber saldo yang sama. Angka stok yang boleh ditampilkan kepada pembeli mengikuti [CART-04](cart-management.md#item-dan-ketersediaan).
 
 ### Kontrak HTTP
 
@@ -1158,7 +1163,7 @@ Referensi Tenant Admin menempatkan Products, Categories, Brands, Collections, da
 - Daftar publik menampilkan kartu dengan nama, harga rupiah, dan foto pertama bila tersedia. Detail menampilkan nama, harga, deskripsi bila tersedia, kategori, galeri, serta opsi dan kombinasi varian yang terdaftar. ID produk dan varian pada respons publik cukup untuk resolusi dan tampilan.
 - Galeri awal menampilkan media produk dalam urutan tetap. Saat ada nilai terpilih yang punya media, tampilkan media untuk nilai terpilih pertama menurut urutan opsi. Tampilkan galeri awal bila tidak ada nilai terpilih yang memiliki foto. Pada contoh Warna lalu Ukuran, memilih Hitam menampilkan foto Hitam, dan pemilihan ukuran tidak menggantinya jika foto Hitam tersedia.
 - Untuk produk beropsi, evaluasi stok saat pilihan membentuk satu varian terdaftar. Pilihan yang belum lengkap meminta pengunjung melengkapinya. Kombinasi yang tidak terdaftar ditandai sebagai kombinasi yang tidak disediakan toko. Produk tanpa opsi langsung menggunakan varian bawaan.
-- Baca status dari [Inventory Management](inventory-management.md#ketersediaan-untuk-storefront) dengan tenant dan UUID varian. Saldo positif ditampilkan sebagai **Tersedia**, saldo nol sebagai **Habis**. Produk terbit dapat dilihat meski semua variannya habis. Informasi publik ketersediaan berupa status. Sumber saldo dan agregat angka tersedia melalui API admin Inventory.
+- Baca status dari [Inventory Management](inventory-management.md#ketersediaan-untuk-storefront) dengan tenant dan UUID varian. Saldo positif ditampilkan sebagai **Tersedia**, saldo nol sebagai **Habis**. Produk terbit dapat dilihat meski semua variannya habis. Daftar dan detail katalog publik menampilkan status ketersediaan. [Cart Management](cart-management.md#item-dan-ketersediaan) menampilkan angka stok hanya untuk varian yang memenuhi aturan keranjang. API admin Inventory menyediakan saldo dan agregat angka.
 
 ### Kontrak HTTP
 
@@ -1520,6 +1525,79 @@ Verifikasi melalui API Cart dan Checkout setelah kontraknya tersedia dan penyimp
 
 Terapkan CM-01 dan CM-02 dalam alur Cart dan Checkout, serta CM-03 saat Checkout membuat pesanan melalui Order. Kriteria CM-AT-01 sampai CM-AT-03 menjadi bagian penerimaan integrasi alur tersebut.
 </script>
+  <script id="offline-cart-management" type="text/markdown" data-doc="specs/cart-management.md">
+# Cart Management — Keranjang Tamu dan Ketersediaan Stok v1
+
+> **Status — Disetujui.** Spesifikasi ini menetapkan aturan keranjang tamu dan menyelesaikan [DEP-02](../planning/development-dependencies.md#dep-02-cart-item-availability).
+
+## Problem Statement
+
+Pembeli ingin melanjutkan pilihannya saat kembali ke toko. Selama ia pergi, stok bisa berubah atau toko bisa menarik produk dan varian dari penjualan. Pembeli perlu melihat pilihan sebelumnya dan memahami perubahan yang harus ia tanggapi sebelum memesan.
+
+## Solution
+
+Simpan keranjang tamu per toko dan kenali keranjang saat pembeli kembali lewat browser yang sama. Tampilkan stok terkini pada pilihan yang masih dijual. Jika suatu pilihan tidak bisa dipenuhi, pertahankan item dan jumlahnya, lalu tunjukkan pilihannya di keranjang agar pembeli bisa menyesuaikan sebelum mengirim pesanan.
+
+## User Stories
+
+1. Sebagai pembeli tamu, saya bisa melanjutkan keranjang saat membuka kembali toko di browser yang sama agar saya tidak perlu memilih ulang.
+2. Sebagai pembeli tamu, saya bisa menambah varian, mengubah jumlah, dan menghapus item agar keranjang mencerminkan pilihan saya.
+3. Sebagai pembeli yang kembali, saya bisa melihat jumlah stok terbaru dan peringatan saat pilihan saya tidak bisa dipenuhi agar saya tahu apa yang perlu disesuaikan.
+4. Sebagai pembeli yang melihat produk atau varian ditarik, saya bisa mengenali dan menghapus pilihan tersebut agar dapat memesan item lain di keranjang.
+
+## Implementation Decisions
+
+### Identitas dan penyimpanan keranjang
+
+- **CART-01 — Keranjang tamu per toko.** Simpan item di server dan kenali keranjang dengan penanda acak yang diterbitkan server dalam cookie persisten browser. Ikat penanda pada tenant yang dipetakan dari URL toko. Cakupan cookie mengikuti alamat toko, termasuk prefiks bila ada, dan harus tersedia bagi Cart dan Checkout. Toko berbeda pada hostname yang sama punya penanda terpisah. Semua baca dan tulis keranjang memerlukan kecocokan tenant dan penanda. Browser tanpa penanda yang valid untuk toko itu melihat keranjang kosong dan dapat memulai keranjang melalui penambahan yang valid. Terapkan [CM-01 dan CM-02](customer-management.md#implementation-decisions).
+- **CART-02 — Melanjutkan keranjang.** Selama penanda tersedia di browser yang sama, kembalikan keranjang beserta pilihan tersimpannya tanpa pengosongan karena lama tidak aktif. Pembukaan kembali mengevaluasi ketersediaan terbaru tanpa mengubah pilihan tersimpan.
+
+Sajikan penanda melalui cookie `HttpOnly` dengan cakupan hostname toko dan atribut `Secure` pada HTTPS. Lindungi mutasi berbasis cookie dari permintaan lintas origin dan tetapkan `Cache-Control: no-store` pada respons Cart.
+
+### Item dan ketersediaan
+
+- **CART-03 — Tambah, ubah, dan hapus.** Simpan paling banyak satu item per UUID varian dalam satu keranjang, dengan jumlah bilangan bulat positif. Cek bahwa produk masih terbit, varian masih dijual di toko tersebut, dan jumlah akhir dapat dipenuhi saat item baru ditambah atau jumlah dinaikkan. Tolak perubahan yang gagal validasi tanpa mengubah keranjang. Pembeli dapat mengurangi jumlah yang sudah tersimpan atau menghapus item, termasuk ketika item masih bermasalah. Setelah pengurangan, evaluasi kembali apakah jumlah baru bisa dipenuhi.
+- **CART-04 — Stok terkini.** Gunakan saldo terkini per varian dari [Inventory](inventory-management.md#ketersediaan-untuk-storefront). Cart boleh menampilkan angka stok untuk varian yang dijual di toko tersebut dan sudah ada di keranjang atau sedang ditambahkan. Jika stok cukup, tampilkan jumlah stok terkini. Jika stok kurang, termasuk saat nol, pertahankan jumlah pilihan dan tampilkan peringatan. Aturan publikasi produk dan varian mengikuti [Product Management](product-management.md#publikasi-dan-storefront).
+- **CART-05 — Produk atau varian ditarik.** Jika produk kembali ke Draft atau varian sudah tidak disediakan, tampilkan item tersimpan sebagai **Tidak tersedia** dengan nama produk dan pilihan varian yang sudah diketahui pembeli. Simpan label pilihan saat item ditambahkan agar tetap bisa ditampilkan jika varian sudah tidak dapat dibaca. Tahan penambahan jumlah pada pilihan tersebut. Saat produk atau varian yang sama kembali tersedia, evaluasi lagi terhadap stok saat itu.
+- **CART-06 — Syarat saat mengirim pesanan.** Checkout membaca keranjang dalam konteks toko yang sama dan memeriksa ulang publikasi, ketersediaan varian, serta kecukupan stok untuk semua item saat pembeli mengirim pesanan. Jika masih ada item yang gagal pemeriksaan, tolak pengiriman tanpa membuat pesanan. Pembeli bisa menyesuaikan atau menghapus pilihan bermasalah dan mencoba lagi.
+
+### Kontrak HTTP Cart
+
+Gunakan jalur Storefront relatif terhadap URL toko, yaitu `/api/v1/storefront/cart` dengan prefiks toko bila berlaku. Gunakan pola `ApiResponse` untuk sukses dan `ProblemDetail` untuk penolakan sesuai kontrak backend Dagantara.
+
+| Operasi | Hasil |
+| --- | --- |
+| `GET /api/v1/storefront/cart` | `200` dengan item keranjang atau daftar kosong. |
+| `PUT /api/v1/storefront/cart/items/{variantId}` dengan `quantity` | Tetapkan jumlah akhir item. `200` dengan keadaan keranjang setelah perubahan. |
+| `DELETE /api/v1/storefront/cart/items/{variantId}` | Hapus item dari keranjang. `200` dengan keadaan keranjang setelah perubahan. |
+
+Setiap item memuat identitas produk dan varian, label pilihan, jumlah pilihan, dan status Cart `AVAILABLE`, `INSUFFICIENT_STOCK`, atau `UNAVAILABLE`. Varian yang masih dijual memuat `availableQuantity`. Untuk `UNAVAILABLE`, gunakan identitas dan label yang sudah tersimpan di keranjang.
+
+Tolak jumlah yang tidak valid dengan `400`. Gunakan `404` untuk toko yang tidak tersedia dan untuk penambahan varian baru yang tidak bisa diakses dalam konteks toko. Gunakan `409` jika jumlah yang diminta melebihi stok atau jika pembeli menaikkan jumlah item tersimpan yang tidak lagi dijual. Pada penolakan karena stok, sertakan `availableQuantity` untuk varian tersebut. Hasil baca dan penolakan hanya mencakup data dari toko yang dipetakan server.
+
+## Testing Decisions
+
+Jalankan `bru run --env Local` dari `bruno/`. Gunakan Toko Kopi Gayo dengan produk terbit **Kopi Arabika Gayo**, varian **250 g**, dan Toko B dengan identitas katalog berbeda. Uji Cart melalui API tanpa autentikasi pembeli. Jalankan skenario pengiriman pesanan setelah integrasi Checkout tersedia.
+
+| ID | Kondisi dan tindakan | Hasil yang harus teramati |
+| --- | --- | --- |
+| **CART-AT-01** (CART-01, CART-02) | Tambahkan dua bungkus 250 g, lalu baca lagi keranjang dengan penanda yang sama saat perubahan terakhir sudah berumur lebih dari tujuh hari. Baca lagi dari klien tanpa penanda. | Keranjang pertama tetap berisi dua bungkus. Klien tanpa penanda melihat keranjang kosong. |
+| **CART-AT-02** (CART-01, CART-03) | Buat keranjang di Toko Kopi Gayo. Coba baca, ubah, dan hapus item dari URL Toko B dengan penanda dan varian toko asal. | Toko B tidak menampilkan isi keranjang asal atau stok varian tersebut. Keranjang di Toko Kopi Gayo tetap sama. Keranjang yang dibuat secara sah di Toko B bisa dibuka kembali secara independen. |
+| **CART-AT-03** (CART-03, CART-04) | Simpan satu bungkus saat stok dua, lalu minta jumlah akhir tiga. Baca ulang keranjang, ubah jumlah menjadi dua, dan coba penulisan jumlah yang tidak valid. | Permintaan tiga ditolak dengan `409` dan `availableQuantity` bernilai dua. Jumlah tersimpan tetap satu sampai permintaan jumlah dua berhasil. Input jumlah yang tidak valid ditolak dengan `400` dan jumlah tetap dua. |
+| **CART-AT-04** (CART-04) | Simpan dua bungkus saat stok 10. Turunkan stok menjadi enam, lalu satu, dan baca keranjang setiap kali. | Pada stok enam, status `AVAILABLE` dan angka enam terlihat. Pada stok satu, status `INSUFFICIENT_STOCK` dan angka satu terlihat, sedangkan jumlah pilihan tetap dua. Setelah jumlah dikurangi menjadi satu, status kembali `AVAILABLE`. |
+| **CART-AT-05** (CART-03, CART-05) | Uji produk yang kembali ke Draft dan varian yang tidak lagi dijual dengan dua data uji. Pada setiap kasus, baca item tersimpan, coba menambah jumlah dan menambah varian tersebut ke keranjang baru. Hapus satu item yang bermasalah. Pada kasus lain, buat pilihan yang sama tersedia kembali dan baca keranjang. | Item tersimpan mempertahankan label dan jumlah dengan status `UNAVAILABLE`. Kedua bentuk penambahan ditolak. Item yang dipilih untuk dihapus hilang. Item yang dipulihkan kembali `AVAILABLE` jika stok cukup. |
+| **CART-AT-06** (CART-06, integrasi Checkout) | Siapkan keranjang valid. Setelah pembeli meninjau keranjang, turunkan stok di bawah jumlah pilihan atau tarik produk/varian sebelum permintaan pengiriman pesanan. Ulangi pengiriman setelah jumlah disesuaikan, item bermasalah dihapus, atau produk/varian kembali tersedia. | Setiap pengiriman yang masih bermasalah ditolak tanpa membuat pesanan. Checkout dapat membuat pesanan setelah semua pilihan bisa dipenuhi dan data checkout lainnya valid. |
+
+## Out of Scope
+
+- Pemulihan keranjang lintas browser atau perangkat dan akun pembeli.
+- Reservasi stok ([DEP-03](../planning/development-dependencies.md#open-decisions--blockers)), penguncian harga, dan snapshot harga pesanan ([DEP-07](../planning/development-dependencies.md#open-decisions--blockers)).
+- Isian checkout, siklus pesanan, dan perlakuan keranjang setelah pesanan berhasil dibuat. Tahap frontend memakai hasil API untuk menampilkan stok dan peringatan di keranjang.
+
+## Further Notes
+
+API Cart dan CART-AT-01 sampai CART-AT-05 bisa dikerjakan dengan kontrak tenant, katalog, dan inventaris yang tersedia. Terapkan CART-06 dan jalankan CART-AT-06 bersama [Checkout Management](checkout-management.md). Uji checkout tamu lintas modul mengikuti [CM-AT-01 sampai CM-AT-03](customer-management.md#testing-decisions).
+</script>
   <script id="offline-progress" type="text/markdown" data-doc="planning/progress.md">
 # Progres Modul Dagantara
 
@@ -1531,12 +1609,13 @@ Selesaikan spesifikasi alur bisnis dan kode backend terlebih dahulu. Setelah fas
 | --- | --- | --- |
 | **Siap dikerjakan** | [API Product Discovery v1](#product-catalog--discovery) | Implementasikan pencarian dan filter kategori dengan kontrak publikasi dan stok yang tersedia. Verifikasi `PD-AT-01` sampai `PD-AT-06` dengan Bruno. |
 | **Spec selesai** | [Customer Management](#customer-management) | [DEP-04](development-dependencies.md#dep-04-guest-checkout-and-customer-identity) menetapkan checkout tamu dan identitas pembeli per pesanan. Verifikasi melalui integrasi Cart, Checkout, dan Order. |
-| **Diskusi selanjutnya** | [Cart Management](#cart-management) | Bahas cara mengenali kembali keranjang tamu, lalu aturan item saat produk, varian, atau stok berubah (DEP-02). |
-| **Perlu keputusan bersama** | [Checkout](#checkout-management), [Order](#order-management), dan [reservasi stok](#inventory-management) | Terapkan kebijakan checkout tamu dan selaraskan kontrak Cart, snapshot harga, status awal Order, serta waktu reservasi. Penerimaan Checkout terintegrasi juga memerlukan kontrak pilihan Payment dan Shipping. |
+| **Spec selesai** | [Cart Management](#cart-management) | Implementasikan keranjang tamu dan aturan ketersediaan sesuai [DEP-02](development-dependencies.md#dep-02-cart-item-availability). Verifikasi API Cart dengan Bruno. |
+| **Diskusi selanjutnya** | [Checkout Management](#checkout-management) | Bahas data wajib untuk membuat pesanan. Gunakan aturan Cart dan kebijakan checkout tamu. |
+| **Perlu keputusan bersama** | [Checkout](#checkout-management), [Order](#order-management), dan [reservasi stok](#inventory-management) | Selaraskan snapshot harga, status awal Order, dan waktu reservasi. Penerimaan Checkout terintegrasi juga memerlukan kontrak pilihan Payment dan Shipping. |
 | **Menunggu kontrak Order** | [Payment](#payment-management) dan [Shipping](#shipping-management) | Setelah identitas dan status Order disepakati (DEP-06), implementasi transfer manual dan pemenuhan bisa maju paralel sesuai kontrak masing-masing. |
 | **Menunggu konteks alamat** | [Address & Location](#address--location-management) | Bahas data minimum dan kepemilikan alamat pesanan bersama Checkout, serta asal kirim bersama Shipping (DEP-05). |
 
-API Product Discovery bisa dikerjakan bersamaan dengan diskusi Cart Management. Checkout dan Order bisa mulai dikerjakan paralel setelah kontrak bersama disetujui. Lihat [roadmap](module-roadmap.md#module-matrix) untuk prioritas dan [dependensi pengembangan](development-dependencies.md#open-decisions--blockers) untuk rincian keputusan terbuka.
+API Product Discovery dan API Cart bisa dikerjakan bersamaan dengan diskusi Checkout Management. Checkout dan Order bisa mulai dikerjakan paralel setelah kontrak bersama disetujui. Lihat [roadmap](module-roadmap.md#module-matrix) untuk prioritas dan [dependensi pengembangan](development-dependencies.md#open-decisions--blockers) untuk rincian keputusan terbuka.
 
 Pada tahap backend, bahas kebutuhan pembeli dan admin yang menentukan data, izin, validasi, status, atau respons sistem. Contohnya, data wajib untuk membuat pesanan dibahas di Checkout. Susunan form dan jumlah layar dibahas di sesi desain UI.
 
@@ -1683,10 +1762,8 @@ di Progres Modul setelah semua skenario lulus.
 
 ### Cart Management
 
-**Berikutnya dibahas.** Bagaimana toko mengenali keranjang tamu ketika pengunjung kembali membuka URL toko?
-
-- [ ] Spec selesai — [Draf spec](../specs/cart-management.md)
-- [ ] Kode selesai
+- [x] Spec selesai — [Keranjang Tamu dan Ketersediaan Stok v1](../specs/cart-management.md)
+- [ ] Kode selesai — verifikasi API Cart melalui [CART-AT-01 sampai CART-AT-05](../specs/cart-management.md#testing-decisions). Jalankan CART-AT-06 dalam penerimaan integrasi Checkout.
 
 <details>
 <summary>Prompt spec Cart Management</summary>
@@ -1694,17 +1771,9 @@ di Progres Modul setelah semua skenario lulus.
 ```text
 $write-module-spec
 
-Gunakan docs/specs/cart-management.md sebagai kerangka awal.
-Bahas Cart Management dengan merujuk keputusan Customer Management dan DEP-02. Mulai dari
-satu keputusan. Bagaimana toko mengenali keranjang pembeli ketika ia kembali membuka URL
-toko?
-
-Ajukan satu keputusan per putaran dengan rekomendasi dan contoh konkret. Tunggu jawaban
-saya sebelum lanjut dan catat tambahan yang disepakati.
-
-Rangkum cakupan dan kriteria penerimaan untuk saya konfirmasi. Setelah saya setuju,
-lengkapi draf yang sama sesuai template skill, tautkan spec dari docs/README.md, dan
-perbarui Progres Modul.
+Bahas perubahan berikutnya untuk Cart Management. Baca docs/specs/cart-management.md.
+Mulai dari kebutuhan pembeli yang ingin saya bahas dan dampaknya terhadap keranjang tamu,
+ketersediaan varian, serta Checkout.
 ```
 
 </details>
@@ -1715,18 +1784,16 @@ perbarui Progres Modul.
 ```text
 $implement-from-spec cart-management
 
-Baca docs/specs/cart-management.md dan cek status modul di docs/planning/progress.md.
-Mulai implementasi setelah spec dan cakupan pengerjaan disetujui. Jika spec masih draf
-atau tiket masih menunggu persetujuan, laporkan prasyarat yang tertahan.
-
-Kerjakan cakupan yang disetujui dan jalankan kriteria penerimaannya, termasuk Bruno jika
-ada API HTTP. Perbarui Kode selesai di Progres Modul setelah seluruh cakupan versi yang
-dilacak terverifikasi.
+Implementasikan API Cart sesuai docs/specs/cart-management.md. Jalankan CART-AT-01 sampai
+CART-AT-05 dengan Bruno dan perbarui Kode selesai setelah seluruh skenario API Cart lulus.
+Penerimaan CART-AT-06 dilakukan bersama Checkout.
 ```
 
 </details>
 
 ### Checkout Management
+
+**Berikutnya dibahas.** Data apa yang wajib diisi pembeli sebelum bisa membuat pesanan?
 
 - [ ] Spec selesai — [Draf spec](../specs/checkout-management.md)
 - [ ] Kode selesai
@@ -2461,7 +2528,7 @@ Urutan ini adalah urutan review. Mulai pekerjaan yang prasyaratnya sudah siap pa
 | **2** | **Kelola akun dan role** — [User Management](../specs/user-management.md#role-permission-dan-akun-yang-dilindungi) | Akun operator, role Platform, dan Help Center bisa maju bersama akun staf dan role Tenant Admin. | Gunakan pola daftar, detail, dan aksi akun yang sama. Periksa bahwa tiap aplikasi memperlihatkan tindakan sesuai izin pengguna. |
 | **3** | **Katalog dan stok di Tenant Admin** — [Product](../specs/product-management.md#opsi-varian-dan-sku) + [Inventory](../specs/inventory-management.md#penerimaan-barang) | Setelah pola pemilihan produk, varian, dan SKU jelas, kategori, media, dan publikasi bisa maju bersama penerimaan, koreksi, dan saldo stok. Sesi ini bisa maju sambil jalur akun dirinci. | Perlu konteks akses Tenant Admin dan kontrak varian yang stabil. Review dari memilih SKU sampai saldo dan riwayatnya terlihat. |
 | **4** | **Identitas toko dan katalog publik** — [Store Settings](../specs/store-settings.md#isian-penyimpanan-dan-tampilan) + [Storefront](#storefront-management) + [Product](../specs/product-management.md#publikasi-dan-storefront) + [Inventory](../specs/inventory-management.md#ketersediaan-untuk-storefront) + [Discovery](../specs/product-discovery.md#perilaku-tahap-frontend) | Form identitas toko dan kerangka katalog publik bisa maju bersamaan setelah data identitas jelas. Detail produk dapat direview memakai kontrak publik yang sudah ada. | Review perubahan identitas dari admin ke toko, pencarian, pemilihan kategori, detail dan stok varian. Integrasi Discovery menunggu API dan kontrak sumber pilihan kategori. Verifikasi `PD-AT-07` sampai `PD-AT-09` dengan browser. |
-| **5** | **Alur beli di Storefront** — [Customer](../specs/customer-management.md) + [Cart](../specs/cart-management.md) + [Checkout](../specs/checkout-management.md) + [Address & Location](../specs/address-location-management.md) + [Order](../specs/order-management.md) | Rinci Cart tamu dan alamat setelah kontrak keranjang serta data wajib jelas. Satukan keduanya saat review Checkout. | Gunakan kebijakan checkout tamu. Tunggu kontrak identitas keranjang, data wajib, serta pilihan bayar dan kirim. Review dari keranjang sampai konfirmasi pesanan. |
+| **5** | **Alur beli di Storefront** — [Customer](../specs/customer-management.md) + [Cart](../specs/cart-management.md) + [Checkout](../specs/checkout-management.md) + [Address & Location](../specs/address-location-management.md) + [Order](../specs/order-management.md) | Rinci Cart berdasarkan kontrak keranjang tamu dan data stok. Rinci alamat setelah data wajib disepakati, lalu satukan keduanya saat review Checkout. | Gunakan kebijakan checkout tamu. Integrasi menunggu API Cart, data wajib, serta pilihan bayar dan kirim. Review dari keranjang sampai konfirmasi pesanan. |
 | **6** | **Pesanan setelah checkout** — [Order](../specs/order-management.md) + [Payment](../specs/payment-management.md) + [Shipping](../specs/shipping-management.md) | Desain bukti transfer dan verifikasi bisa maju bersama desain pemenuhan dan pelacakan setelah kontrak Order dan tindakan tiap aktor jelas. | Review halaman pesanan pembeli bersama tindakan admin. Periksa bahwa hasil verifikasi pembayaran dan pengiriman terlihat sesuai status yang disepakati. |
 
 ### Storefront Management

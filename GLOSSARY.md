@@ -19,3 +19,7 @@ Pencatatan masuk satu kiriman ke gudang yang berisi satu atau lebih SKU dan juml
 ## Saldo Stok
 
 Jumlah unit hasil transaksi stok yang sudah dikonfirmasi untuk satu varian di satu gudang. Total per produk atau opsi dihitung dari saldo variannya.
+
+## Keranjang Tamu
+
+Pilihan varian dan jumlah milik pengunjung Storefront yang berbelanja tanpa akun. Keranjang terikat pada satu toko dan bisa dibuka kembali melalui penanda yang tersimpan di browser pengunjung.

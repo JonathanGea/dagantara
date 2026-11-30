@@ -27,7 +27,7 @@ This plan records interface contracts, integration gates, and workstream ownersh
 | Product Catalog / Discovery | Tenant resolution, published product/variant read contract | Live inventory badge, advanced filtering | Mock public catalog contract; final gate requires real product data |
 | Customer Management | Tenant context and guest checkout policy | Buyer accounts and loyalty | [DEP-04](#dep-04-guest-checkout-and-customer-identity) defines guest identity per order |
 | Address & Location | Tenant context and order address contract | External geocoding | Shipping address and origin schema agreed |
-| Cart Management | Tenant, product/variant selection, guest cart and pricing snapshot contracts | — | Cart item and guest cart resumption contracts agreed |
+| Cart Management | Tenant context, product/variant eligibility and current stock quantity | Price snapshot contract for later Checkout integration (DEP-07) | [DEP-02](#dep-02-cart-item-availability) and [DEP-04](#dep-04-guest-checkout-and-customer-identity) define the initial Cart API scope |
 | Checkout Management | Cart contract, order creation contract, payment/shipping selection contracts | Promotion engine | Shared checkout request/response and validation agreed |
 | Order Management | Tenant, customer/guest identity, item/price snapshot, inventory reservation contract | Notification | State machine and idempotent order creation agreed |
 | Payment Management | Order identity/amount/state contract | Gateway integrations | Manual transfer proof and verification contract agreed |
@@ -110,7 +110,6 @@ Each agent owns its module files and tests. Shared DTOs, migrations, auth middle
 
 | ID | Decision needed | Blocks |
 | --- | --- | --- |
-| DEP-02 | Cart rules for adding or updating items when a product is withdrawn, a variant is unavailable, or stock changes. | Cart integration |
 | DEP-03 | Reservation duration, expiration and payment verification timing | Inventory/Order/Payment integration |
 | DEP-05 | Shipping fee calculation, origin and delivery methods for MVP | Checkout/Shipping |
 | DEP-06 | Order/payment/shipping state machine and cancellation rules | Order/Payment/Shipping |
@@ -125,6 +124,10 @@ Resolve blockers in their module specifications and link stable requirement IDs 
 ### DEP-01 Tenant lifecycle
 
 [Tenant Management v1](../specs/tenant-management.md#implementation-decisions) defines how operators change tenant status, how inactive tenants retain their store address, and how storefront and internal access are suspended and restored. [Changing the store URL](../specs/tenant-management.md#further-notes) is a deferred enhancement.
+
+### DEP-02 Cart item availability
+
+[Cart Management v1](../specs/cart-management.md#item-dan-ketersediaan) preserves existing selections, reports current stock for eligible Cart items, rejects additions that cannot be fulfilled, and requires Checkout to revalidate all items before creating an order.
 
 ### DEP-04 Guest checkout and customer identity
 
