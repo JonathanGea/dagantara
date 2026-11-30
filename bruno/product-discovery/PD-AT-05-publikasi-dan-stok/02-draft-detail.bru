@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-05 Detail Draft dengan stok menghasilkan 404
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products/d4000000-0000-4000-8000-000000000004
+  body: none
+  auth: none
+}
+
+tests {
+  const { expectNotFound } = require("./product-discovery/expected.js");
+
+  test("Detail Draft dengan stok menghasilkan 404", function () {
+    expectNotFound(expect, res);
+  });
+}

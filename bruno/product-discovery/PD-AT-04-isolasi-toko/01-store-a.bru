@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-04 URL berprefiks mengembalikan ID dan harga Toko A
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("URL berprefiks mengembalikan ID dan harga Toko A", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA]);
+  });
+}

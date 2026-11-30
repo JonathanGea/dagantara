@@ -1,0 +1,24 @@
+meta {
+  name: PD-AT-04 Alamat langsung mengembalikan ID dan harga Toko B
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{pdDirectUrl}}/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000005
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const baseUrl = bru.getEnvVar("baseUrl");
+  bru.setVar("pdDirectUrl", baseUrl.replace("://localhost", "://127.0.0.1"));
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Alamat langsung mengembalikan ID dan harga Toko B", function () {
+    expectPage(expect, res, [cards.arabikaB]);
+  });
+}

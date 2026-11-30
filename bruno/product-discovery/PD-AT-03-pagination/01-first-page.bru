@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-03 Halaman pertama menampilkan Biji dengan total dua produk
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000001&size=1&page=0
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Halaman pertama menampilkan Biji dengan total dua produk", function () {
+    expectPage(expect, res, [cards.biji], { totalElements: 2, size: 1 });
+  });
+}

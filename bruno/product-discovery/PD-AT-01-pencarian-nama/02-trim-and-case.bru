@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-01 Kapitalisasi dan spasi tepi menghasilkan kartu yang sama
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=%20ARABIKA%20
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Kapitalisasi dan spasi tepi menghasilkan kartu yang sama", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA]);
+  });
+}

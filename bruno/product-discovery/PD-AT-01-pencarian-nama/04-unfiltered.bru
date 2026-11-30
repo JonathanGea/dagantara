@@ -1,0 +1,20 @@
+meta {
+  name: PD-AT-01 Daftar tanpa kriteria berisi tiga produk terbit
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Daftar tanpa kriteria berisi tiga produk terbit", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA, cards.tehGayo]);
+    bru.setVar("pdUnfiltered", res.getBody());
+  });
+}

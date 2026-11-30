@@ -1,0 +1,20 @@
+meta {
+  name: PD-AT-01 Kueri spasi mempertahankan data dan metadata daftar
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=%20%20%20
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Kueri spasi mempertahankan data dan metadata daftar", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA, cards.tehGayo]);
+    expect(res.getBody()).to.deep.equal(bru.getVar("pdUnfiltered"));
+  });
+}

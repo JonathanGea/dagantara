@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-04 UUID kategori yang tidak dikenal juga menghasilkan daftar kosong
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000099
+  body: none
+  auth: none
+}
+
+tests {
+  const { expectPage } = require("./product-discovery/expected.js");
+
+  test("UUID kategori yang tidak dikenal juga menghasilkan daftar kosong", function () {
+    expectPage(expect, res, []);
+  });
+}

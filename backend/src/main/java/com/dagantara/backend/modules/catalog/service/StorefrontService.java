@@ -41,7 +41,12 @@ public class StorefrontService {
     }
 
     public Page<ProductCard> list(UUID tenantId, Pageable page) {
-        return storefront.listPublished(tenantId, PageableRules.enforce(page, Set.of()));
+        return list(tenantId, page, null, null);
+    }
+
+    public Page<ProductCard> list(UUID tenantId, Pageable page, String query, UUID categoryId) {
+        String search = query == null ? "" : query.strip();
+        return storefront.listPublished(tenantId, PageableRules.enforce(page, Set.of()), search, categoryId);
     }
 
     public ProductDetail detail(UUID tenantId, UUID productId) {

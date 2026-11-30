@@ -1,0 +1,18 @@
+meta {
+  name: PD-AT-04 Kategori yang bukan UUID menghasilkan 400
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?categoryId=kopi
+  body: none
+  auth: none
+}
+
+tests {
+  test("Kategori yang bukan UUID menghasilkan 400", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.include({ status: 400, errorCode: "INVALID_PARAMETER" });
+  });
+}
