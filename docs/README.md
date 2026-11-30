@@ -1,38 +1,35 @@
 # Dagantara
 
-> **AI-Ready Development Specification** · Multi-tenant e-commerce
-
 Dagantara adalah platform e-commerce multi-tenant. Setiap tenant beroperasi dalam ruang data miliknya sendiri.
 
 ## Dokumentasi Modul
 
-- [User Management](user-management.md)
-- [Product Management](product-management.md)
+- [Progres Modul](planning/progress.md)
+- [Module Roadmap & Ownership](planning/module-roadmap.md)
+- [Development Dependencies & Parallel Workstreams](planning/development-dependencies.md)
 
-## Aturan Membaca untuk AI Developer
+## Spesifikasi Perubahan
 
-1. **Source of truth:** file Markdown modul adalah sumber spesifikasi. `README.md` adalah indeks dan pedoman; `index.html` hanya viewer.
-2. **Keputusan final:** implementasikan hanya aturan, fitur, dan relasi yang sudah disepakati di modul. Jangan menjadikan contoh, struktur referensi, atau dugaan sebagai requirement.
-3. **Batas navigasi:** entri pada Admin UI Structure menjelaskan lokasi UI. Nama submenu saja tidak otomatis menetapkan fitur, CRUD, API, atau halaman turunannya.
-4. **Keputusan yang dibutuhkan:** jika sebuah spesifikasi belum menentukan hal esensial, laporkan dependensinya dan jangan menentukan sendiri. Kerjakan bagian lain yang tidak bergantung pada keputusan tersebut.
-5. **Pengerjaan terarah:** implementasikan satu cakupan kecil dengan mengacu pada ID Functional Specification. Jangan menambah fitur di luar cakupan tugas.
-6. **Verifikasi:** cocokkan hasil dengan Business Rules, Data Model, dan Acceptance Scenarios yang relevan. Jangan menyimpulkan fitur sudah terimplementasi hanya karena dokumentasinya tersedia.
-7. **Konsistensi:** pertahankan aturan tenant isolation, role-based permissions, serta integritas relasi yang telah disepakati.
-8. **Penulisan dokumen:** simpan satu modul per file Markdown. Tulis keputusan yang berlaku, bukan alternatif atau fitur yang tidak dipilih; jangan mengulang informasi tanpa kebutuhan.
+Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa ekstensi dapat dipakai untuk memilih spec.
 
-## Struktur Spesifikasi Modul
+- [User Management — Akses Platform dan Tenant](specs/user-management.md)
+- [Product Management](specs/product-management.md)
+- [Tenant Management — Penonaktifan dan Aktivasi Kembali Tenant](specs/tenant-management.md)
+- [Inventory Management](specs/inventory-management.md)
+- [Store Settings — Identitas Publik Toko](specs/store-settings.md)
+- [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
+- [Customer Management — Checkout Tamu v1](specs/customer-management.md)
+- [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md)
+- [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
+- [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 
-| Bagian | Tujuan |
-| --- | --- |
-| **Module Overview** | Tujuan dan tanggung jawab modul. |
-| **Admin UI Structure** | Menu, submenu, halaman, fitur, dan aksi yang diketahui. |
-| **Functional Specification** | Perilaku sistem yang diberi ID agar mudah dijadikan tugas AI. |
-| **Business Rules** | Invarian, validasi, dan pembatasan yang wajib dipatuhi. |
-| **Data Model** | ERD, fungsi tabel, relasi, dan constraint yang telah ditentukan. |
-| **Acceptance Scenarios** | Situasi dan hasil terukur untuk menguji implementasi. |
-
-Gunakan diagram Mermaid apabila membantu menjelaskan data atau workflow. Tambahkan detail permission, lifecycle, atau hubungan antarmodul hanya bila sudah ada keputusan yang relevan.
+Draf spec untuk modul yang menunggu pembahasan ditautkan dari [Progres Modul](planning/progress.md).
 
 ## Penggunaan dalam Pengembangan
 
-Saat meminta AI mengimplementasikan fitur, sebutkan file modul, ID spesifikasi, dan batas pekerjaan. AI harus membaca seluruh aturan terkait sebelum mengubah kode, lalu memverifikasi acceptance scenario yang sesuai.
+- [Aturan kerja repository](../AGENTS.md) memuat sumber requirement, invarian domain, dan alur verifikasi.
+- [Panduan Penggunaan Skill](guides/skill-guide.md) memuat alur pembahasan, desain, implementasi, dan contoh prompt.
+
+## Regenerasi viewer
+
+Setelah mengubah skill, dokumen yang tampil di viewer, atau daftar dan judul tiket, jalankan `powershell -ExecutionPolicy Bypass -File .\docs\viewer\generate-skills.ps1` dari root repository. Skrip menanamkan skill dari `.agents/skills/`, daftar tiket dari `docs/tickets/`, dan salinan dokumen di `index.html`. Viewer membaca tiket dan draf spec dari file Markdown masing-masing. Untuk halaman baru yang akan tampil di indeks, tambahkan tautan di sini dan blok `data-doc` di viewer agar halaman juga tersedia saat HTML dibuka langsung.
