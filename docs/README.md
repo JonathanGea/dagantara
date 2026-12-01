@@ -27,9 +27,10 @@ Draf spec ditautkan dari todo pembahasannya di [Progres Modul](planning/progress
 
 ## Memperbarui progres
 
-- Catat satu hasil yang bisa diperiksa per todo. Pertahankan ID, tautkan spec atau tiket terkait, dan sertakan prompt yang bisa disalin ke sesi baru.
-- Catat prasyarat di [Development Dependencies](planning/development-dependencies.md#prasyarat-untuk-todo). Pindahkan todo ke **Siap dikerjakan** saat prasyarat mulai terpenuhi dan ke **Sedang dikerjakan** saat pekerjaan dimulai.
-- Centang dan pindahkan todo ke **Selesai** setelah keputusan disetujui dan dicatat, atau setelah hasil implementasi dan penerimaan dalam cakupan todo terverifikasi. Tautkan hasilnya, lalu cek todo yang kini bisa dimulai. Untuk penerimaan API HTTP, jalankan `bru run --env Local` dari `bruno/`.
+- Catat **Spec selesai** dan **Kode selesai** pada entri tiap modul. Pertahankan ID pekerjaan, tautkan spec atau tiket terkait, dan sertakan prompt yang bisa disalin ke sesi baru.
+- Catat prasyarat di [Development Dependencies](planning/development-dependencies.md#prasyarat-untuk-todo). Tautkan pekerjaan yang bisa dimulai dari bagian **Siap dikerjakan**.
+- Saat pekerjaan benar-benar dimulai, beri tanda **Sedang dikerjakan** pada checklist tahap yang terkait dan tambahkan tautan ke modul di ringkasan atas. Lepas tanda dan tautan saat pekerjaan selesai atau berhenti. Entri modul tetap di bagian asalnya.
+- Centang **Spec selesai** setelah spec disetujui dan dicatat. Centang **Kode selesai** setelah implementasi dan penerimaan dalam cakupan yang dilacak terverifikasi. Tautkan buktinya, lalu cek pekerjaan berikutnya yang bisa dimulai. Untuk penerimaan API HTTP, jalankan `bru run --env Local` dari `bruno/`.
 - Pertahankan tautan dari draf spec ke prompt pembahasan yang masih terbuka. Regenerasi viewer setelah memperbarui tracker atau dokumen planning.
 
 ## Penggunaan dalam Pengembangan
