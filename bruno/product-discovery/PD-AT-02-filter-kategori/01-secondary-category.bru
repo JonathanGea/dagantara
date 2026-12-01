@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-02 Kategori sekunder menghasilkan satu kartu
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?categoryId=d3000000-0000-4000-8000-000000000002
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Kategori sekunder menghasilkan satu kartu", function () {
+    expectPage(expect, res, [cards.arabikaA]);
+  });
+}

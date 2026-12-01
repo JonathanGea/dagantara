@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_PRODUCTS;
@@ -52,8 +53,10 @@ public class StorefrontController {
     }
 
     @GetMapping({STOREFRONT_API_PRODUCTS, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS})
-    public ApiResponse<List<ProductCard>> list(HttpServletRequest request, Pageable page) {
-        return ApiResponse.paged("Products", storefront.list(tenantId(request), page));
+    public ApiResponse<List<ProductCard>> list(HttpServletRequest request, Pageable page,
+                                               @RequestParam(name = "q", required = false) String query,
+                                               @RequestParam(name = "categoryId", required = false) UUID categoryId) {
+        return ApiResponse.paged("Products", storefront.list(tenantId(request), page, query, categoryId));
     }
 
     @GetMapping({STOREFRONT_API_PRODUCTS + "/{productId}", STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS + "/{productId}"})

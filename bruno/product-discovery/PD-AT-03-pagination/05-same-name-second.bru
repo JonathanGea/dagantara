@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-03 ID kedua muncul pada halaman berikutnya
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/pd-ties/api/v1/storefront/products?q=S%C3%89RI&size=1&page=1
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("ID kedua muncul pada halaman berikutnya", function () {
+    expectPage(expect, res, [cards.tieSecond], { totalElements: 2, size: 1, page: 1 });
+  });
+}

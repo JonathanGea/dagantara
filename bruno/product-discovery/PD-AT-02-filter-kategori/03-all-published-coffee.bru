@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-02 Kopi mencakup semua produk terbit terkait termasuk Teh Gayo
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?categoryId=d3000000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Kopi mencakup semua produk terbit terkait termasuk Teh Gayo", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA, cards.tehGayo]);
+  });
+}

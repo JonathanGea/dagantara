@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-01 Persen diperlakukan sebagai karakter literal
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=%25
+  body: none
+  auth: none
+}
+
+tests {
+  const { expectPage } = require("./product-discovery/expected.js");
+
+  test("Persen diperlakukan sebagai karakter literal", function () {
+    expectPage(expect, res, []);
+  });
+}

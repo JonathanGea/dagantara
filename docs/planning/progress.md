@@ -4,20 +4,7 @@
 
 ## Sedang dikerjakan
 
-### Product Catalog / Discovery
-
-- [ ] **PD-API — Tuntaskan API pencarian dan filter kategori.** Perubahan API dan fixture sudah ada di workspace lokal. Penerimaan masih terbuka. [Spec](../specs/product-discovery.md) · [Prasyarat](development-dependencies.md#pekerjaan-awal-mvp)
-
-<details>
-<summary>Prompt PD-API</summary>
-
-```text
-$implement-from-spec product-discovery
-
-Lanjutkan API pencarian nama dan filter kategori dari perubahan lokal yang sudah ada. Tinjau git status dan diff sebelum mengedit. Selesaikan koleksi Bruno di bruno/product-discovery, jalankan PD-AT-01 sampai PD-AT-06, dan tautkan hasil verifikasi ke PD-API di docs/planning/progress.md. Kontrol halaman dan PD-AT-07 sampai PD-AT-09 dilacak di PD-UI.
-```
-
-</details>
+Belum ada todo yang sedang dikerjakan.
 
 ## Siap dikerjakan
 
@@ -564,11 +551,23 @@ Jalankan IG-08 dari docs/planning/development-dependencies.md pada aplikasi yang
 - [x] **Store Settings — Spec dan backend identitas publik toko.** [Spec dan dua tiket selesai](../specs/store-settings.md#implementation-tickets) · [Verifikasi gabungan](../tickets/store-settings/02-logo-toko.md#verifikasi-gabungan)
 - [x] **Inventory Management — Spec dan backend penerimaan, koreksi, serta saldo.** [Spec dan dua tiket selesai](../specs/inventory-management.md#implementation-tickets)
 - [x] **Product Discovery — Spec pencarian dan filter publik.** [Spec](../specs/product-discovery.md)
+- [x] **PD-API — API pencarian nama dan filter kategori pada katalog publik.** [Spec](../specs/product-discovery.md) · [Verifikasi PD-AT-01 sampai PD-AT-06](../../bruno/product-discovery/README.md#hasil-verifikasi)
 - [x] **Customer Management — Spec kebijakan checkout tamu v1.** [Spec](../specs/customer-management.md)
 - [x] **Cart Management — Spec keranjang tamu dan ketersediaan stok.** [Spec](../specs/cart-management.md)
 - [x] **0A — Bootstrap Angular dan Tailwind untuk tiga aplikasi.** [Verifikasi instalasi, dev, build, dan proxy dengan server uji](../../frontend/README.md#verifikasi-0a)
 - [x] **Tenant Admin — Token tema warna terpusat.** [Spec](../specs/tenant-admin-color-theme.md) · [Implementasi theme.css](../../frontend/apps/tenant-admin/src/theme.css)
 - [x] **Tenant Admin — Tema Light, Dark, dan Ikuti Sistem.** TA-MODE-AT-01 sampai TA-MODE-AT-04 tercatat lulus di Chromium desktop dan seluler. Build Tenant Admin lulus. [Skenario penerimaan](../specs/tenant-admin-light-dark-theme.md#testing-decisions)
+
+<details>
+<summary>Prompt verifikasi ulang PD-API</summary>
+
+```text
+$implement-from-spec product-discovery
+
+Verifikasi ulang API pencarian nama dan filter kategori sesuai bruno/product-discovery/README.md. Jalankan PD-AT-01 sampai PD-AT-06. Kontrol halaman dan PD-AT-07 sampai PD-AT-09 dilacak di PD-UI.
+```
+
+</details>
 
 ## Backlog pasca-MVP
 

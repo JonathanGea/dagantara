@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-04 URL toko yang tidak terpetakan menghasilkan 404
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/pd-missing/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+tests {
+  const { expectNotFound } = require("./product-discovery/expected.js");
+
+  test("URL toko yang tidak terpetakan menghasilkan 404", function () {
+    expectNotFound(expect, res);
+  });
+}

@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-03 Halaman kedua menampilkan Kopi dengan total dua produk
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000001&size=1&page=1
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Halaman kedua menampilkan Kopi dengan total dua produk", function () {
+    expectPage(expect, res, [cards.arabikaA], { totalElements: 2, size: 1, page: 1 });
+  });
+}

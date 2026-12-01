@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-01 Potongan nama menghasilkan dua kartu sesuai urutan
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabik
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Potongan nama menghasilkan dua kartu sesuai urutan", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA]);
+  });
+}

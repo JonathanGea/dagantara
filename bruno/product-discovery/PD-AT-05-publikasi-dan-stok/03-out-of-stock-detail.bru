@@ -1,0 +1,34 @@
+meta {
+  name: PD-AT-05 Detail produk terbit menunjukkan dua varian habis
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products/d4000000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards } = require("./product-discovery/expected.js");
+
+  test("Detail produk terbit menunjukkan dua varian habis", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.success).to.equal(true);
+    expect(body.data).to.include({ id: cards.arabikaA.id, name: cards.arabikaA.name, priceIdr: cards.arabikaA.priceIdr });
+    expect(body.data.variants).to.have.deep.members([
+      {
+        id: "d5000000-0000-4000-8000-000000000001",
+        optionValueIds: ["d8000000-0000-4000-8000-000000000001"],
+        availability: "OUT_OF_STOCK"
+      },
+      {
+        id: "d5000000-0000-4000-8000-000000000002",
+        optionValueIds: ["d8000000-0000-4000-8000-000000000002"],
+        availability: "OUT_OF_STOCK"
+      }
+    ]);
+  });
+}

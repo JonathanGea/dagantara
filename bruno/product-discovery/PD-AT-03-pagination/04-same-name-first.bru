@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-03 Nama sama diurutkan mulai dari ID terkecil
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/pd-ties/api/v1/storefront/products?q=S%C3%89RI&size=1&page=0
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Nama sama diurutkan mulai dari ID terkecil", function () {
+    expectPage(expect, res, [cards.tieFirst], { totalElements: 2, size: 1 });
+  });
+}

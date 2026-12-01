@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-03 Kategori berbeda memperbarui kartu dan total halaman pertama
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabika&categoryId=d3000000-0000-4000-8000-000000000002&size=1&page=0
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Kategori berbeda memperbarui kartu dan total halaman pertama", function () {
+    expectPage(expect, res, [cards.arabikaA], { size: 1 });
+  });
+}

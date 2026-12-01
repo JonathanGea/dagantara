@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-01 Arabika cocok di nama dan mengecualikan Draft serta kecocokan deskripsi
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=arabika
+  body: none
+  auth: none
+}
+
+tests {
+  const { cards, expectPage } = require("./product-discovery/expected.js");
+
+  test("Arabika cocok di nama dan mengecualikan Draft serta kecocokan deskripsi", function () {
+    expectPage(expect, res, [cards.biji, cards.arabikaA]);
+  });
+}

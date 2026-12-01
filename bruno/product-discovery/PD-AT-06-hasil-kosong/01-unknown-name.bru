@@ -1,0 +1,19 @@
+meta {
+  name: PD-AT-06 Nama yang tidak cocok menghasilkan daftar dan total kosong
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pd-v1/api/v1/storefront/products?q=tidak-ada-produk-ini
+  body: none
+  auth: none
+}
+
+tests {
+  const { expectPage } = require("./product-discovery/expected.js");
+
+  test("Nama yang tidak cocok menghasilkan daftar dan total kosong", function () {
+    expectPage(expect, res, []);
+  });
+}

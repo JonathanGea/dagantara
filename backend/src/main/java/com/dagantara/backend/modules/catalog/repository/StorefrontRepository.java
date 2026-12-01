@@ -11,13 +11,23 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class StorefrontRepository {
+    private static final String PUBLISHED_FILTER = """
+            WHERE p.tenant_id = :tenantId AND p.status = 'PUBLISHED'
+              AND (:query = '' OR strpos(
+                  lower(p.name COLLATE "und-x-icu"), lower(:query COLLATE "und-x-icu")) > 0)
+              AND (CAST(:categoryId AS uuid) IS NULL OR EXISTS (
+                  SELECT 1 FROM product_categories pc
+                  WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id AND pc.category_id = :categoryId
+              ))
+            """;
+
     private final JdbcClient jdbc;
 
     public StorefrontRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    public Page<ProductCard> listPublished(UUID tenantId, Pageable page) {
+    public Page<ProductCard> listPublished(UUID tenantId, Pageable page, String query, UUID categoryId) {
         List<ProductCard> items = jdbc.sql("""
                 SELECT p.id, p.name, p.price_idr, photo.url
                 FROM products p
@@ -26,13 +36,15 @@ public class StorefrontRepository {
                     WHERE m.tenant_id = p.tenant_id AND m.product_id = p.id
                     ORDER BY m.created_at, m.id LIMIT 1
                 ) photo ON true
-                WHERE p.tenant_id = :tenantId AND p.status = 'PUBLISHED'
+                """ + PUBLISHED_FILTER + """
                 ORDER BY p.name, p.id LIMIT :size OFFSET :offset
-                """).param("tenantId", tenantId).param("size", page.getPageSize()).param("offset", page.getOffset())
+                """).param("tenantId", tenantId).param("query", query).param("categoryId", categoryId)
+                .param("size", page.getPageSize()).param("offset", page.getOffset())
                 .query((row, index) -> new ProductCard(row.getObject("id", UUID.class), row.getString("name"),
                         row.getLong("price_idr"), row.getString("url"))).list();
-        long total = jdbc.sql("SELECT count(*) FROM products WHERE tenant_id = :tenantId AND status = 'PUBLISHED'")
-                .param("tenantId", tenantId).query(Long.class).single();
+        long total = jdbc.sql("SELECT count(*) FROM products p " + PUBLISHED_FILTER)
+                .param("tenantId", tenantId).param("query", query).param("categoryId", categoryId)
+                .query(Long.class).single();
         return new PageImpl<>(items, page, total);
     }
 }

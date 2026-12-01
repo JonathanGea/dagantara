@@ -17,7 +17,7 @@ Excluded by decision: automated database migration tooling, Redis/cache, rate li
 
 ## Development
 
-1. Install JDK 25 and PostgreSQL 15 or later.
+1. Install JDK 25 and PostgreSQL 15 or later with ICU support. Storefront name search uses the `und-x-icu` collation.
 2. Create an empty PostgreSQL database named dagantara, apply migrations 01–12 below in order, and grant your local database user access.
 3. Copy `.env.example` to `.env`. Set `DB_PASSWORD` and `APP_JWT_SECRET_BASE64`. The `dev` profile defaults to PostgreSQL at `127.0.0.1:5433` with user `dagantara_app`. Set `DB_URL` and `DB_USERNAME` if your local instance differs. Export the values before launching Spring Boot.
 4. Generate a signing secret: `openssl rand -base64 48`. Do not reuse one secret across environments.
