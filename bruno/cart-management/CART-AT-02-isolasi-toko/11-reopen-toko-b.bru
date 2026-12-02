@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-02 Toko B membaca item dan stok dari katalognya sendiri
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Toko B membaca item dan stok dari katalognya sendiri", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("teh", 1, "AVAILABLE", 7)]);
+  });
+}

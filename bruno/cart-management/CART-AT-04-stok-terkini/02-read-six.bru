@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-04 Stok enam terbaca dengan status AVAILABLE
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  require("./cart-management/fixture.js").setStock(bru, 6);
+}
+
+tests {
+  test("Stok enam terbaca dengan status AVAILABLE", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 2, "AVAILABLE", 6)]);
+  });
+}

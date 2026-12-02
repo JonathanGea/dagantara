@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-03 PUT mengganti jumlah menjadi dua pada satu item
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 2}
+}
+
+tests {
+  test("PUT mengganti jumlah menjadi dua pada satu item", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 2, "AVAILABLE", 2)]);
+  });
+}

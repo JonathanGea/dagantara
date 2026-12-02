@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-05 Varian Robusta tersimpan sebelum ditarik
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 2}
+}
+
+tests {
+  test("Varian Robusta tersimpan sebelum ditarik", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 2, "AVAILABLE", 10), item("robusta", 2, "AVAILABLE", 8)]);
+  });
+}

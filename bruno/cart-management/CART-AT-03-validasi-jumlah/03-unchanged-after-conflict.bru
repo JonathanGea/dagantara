@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-03 Penolakan stok mempertahankan jumlah satu
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Penolakan stok mempertahankan jumlah satu", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 1, "AVAILABLE", 2)]);
+  });
+}

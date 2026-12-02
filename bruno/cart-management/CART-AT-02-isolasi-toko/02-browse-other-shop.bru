@@ -1,0 +1,23 @@
+meta {
+  name: CART-AT-02 Cookie toko asal tidak ikut ke prefiks Toko B
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const found = await bru.cookies.jar().hasCookie("{{baseUrl}}/cart-toko-b/api/v1/storefront/cart", "dagantara_cart_cart-gayo");
+  if (found) throw new Error("Cookie Gayo is visible at the Toko B prefix");
+}
+
+tests {
+  test("Cookie toko asal tidak ikut ke prefiks Toko B", function () {
+    const { expectCart } = require("./cart-management/expected.js");
+    expectCart(expect, res, []);
+  });
+}

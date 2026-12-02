@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-05 Item Draft dapat dihapus dari keranjang
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-gayo={{gayoToken}}
+}
+
+tests {
+  test("Item Draft dapat dihapus dari keranjang", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("robusta", 2, "UNAVAILABLE")]);
+  });
+}

@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-02 Keranjang alamat langsung terbaca dari cookie hostname tersebut
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{directUrl}}/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Keranjang alamat langsung terbaca dari cookie hostname tersebut", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("teh", 2, "AVAILABLE", 7)]);
+  });
+}

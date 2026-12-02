@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-05 Penambahan jumlah pada produk Draft ditolak
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 3}
+}
+
+tests {
+  test("Penambahan jumlah pada produk Draft ditolak", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 409, "UNAVAILABLE");
+  });
+}

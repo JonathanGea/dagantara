@@ -1,0 +1,28 @@
+meta {
+  name: CART-AT-02 Toko Kopi Gayo menyimpan pilihan asal
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 2}
+}
+
+script:pre-request {
+  require("./cart-management/fixture.js").setPublished(bru, true);
+  require("./cart-management/fixture.js").setStock(bru, 10);
+}
+
+tests {
+  test("Toko Kopi Gayo menyimpan pilihan asal", function () {
+    const { expectCart, item, captureCookie } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 2, "AVAILABLE", 10)]);
+    captureCookie(expect, res, bru, "/cart-gayo", "gayoToken");
+  });
+}

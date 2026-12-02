@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-03 Angka di luar rentang penyimpanan ditolak
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 9223372036854775808}
+}
+
+tests {
+  test("Angka di luar rentang penyimpanan ditolak", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 400, "INVALID_REQUEST_BODY");
+  });
+}

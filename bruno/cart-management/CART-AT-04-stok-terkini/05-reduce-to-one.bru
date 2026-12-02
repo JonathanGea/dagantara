@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-04 Pengurangan menjadi satu mengembalikan status AVAILABLE pada stok satu
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 1}
+}
+
+script:pre-request {
+  require("./cart-management/fixture.js").setStock(bru, 1);
+}
+
+tests {
+  test("Pengurangan menjadi satu mengembalikan status AVAILABLE pada stok satu", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 1, "AVAILABLE", 1)]);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-02 Mutasi berpenanda dengan Origin lain ditolak
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: https://other.example
+}
+
+tests {
+  test("Mutasi berpenanda dengan Origin lain ditolak", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 403, "FORBIDDEN");
+  });
+}

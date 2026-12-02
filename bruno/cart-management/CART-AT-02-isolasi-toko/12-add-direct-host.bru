@@ -1,0 +1,27 @@
+meta {
+  name: CART-AT-02 Alamat domain langsung menerbitkan cookie pada path root
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{directUrl}}/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000004
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 2}
+}
+
+script:pre-request {
+  bru.setVar("directUrl", bru.getEnvVar("baseUrl").replace("://localhost", "://127.0.0.1"));
+}
+
+tests {
+  test("Alamat domain langsung menerbitkan cookie pada path root", function () {
+    const { expectCart, item, captureCookie } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("teh", 2, "AVAILABLE", 7)]);
+    captureCookie(expect, res, bru, "/", "directToken");
+  });
+}

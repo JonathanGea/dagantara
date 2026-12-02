@@ -1,0 +1,23 @@
+meta {
+  name: CART-AT-01 Klien tanpa penanda melihat keranjang kosong tanpa penerbitan cookie
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.cookies.jar().clear();
+}
+
+tests {
+  test("Klien tanpa penanda melihat keranjang kosong tanpa penerbitan cookie", function () {
+    const { expectCart } = require("./cart-management/expected.js");
+    expectCart(expect, res, []);
+    expect(res.getHeader("set-cookie") == null).to.equal(true);
+  });
+}
