@@ -1,6 +1,6 @@
 # Storefront Management
 
-> **Status — Draf awal.** Bahas keputusan pembuka lewat prompt di [Progres Modul](../planning/progress.md#storefront-management). Implementasi mengikuti spesifikasi yang sudah disetujui.
+> **Status — Draf awal.** Bahas keputusan pembuka lewat prompt di [Progres Modul](../planning/progress.md#storefront). Implementasi mengikuti spesifikasi yang sudah disetujui.
 
 ## Problem Statement
 

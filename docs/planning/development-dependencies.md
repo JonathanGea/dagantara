@@ -8,7 +8,7 @@ This plan records interface contracts, integration gates, and workstream ownersh
 
 ## Prasyarat untuk todo
 
-ID di bagian ini mengikuti [Progres Modul](progress.md). Pekerjaan dapat diambil setelah semua prasyarat mulai pada barisnya terpenuhi. Pekerjaan yang membutuhkan kontrak dapat dimulai setelah kontraknya selesai disepakati. Untuk penerimaan terintegrasi, gunakan implementasi upstream yang sudah tersedia di branch kerja. Detail keputusan bisnis tetap dicatat di spec terkait.
+ID di bagian ini mengikuti [Progres Modul](progress.md) dan [Penerimaan MVP di development](mvp-acceptance.md). Pekerjaan dapat diambil setelah semua prasyarat mulai pada barisnya terpenuhi. Pekerjaan yang membutuhkan kontrak dapat dimulai setelah kontraknya selesai disepakati. Untuk penerimaan terintegrasi, gunakan implementasi upstream yang sudah tersedia di branch kerja. Detail keputusan bisnis tetap dicatat di spec terkait.
 
 ### Pekerjaan awal MVP
 
@@ -23,17 +23,17 @@ ID di bagian ini mengikuti [Progres Modul](progress.md). Pekerjaan dapat diambil
 
 | Todo | Prasyarat mulai |
 | --- | --- |
-| TX-CONTRACT | CHK-DATA. Sepakati kontrak bersama yang cukup untuk memulai Order, Payment, Shipping, dan reservasi. Rujuk [DEP-03, DEP-06, dan DEP-07](#open-decisions--blockers). |
+| TX-CONTRACT | CHK-DATA. Sepakati kontrak bersama untuk Order, Payment, Shipping, dan Inventory. Tetapkan tanggung jawab pemeriksaan akses pesanan, kapan stok ditahan, serta hasil verifikasi pembayaran yang mengubah status pesanan dan memicu pelepasan atau komit reservasi. Rujuk [DEP-03, DEP-06, dan DEP-07](#open-decisions--blockers). |
 | ADR-SPEC | CHK-DATA. Sepakati data alamat tujuan untuk Checkout dan snapshot Order, serta data asal minimum bersama Shipping untuk [DEP-05](#open-decisions--blockers). |
-| PAY-SPEC | TX-CONTRACT. Hubungkan bukti transfer dan verifikasi dengan status awal Order dan titik perubahan status. |
+| PAY-SPEC | TX-CONTRACT. Hubungkan bukti transfer dan hasil verifikasi dengan pemicu perubahan status pesanan dan reservasi yang telah disepakati. |
 | SHP-SPEC | TX-CONTRACT dan ADR-SPEC. Hubungkan biaya dan metode pengiriman dengan alamat dan status Order. |
-| INV-RES-SPEC | TX-CONTRACT dan PAY-SPEC. Tetapkan aturan tahan, lepas, kedaluwarsa, dan komit berdasarkan waktu pemesanan dan verifikasi pembayaran. |
-| ORD-SPEC | TX-CONTRACT, ADR-SPEC, PAY-SPEC, SHP-SPEC, dan INV-RES-SPEC. Gabungkan keputusan itu menjadi aturan transisi serta snapshot Order. |
+| INV-RES-SPEC | TX-CONTRACT dan PAY-SPEC. Rinci durasi, kedaluwarsa, serta aturan tahan, lepas, dan komit berdasarkan pemicu transaksi dan hasil verifikasi yang disepakati. |
+| ORD-SPEC | TX-CONTRACT, ADR-SPEC, PAY-SPEC, SHP-SPEC, dan INV-RES-SPEC. Tetapkan transisi, snapshot, izin pembacaan staf, dan cara pembeli tamu mengakses kembali pesanannya. |
 | CHK-SPEC | ORD-SPEC, PAY-SPEC, dan SHP-SPEC. Kontrak Order membawa hasil CHK-DATA, ADR-SPEC, dan INV-RES-SPEC. |
 | PAY-API | PAY-SPEC dan INV-RES-SPEC. Kontrak Order dari TX-CONTRACT tersedia. |
 | SHP-API | SHP-SPEC. Kontrak Order dan alamat dari TX-CONTRACT serta ADR-SPEC tersedia. |
 | INV-RES | INV-RES-SPEC. Gunakan identitas varian dan saldo Inventory yang sudah ada. |
-| ORD-API | ORD-SPEC. Mulai terhadap kontrak reservasi yang disetujui. |
+| ORD-API | ORD-SPEC. Gunakan kontrak reservasi serta kontrak pembuatan dan pembacaan pesanan yang disetujui. |
 | CHK-API | CHK-SPEC dan CART-API. Mulai terhadap kontrak Order, Payment, dan Shipping yang disetujui. |
 | TX-AT | CART-API, CHK-API, ORD-API, INV-RES, PAY-API, dan SHP-API telah terintegrasi. Jalankan CART-AT-06 dan [IG-03 sampai IG-07](#integration-gates--acceptance-scenarios) pada backend. |
 | CUS-AT | Cart, Checkout, dan Order sudah terintegrasi dan Checkout dapat membuat pesanan dengan pilihan bayar dan kirim yang disetujui. Jalankan CM-AT-01 sampai CM-AT-03 dalam tahap penerimaan backend yang sama dengan TX-AT. |
@@ -48,11 +48,13 @@ Rencana proyek menempatkan fase fitur frontend setelah backend MVP pada cakupan 
 | --- | --- |
 | 0B | Fase frontend dibuka dan 0A tersedia. Gunakan kontrak domain serta prefiks toko dari User Management, Product Management, dan Tenant Management. |
 | 0C | Fase frontend dibuka. Kontrak User Management dan prototipe Tenant Admin tersedia. Review dapat berjalan paralel dengan 0B. |
+| ADMIN-ACCESS-SPEC | Fase frontend dibuka. Gunakan kontrak login dan aturan permission efektif dari User Management. Pembahasan bisa berjalan bersamaan dengan 0B dan 0C. |
+| ADMIN-ACCESS-DATA | ADMIN-ACCESS-SPEC dan backend User Management. Verifikasi sumber yang ada dan terapkan perubahan sesuai kontrak jika diperlukan. |
 | 1A, 1B | 0B dan 0C. Review layout dapat berjalan paralel untuk kedua aplikasi admin. |
 | SF-SPEC | Fase frontend dibuka. Halaman publik yang tersedia, Store Settings, dan kontrak Discovery menjadi acuan. |
 | 1C | 0B dan SF-SPEC. Review layout publik memakai konteks toko, navigasi, dan identitas publik yang disepakati. |
-| UI-PA-ACCESS | 1A, FE-SMOKE, dan backend User Management. |
-| UI-TA-ACCESS | 1B, FE-SMOKE, dan backend User Management. |
+| UI-PA-ACCESS | 1A, FE-SMOKE, ADMIN-ACCESS-DATA, dan backend User Management. |
+| UI-TA-ACCESS | 1B, FE-SMOKE, ADMIN-ACCESS-DATA, dan backend User Management. |
 | UI-PA-ACCOUNTS | UI-PA-ACCESS dan kontrak operator, role platform, serta Help Center dari tiket User Management. |
 | UI-TA-ACCOUNTS | UI-TA-ACCESS dan kontrak akun serta role tenant dari tiket User Management. |
 | UI-ONBOARD | UI-PA-ACCESS dan User 02. Gunakan konteks domain Dagantara untuk pengajuan publik. |
@@ -60,14 +62,23 @@ Rencana proyek menempatkan fase fitur frontend setelah backend MVP pada cakupan 
 | UI-SKU-PATTERN | 1B dan kontrak produk, varian, serta SKU dari Product Management dan Inventory. |
 | UI-CATALOG, UI-INVENTORY | UI-TA-ACCESS dan UI-SKU-PATTERN. Integrasi katalog dan stok dapat berjalan paralel terhadap API masing-masing. |
 | UI-IDENTITY | UI-TA-ACCESS dan backend Store Settings. Gunakan halaman publik yang tersedia untuk memeriksa hasil. |
-| SF-UI | 1C, FE-SMOKE, dan kontrak identitas serta daftar dan detail publik dari Store Settings, Product Management, dan Inventory. |
+| SF-DATA | SF-SPEC serta backend Store Settings, Product Management, dan Inventory. Siapkan sumber data identitas dan ketersediaan sesuai kontrak yang disetujui. |
+| SF-UI | 1C, FE-SMOKE, SF-DATA, dan kontrak daftar serta detail produk publik. |
 | PD-CATEGORIES | Fase frontend dibuka. Gunakan aturan kategori publik dari spec Discovery sebagai dasar kontrak. Pembahasan dapat berjalan paralel dengan review layout. |
-| PD-UI | SF-UI, PD-API, dan PD-CATEGORIES. Sumber data kategori yang disepakati harus tersedia sebelum penerimaan browser. |
+| PD-CATEGORIES-DATA | PD-CATEGORIES dan PD-API. Verifikasi sumber yang ada dan terapkan perubahan sesuai kontrak jika diperlukan. |
+| PD-UI | SF-UI, PD-API, dan PD-CATEGORIES-DATA. |
 | UI-CART | SF-UI dan CART-API. |
 | UI-CHECKOUT | UI-CART, TX-AT, dan CUS-AT. Gunakan kontrak Checkout, alamat, pilihan bayar dan kirim, serta konfirmasi Order. |
-| UI-PAYMENT | UI-CHECKOUT, UI-TA-ACCESS, dan PAY-API. |
-| UI-SHIPPING | UI-CHECKOUT, UI-TA-ACCESS, dan SHP-API. Dapat berjalan paralel dengan UI-PAYMENT. |
-| MVP-AT | PD-UI, UI-PAYMENT, dan UI-SHIPPING. Ketiganya membawa alur publik, Checkout tamu, dan akses admin yang diuji di [IG-08](#integration-gates--acceptance-scenarios). |
+| UI-ORDER | UI-CHECKOUT, UI-TA-ACCESS, dan ORD-API. Gunakan kontrak akses staf dan pembeli tamu untuk menyiapkan halaman pesanan. |
+| UI-PAYMENT | UI-ORDER dan PAY-API. |
+| UI-SHIPPING | UI-ORDER dan SHP-API. Dapat berjalan paralel dengan UI-PAYMENT. |
+
+### Penerimaan MVP di development
+
+| Todo | Prasyarat mulai |
+| --- | --- |
+| [MVP-AT](mvp-acceptance.md#alur-pembelian-dan-pemenuhan) | PD-UI, UI-PAYMENT, dan UI-SHIPPING. Jalankan alur pembelian dan pemenuhan di [IG-08](#integration-gates--acceptance-scenarios). |
+| [MVP-DEV-AT](mvp-acceptance.md#penerimaan-seluruh-fitur-p0) | MVP-AT, UI-ONBOARD, UI-TENANTS, UI-PA-ACCOUNTS, UI-TA-ACCOUNTS, UI-CATALOG, UI-INVENTORY, dan UI-IDENTITY. Jalankan IG-09 dengan data uji di lingkungan dev dan periksa bukti penerimaan P0, termasuk TX-AT, CUS-AT, dan tema Tenant Admin. |
 
 ### Backlog pasca-MVP
 
@@ -119,10 +130,13 @@ flowchart TD
   X --> O
   O --> M[Manual payment verification]
   O --> H[Shipping / fulfillment]
-  M --> G[End-to-end release gate]
+  M --> G[Purchase acceptance in development]
   H --> G
   D --> G
   S --> G
+  T --> A[Platform Admin and Tenant Admin acceptance]
+  A --> V[MVP acceptance in development]
+  G --> V
 ```
 
 Arrows show **integration prerequisites**. Use the [todo start prerequisites](#prasyarat-untuk-todo) to determine when approved contracts allow parallel coding.
@@ -142,7 +156,7 @@ Arrows show **integration prerequisites**. Use the [todo start prerequisites](#p
 | 2 | H — Transaction core | Order state machine + checkout contract | Order/checkout contract baseline | Idempotent order creation and reservation coordination |
 | 3 | I — Payment | Manual transfer proof + admin verification | Order contract | Payment verification transitions safely |
 | 3 | J — Fulfillment | Shipping rates, address, tracking | Order/address contract | Fulfillment state and shipping fees consistent |
-| 4 | Integration | End-to-end storefront → order → payment → fulfillment | Waves 1–3 integration gates | Release acceptance scenarios pass |
+| 4 | Integration | Platform Admin, Tenant Admin, dan Storefront terintegrasi pada lingkungan dev | Waves 1–3 integration gates | MVP-AT dan MVP-DEV-AT lulus |
 
 **Parallelism:** Waves overlap where contracts permit. Wave 2 agents E/F/G/H need not wait for each other's implementation, only the agreed contracts. Wave 3 agents I/J can work in parallel against Order mocks.
 
@@ -171,7 +185,8 @@ Each agent owns its module files and tests. Shared DTOs, migrations, auth middle
 5. **IG-05 Order:** Repeated checkout submission cannot create duplicate orders; state transitions are validated.
 6. **IG-06 Payment:** Tenant admin verifies manual transfers only for own tenant; rejected/unpaid cases preserve correct order and stock states.
 7. **IG-07 Shipping:** Fees and fulfillment state match the order; tenant isolation holds.
-8. **IG-08 End-to-end:** Storefront catalog → cart → checkout → order → manual payment → fulfillment works on a tenant domain.
+8. **IG-08 Pembelian:** Katalog → keranjang → checkout tamu → akses kembali pesanan → transfer manual → pemenuhan berjalan pada URL tenant uji.
+9. **IG-09 Penerimaan MVP di development:** Platform Admin memprovisikan tenant uji. Pemilik masuk ke Tenant Admin, mengubah identitas, menerima stok, dan menerbitkan produk. Pembeli melihat hasil perubahan dan menyelesaikan pembelian sampai pemenuhan di Storefront. Dengan tenant uji kedua, verifikasi izin, isolasi, serta nonaktif dan aktif kembali sesuai spec. Gunakan browser dan Bruno serta bukti IG-01 sampai IG-08 untuk menutup pekerjaan P0 yang disepakati.
 
 ## Open Decisions / Blockers
 

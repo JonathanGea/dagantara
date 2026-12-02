@@ -2,6 +2,8 @@
 
 Status spesifikasi dan implementasi tiap modul. [Prasyarat pengembangan](development-dependencies.md#prasyarat-untuk-todo) · [Roadmap](module-roadmap.md)
 
+Tracker ini mencakup pengerjaan aplikasi dan verifikasi di lingkungan development. Uji penerimaan memakai tenant dan data uji. Deployment dan penyiapan tenant operasional dibahas setelah tahap development. [Penerimaan MVP di development](mvp-acceptance.md)
+
 ## Sedang dikerjakan
 
 Belum ada pekerjaan yang tercatat sedang dikerjakan.
@@ -152,7 +154,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```text
     $write-module-spec
 
-    Baca draf Checkout dan Order, hasil CHK-DATA, dan DEP-03, DEP-06, serta DEP-07 di docs/planning/development-dependencies.md. Mulai dari status awal pesanan saat Checkout berhasil. Bahas identitas pesanan, transisi dan pembatalan, idempotensi, snapshot harga, serta titik reservasi. Catat keputusan yang saya setujui dan tautkan hasilnya ke TX-CONTRACT.
+    Baca draf Checkout dan Order, hasil CHK-DATA, dan DEP-03, DEP-06, serta DEP-07 di docs/planning/development-dependencies.md. Mulai dari status awal pesanan saat Checkout berhasil. Bahas identitas pesanan, transisi dan pembatalan, idempotensi, serta snapshot harga. Sepakati tanggung jawab pemeriksaan akses pesanan yang digunakan Payment dan Shipping. Sepakati kapan reservasi dibuat dan hasil verifikasi pembayaran mana yang mengubah status pesanan serta memicu perubahan reservasi. Catat kontrak bersama yang saya setujui agar PAY-SPEC bisa berjalan dan INV-RES-SPEC bisa merinci durasi, kedaluwarsa, pelepasan, serta komit stok. Tautkan hasilnya ke TX-CONTRACT.
     ```
 
     </details>
@@ -217,21 +219,21 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
   ```text
   $write-module-spec
 
-  Finalisasi docs/specs/order-management.md memakai TX-CONTRACT dan keputusan Address, Inventory, Payment, dan Shipping. Petakan transisi, aktor, snapshot dan idempotensi. Ikuti CM-03 untuk identitas pembeli per pesanan. Konfirmasikan cakupan serta kriteria penerimaan dan tautkan hasilnya ke ORD-SPEC.
+  Finalisasi docs/specs/order-management.md memakai TX-CONTRACT dan keputusan Address, Inventory, Payment, dan Shipping. Petakan transisi, aktor, snapshot, dan idempotensi. Sepakati izin staf untuk membaca daftar, detail, dan riwayat pesanan, serta cara pembeli tamu membuka kembali pesanannya untuk melanjutkan pembayaran dan melihat pengiriman. Ikuti CM-03 untuk identitas pembeli per pesanan. Tetapkan data yang boleh terlihat untuk setiap aktor serta skenario akses sah dan penolakan untuk pesanan lain atau URL tenant lain. Konfirmasikan cakupan serta kriteria penerimaan dan tautkan hasilnya ke ORD-SPEC.
   ```
 
   </details>
 - [ ] Kode selesai — **Menunggu spec**
 
   <details>
-  <summary>Prompt ORD-API · Implementasikan pembuatan dan siklus pesanan</summary>
+  <summary>Prompt ORD-API · Implementasikan pembuatan, pembacaan, dan siklus pesanan</summary>
 
   [Prasyarat](development-dependencies.md#kontrak-dan-api-transaksi)
 
   ```text
   $implement-from-spec order-management
 
-  Implementasikan cakupan yang disetujui pada ORD-SPEC. Simpan snapshot pesanan sesuai kontrak, termasuk identitas tamu dan alamat. Verifikasi idempotensi, transisi status, serta isolasi tenant sesuai kriteria penerimaan dan tautkan hasilnya ke ORD-API.
+  Implementasikan cakupan yang disetujui pada ORD-SPEC, termasuk pembacaan daftar, detail, dan riwayat oleh staf serta akses kembali pembeli tamu. Simpan snapshot pesanan sesuai kontrak, termasuk identitas tamu dan alamat. Verifikasi dengan Bruno bahwa aktor yang berwenang memperoleh data sesuai cakupan dan percobaan akses yang tidak sah ditolak. Buktikan idempotensi, transisi status, dan isolasi tenant sesuai kriteria penerimaan. Tautkan hasilnya ke ORD-API.
   ```
 
   </details>
@@ -248,7 +250,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
   ```text
   $write-module-spec
 
-  Lengkapi docs/specs/payment-management.md memakai TX-CONTRACT. Mulai dari bukti transfer yang perlu disampaikan pembeli. Sepakati pilihan bayar yang dipakai Checkout, aksi verifikasi, dan pengaruh hasil verifikasi pada pesanan. Konfirmasikan hubungan dengan siklus reservasi sebelum menutup PAY-SPEC.
+  Lengkapi docs/specs/payment-management.md memakai TX-CONTRACT. Mulai dari bukti transfer yang perlu disampaikan pembeli. Sepakati pilihan bayar yang dipakai Checkout, aksi verifikasi, dan pengaruh hasil verifikasi pada pesanan. Gunakan pemicu perubahan pesanan dan reservasi yang sudah disepakati di TX-CONTRACT. Catat hasil verifikasi yang perlu diteruskan ke INV-RES-SPEC dan tautkan hasil pembahasan ke PAY-SPEC.
   ```
 
   </details>
@@ -316,24 +318,39 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
   </details>
 - [ ] Kode selesai — Penerapan dilacak di [Checkout](#checkout-management), [Order](#order-management), dan [Shipping](#shipping-management).
 
-## Frontend dan desain UI
+## Fondasi Angular dan Tailwind
 
-### Fondasi Angular dan Tailwind
+- [ ] Spec selesai — Review pola UI bersama dan kontrak izin efektif masih terbuka.
 
-- [ ] Spec selesai — Review pola UI bersama masih terbuka.
+  - [ ] `0C` · Review pola form dan tabel admin
 
-  <details>
-  <summary>Prompt 0C · Review pola form dan tabel admin</summary>
+    <details>
+    <summary>Prompt 0C</summary>
 
-  [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
-  ```text
-  $design-ui
+    ```text
+    $design-ui
 
-  Rancang satu form login dan satu tabel akun sebagai pola bersama Platform Admin dan Tenant Admin. Gunakan kontrak User Management dan prototipe Tenant Admin sebagai acuan. Sertakan filter, keadaan memuat, kosong, gagal, dan fokus keyboard. Tautkan hasil review ke 0C.
-  ```
+    Rancang satu form login dan satu tabel akun sebagai pola bersama Platform Admin dan Tenant Admin. Gunakan kontrak User Management dan prototipe Tenant Admin sebagai acuan. Sertakan filter, keadaan memuat, kosong, gagal, dan fokus keyboard. Tautkan hasil review ke 0C.
+    ```
 
-  </details>
+    </details>
+
+  - [ ] `ADMIN-ACCESS-SPEC` · Sepakati sumber izin efektif untuk kedua aplikasi admin
+
+    <details>
+    <summary>Prompt ADMIN-ACCESS-SPEC</summary>
+
+    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+    ```text
+    $write-module-spec
+
+    Tinjau kontrak login dan sumber permission efektif pada User Management. Sepakati cara Platform Admin dan Tenant Admin memperoleh izin aktor untuk navigasi dan tombol, termasuk saat halaman dimuat ulang dan setelah izin berubah. Pertahankan pemeriksaan izin dan konteks tenant di backend. Catat apakah kontrak yang ada cukup atau membutuhkan perubahan. Tautkan keputusan ke ADMIN-ACCESS-SPEC.
+    ```
+
+    </details>
 - [ ] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE siap** · Rute tiga aplikasi menunggu fase frontend.
 
   - [ ] `FE-SMOKE` · Verifikasi proxy Angular dengan Spring Boot lokal
@@ -365,6 +382,25 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
     </details>
 
+  - [ ] `ADMIN-ACCESS-DATA` · Siapkan dan verifikasi sumber izin efektif
+
+    <details>
+    <summary>Prompt ADMIN-ACCESS-DATA</summary>
+
+    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+    ```text
+    $implement-from-spec
+
+    Gunakan kontrak yang ditautkan di ADMIN-ACCESS-SPEC. Verifikasi sumber data yang tersedia dan implementasikan perubahan backend jika diperlukan oleh kontrak. Jika memakai HTTP, buktikan dengan Bruno hasil untuk operator platform, staf tenant, perubahan izin, dan penolakan konteks tenant yang salah. Tautkan hasilnya ke ADMIN-ACCESS-DATA.
+    ```
+
+    </details>
+
+## Frontend dan desain UI
+
+Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk pekerjaan bersama dan [penerimaan MVP](mvp-acceptance.md) untuk uji lintas aplikasi.
+
 ### Platform Admin
 
 - [ ] Spec selesai — Review layout menunggu fondasi frontend.
@@ -391,7 +427,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    Lanjutkan layout 1A. Rinci dan implementasikan alur login Platform Admin, daftar operator, dan detail operator terhadap User Management. Gunakan API yang tersedia. Verifikasi titik masuk, akses sesuai izin, dan penolakan di browser. Tautkan hasilnya ke UI-PA-ACCESS.
+    Lanjutkan layout 1A. Rinci dan implementasikan alur login Platform Admin, daftar operator, dan detail operator terhadap User Management. Gunakan ADMIN-ACCESS-DATA untuk navigasi dan tindakan sesuai izin efektif. Verifikasi titik masuk, muat ulang, perubahan izin, dan penolakan di browser. Tautkan hasilnya ke UI-PA-ACCESS.
     ```
 
     </details>
@@ -482,7 +518,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    Lanjutkan layout 1B. Rinci dan implementasikan alur dari /admin pada URL toko, login dengan password sementara, penggantian password, dan pembukaan daftar staf. Buktikan sesi ditolak pada URL toko lain. Gunakan User Management sebagai kontrak dan tautkan hasil browser ke UI-TA-ACCESS.
+    Lanjutkan layout 1B. Rinci dan implementasikan alur dari /admin pada URL toko, login dengan password sementara, penggantian password, dan pembukaan daftar staf. Gunakan ADMIN-ACCESS-DATA untuk navigasi dan tindakan sesuai izin efektif. Buktikan perilaku saat muat ulang dan perubahan izin serta penolakan sesi pada URL toko lain. Gunakan User Management sebagai kontrak dan tautkan hasil browser ke UI-TA-ACCESS.
     ```
 
     </details>
@@ -543,12 +579,57 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
     </details>
 
-### Tema Tenant Admin
+#### Tema Tenant Admin
 
 - [x] Spec selesai — [Token warna terpusat](../specs/tenant-admin-color-theme.md) · [Light, Dark, dan Ikuti Sistem](../specs/tenant-admin-light-dark-theme.md)
 - [x] Kode selesai — [Token dalam theme.css](../../frontend/apps/tenant-admin/src/theme.css) · [TA-MODE-AT-01 sampai TA-MODE-AT-04 lulus di Chromium desktop dan seluler](../specs/tenant-admin-light-dark-theme.md#testing-decisions)
 
-### Storefront Management
+#### Pesanan, pembayaran, dan pengiriman
+
+Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Storefront](#storefront).
+
+- [ ] `UI-ORDER` · Integrasikan pembacaan pesanan staf dan akses kembali pembeli tamu
+
+  <details>
+  <summary>Prompt UI-ORDER</summary>
+
+  [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+  ```text
+  Rinci alur yang disetujui pada ORD-SPEC dengan $design-ui order-management. Lanjutkan dengan $implement-from-spec order-management pada cakupan UI-ORDER. Gunakan ORD-API untuk mengintegrasikan daftar, detail, dan riwayat pesanan bagi staf berizin, serta akses kembali pesanan bagi pembeli tamu dari alur UI-CHECKOUT. Verifikasi di browser akses yang sah dan penolakan atas pesanan lain atau URL tenant lain sesuai kontrak. Siapkan titik masuk bagi UI-PAYMENT dan UI-SHIPPING. Tautkan hasilnya ke UI-ORDER.
+  ```
+
+  </details>
+
+
+- [ ] `UI-PAYMENT` · Integrasikan bukti transfer dan verifikasi admin
+
+  <details>
+  <summary>Prompt UI-PAYMENT</summary>
+
+  [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+  ```text
+  Gunakan halaman pesanan dari UI-ORDER dan kontrak Payment untuk merinci serta mengintegrasikan penyerahan bukti transfer oleh pembeli dan verifikasi oleh Tenant Admin. Verifikasi izin tindakan admin dan status yang terlihat oleh pembeli di browser. Tautkan hasilnya ke UI-PAYMENT.
+  ```
+
+  </details>
+
+
+- [ ] `UI-SHIPPING` · Integrasikan pemenuhan dan pelacakan pesanan
+
+  <details>
+  <summary>Prompt UI-SHIPPING</summary>
+
+  [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+  ```text
+  Gunakan halaman pesanan dari UI-ORDER dan kontrak Shipping untuk merinci serta mengintegrasikan tindakan pemenuhan Tenant Admin dan informasi pengiriman bagi pembeli. Verifikasi perubahan status sesuai izin dan pembatasan tenant di browser. Tautkan hasilnya ke UI-SHIPPING.
+  ```
+
+  </details>
+
+### Storefront
 
 - [ ] Spec selesai — **Menunggu fase frontend** · [Draf spec](../specs/storefront-management.md)
 
@@ -562,7 +643,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```text
     $write-module-spec
 
-    Bahas draf docs/specs/storefront-management.md dengan melihat halaman publik yang sudah tersedia. Mulai dari navigasi yang dibutuhkan pengunjung saat membuka toko. Rujuk Store Settings untuk identitas publik serta Product Management dan Product Discovery untuk katalog.
+    Bahas draf docs/specs/storefront-management.md dengan melihat halaman publik yang sudah tersedia. Mulai dari navigasi yang dibutuhkan pengunjung saat membuka toko. Sepakati sumber identitas publik untuk Angular dengan aturan Store Settings, termasuk ketika katalog kosong. Selaraskan status ketersediaan pada kartu daftar dengan PM-08 dan kontrak produk publik, lalu catat data yang diperlukan di daftar dan detail. Sumber pilihan kategori dilacak di PD-CATEGORIES.
     ```
 
     </details>
@@ -600,6 +681,38 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     </details>
 - [ ] Kode selesai — **Menunggu layout dan prasyarat integrasi** · [Perilaku pencarian dan kategori](../specs/product-discovery.md#perilaku-tahap-frontend)
 
+  - [ ] `SF-DATA` · Siapkan data identitas dan ketersediaan untuk Storefront
+
+    <details>
+    <summary>Prompt SF-DATA</summary>
+
+    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+    ```text
+    $implement-from-spec storefront-management
+
+    Siapkan sumber identitas publik dan data ketersediaan yang disepakati pada SF-SPEC. Verifikasi kontrak yang tersedia dan kerjakan perubahan backend yang dibutuhkan. Jika memakai HTTP, gunakan Bruno untuk memeriksa identitas saat katalog kosong, perilaku ketersediaan yang disepakati, serta pemetaan dan isolasi tenant. Tautkan bukti ke SF-DATA.
+    ```
+
+    </details>
+
+
+  - [ ] `PD-CATEGORIES-DATA` · Siapkan sumber pilihan kategori publik
+
+    <details>
+    <summary>Prompt PD-CATEGORIES-DATA</summary>
+
+    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+    ```text
+    $implement-from-spec product-discovery
+
+    Siapkan dan verifikasi sumber pilihan kategori yang disepakati pada PD-CATEGORIES. Implementasikan perubahan backend sesuai kontrak bila diperlukan. Buktikan bahwa pilihan hanya memuat kategori yang memenuhi syarat di tenant yang sama, termasuk kategori sekunder dan kategori dengan produk terbit yang habis, serta tetap tersedia saat pencarian atau halaman berubah. Gunakan Bruno bila kontraknya memakai HTTP dan tautkan hasil ke PD-CATEGORIES-DATA.
+    ```
+
+    </details>
+
+
   - [ ] `SF-UI` · Integrasikan kerangka, daftar, dan detail produk publik
 
     <details>
@@ -610,7 +723,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```text
     $implement-from-spec storefront-management
 
-    Implementasikan cakupan SF-SPEC dan layout yang direview pada 1C. Gunakan kontrak identitas toko, daftar produk terbit, detail produk, dan status stok varian yang tersedia. Verifikasi alur buka toko, pilih produk, buka detail, lalu pilih varian di browser. Tautkan hasilnya ke SF-UI.
+    Implementasikan cakupan SF-SPEC dan layout yang direview pada 1C. Gunakan SF-DATA serta API daftar dan detail produk terbit. Verifikasi identitas toko termasuk pada daftar kosong, ketersediaan sesuai kontrak, dan alur dari daftar hingga pemilihan varian di browser. Tautkan hasilnya ke SF-UI.
     ```
 
     </details>
@@ -626,15 +739,10 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```text
     $implement-from-spec product-discovery
 
-    Kerjakan cakupan frontend Product Discovery pada /products memakai SF-UI, API pencarian, dan sumber kategori yang disetujui. Verifikasi PD-AT-07 sampai PD-AT-09 di browser sesuai spec, termasuk hasil kosong, pagination, dan pemulihan filter dari URL. Tautkan hasilnya ke PD-UI.
+    Kerjakan cakupan frontend Product Discovery pada /products memakai SF-UI, API pencarian, dan sumber dari PD-CATEGORIES-DATA. Verifikasi PD-AT-07 sampai PD-AT-09 di browser sesuai spec, termasuk hasil kosong, pagination, dan pemulihan filter dari URL. Tautkan hasilnya ke PD-UI.
     ```
 
     </details>
-
-### Alur pembelian di browser
-
-- [ ] Spec selesai — Review alur menunggu spec transaksi MVP.
-- [ ] Kode selesai — **Menunggu integrasi backend dan Storefront**
 
   - [ ] `UI-CART` · Integrasikan keranjang tamu di Storefront
 
@@ -663,47 +771,13 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
     </details>
 
+#### Pesanan, pembayaran, dan pengiriman untuk pembeli
 
-  - [ ] `UI-PAYMENT` · Integrasikan bukti transfer dan verifikasi admin
+Pekerjaan pembeli berikut memakai checklist bersama di [Pesanan, pembayaran, dan pengiriman](#pesanan-pembayaran-dan-pengiriman) pada bagian Tenant Admin.
 
-    <details>
-    <summary>Prompt UI-PAYMENT</summary>
-
-    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
-
-    ```text
-    Gunakan kontrak Order dan Payment untuk merinci serta mengintegrasikan penyerahan bukti transfer oleh pembeli dan verifikasi oleh Tenant Admin. Verifikasi izin tindakan admin dan status yang terlihat oleh pembeli di browser. Tautkan hasilnya ke UI-PAYMENT.
-    ```
-
-    </details>
-
-
-  - [ ] `UI-SHIPPING` · Integrasikan pemenuhan dan pelacakan pesanan
-
-    <details>
-    <summary>Prompt UI-SHIPPING</summary>
-
-    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
-
-    ```text
-    Gunakan kontrak Order dan Shipping untuk merinci serta mengintegrasikan tindakan pemenuhan Tenant Admin dan informasi pengiriman bagi pembeli. Verifikasi perubahan status sesuai izin dan pembatasan tenant di browser. Tautkan hasilnya ke UI-SHIPPING.
-    ```
-
-    </details>
-
-
-  - [ ] `MVP-AT` · Verifikasi perjalanan pembeli dan operator toko secara utuh
-
-    <details>
-    <summary>Prompt MVP-AT</summary>
-
-    [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
-
-    ```text
-    Jalankan IG-08 dari docs/planning/development-dependencies.md pada aplikasi yang terintegrasi. Buktikan katalog toko, keranjang tamu, Checkout, konfirmasi Order, pembayaran manual dan verifikasi admin, hingga pemenuhan. Gunakan skenario penerimaan dan data tenant terpisah sesuai spec. Tautkan hasil browser dan Bruno yang relevan ke MVP-AT.
-    ```
-
-    </details>
+- `UI-ORDER` · Buka kembali pesanan tamu setelah checkout.
+- `UI-PAYMENT` · Kirim bukti transfer dan lihat hasil verifikasi.
+- `UI-SHIPPING` · Lihat informasi dan status pengiriman.
 
 ## Backend pasca-MVP
 
