@@ -1,0 +1,25 @@
+meta {
+  name: CART-AT-05 Pulihkan produk
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/catalog/products/ca400000-0000-4000-8000-000000000001/publication
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminA}}
+}
+
+body:json {
+  {"status":"PUBLISHED"}
+}
+
+tests {
+  test("CART-AT-05 Produk kembali tersedia", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: CART-AT-02 Toko B membuka keranjang sendiri
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/cart-b/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartB}}
+}
+
+tests {
+  test("CART-AT-02 Keranjang Toko B dipertahankan terpisah", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items).to.have.length(1);
+    expect(res.getBody().data.items[0].productName).to.equal("Kopi B");
+  });
+}

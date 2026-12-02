@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-03 Ubah jumlah menjadi dua
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+body:json {
+  {"quantity":2}
+}
+
+tests {
+  test("CART-AT-03 Jumlah dua diterima", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items[0].quantity).to.equal(2);
+  });
+}

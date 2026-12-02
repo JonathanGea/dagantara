@@ -1,0 +1,23 @@
+meta {
+  name: CART-AT-01 Lanjutkan cart tanpa kedaluwarsa setelah delapan hari
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: DAGANTARA_CART=CART-OLD-MARKER-000000000000000000000000000000000000000000000000
+}
+
+tests {
+  test("CART-AT-01 Pilihan berumur lebih dari tujuh hari tidak dikosongkan", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items).to.have.length(1);
+    expect(res.getBody().data.items[0].quantity).to.equal(2);
+  });
+}

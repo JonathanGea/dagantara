@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-01 Klien tanpa penanda
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("CART-AT-01 Klien tanpa cookie mendapat keranjang kosong", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items).to.be.empty;
+  });
+}

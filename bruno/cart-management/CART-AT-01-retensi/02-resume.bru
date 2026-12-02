@@ -1,0 +1,24 @@
+meta {
+  name: CART-AT-01 Baca kembali dengan penanda
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+tests {
+  test("CART-AT-01 Pilihan tersimpan masih ada saat dibuka kembali", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("cache-control")).to.include("no-store");
+    expect(res.getBody().data.items).to.have.length(1);
+    expect(res.getBody().data.items[0].quantity).to.equal(2);
+  });
+}

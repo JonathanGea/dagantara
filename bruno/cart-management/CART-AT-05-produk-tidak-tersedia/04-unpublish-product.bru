@@ -1,0 +1,25 @@
+meta {
+  name: CART-AT-05 Kembalikan produk ke Draft
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/catalog/products/ca400000-0000-4000-8000-000000000001/publication
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminA}}
+}
+
+body:json {
+  {"status":"DRAFT"}
+}
+
+tests {
+  test("CART-AT-05 Produk berhasil ditarik dari storefront", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

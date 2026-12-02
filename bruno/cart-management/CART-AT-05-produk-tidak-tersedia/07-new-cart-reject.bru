@@ -1,0 +1,21 @@
+meta {
+  name: CART-AT-05 Tolak penambahan produk Draft ke keranjang baru
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("CART-AT-05 Penambahan baru pada Draft memberi 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

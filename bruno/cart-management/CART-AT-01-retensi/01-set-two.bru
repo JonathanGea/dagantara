@@ -1,0 +1,32 @@
+meta {
+  name: CART-AT-01 Simpan dua bungkus
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity":2}
+}
+
+tests {
+  test("CART-AT-01 Cart dibuat dengan cookie HttpOnly per toko", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().data;
+    expect(data.items).to.have.length(1);
+    expect(data.items[0].quantity).to.equal(2);
+    expect(data.items[0].variantLabel).to.equal("Berat: 250 g");
+    expect(data.items[0].availableQuantity).to.equal(10);
+    const header = res.getHeader("set-cookie");
+    const cookie = Array.isArray(header) ? header[0] : header;
+    expect(cookie).to.be.a("string");
+    expect(cookie).to.include("HttpOnly");
+    expect(cookie).to.include("Path=/cart-a");
+    bru.setVar("cartA", cookie.split(";")[0]);
+  });
+}

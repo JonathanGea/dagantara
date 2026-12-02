@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-03 Tolak jumlah nol
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+body:json {
+  {"quantity":0}
+}
+
+tests {
+  test("CART-AT-03 Jumlah bukan positif ditolak dengan 400", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getHeader("cache-control")).to.include("no-store");
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: CART-AT-05 Login pemilik untuk perubahan publikasi
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/cart-a/api/v1/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  const username = bru.getProcessEnv("CART_FIXTURE_OWNER_A");
+  const password = bru.getProcessEnv("CART_FIXTURE_PASSWORD");
+  if (!username || !password) throw new Error("Set CART_FIXTURE_OWNER_A and CART_FIXTURE_PASSWORD process variables");
+  req.setBody({ username, password });
+}
+
+tests {
+  test("CART-AT-05 Admin fixture login", function () {
+    expect(res.getStatus()).to.equal(200);
+    bru.setVar("adminA", res.getBody().data.accessToken);
+  });
+}

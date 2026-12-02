@@ -1,0 +1,25 @@
+meta {
+  name: CART-AT-05 Simpan item yang akan ditarik
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("CART-AT-05 Snapshot nama dan label item tersimpan", function () {
+    expect(res.getStatus()).to.equal(200);
+    const header = res.getHeader("set-cookie");
+    bru.setVar("cartA", (Array.isArray(header) ? header[0] : header).split(";")[0]);
+    expect(res.getBody().data.items[0].productName).to.equal("Kopi Arabika Gayo");
+    expect(res.getBody().data.items[0].variantLabel).to.equal("Berat: 250 g");
+  });
+}

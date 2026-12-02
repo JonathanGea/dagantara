@@ -1,0 +1,21 @@
+meta {
+  name: CART-AT-05 Tolak varian yang ditarik pada cart baru
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("CART-AT-05 Varian yang tak dapat diakses memberi 404 pada cart baru", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

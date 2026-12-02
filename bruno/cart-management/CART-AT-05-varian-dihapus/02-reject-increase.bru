@@ -1,0 +1,25 @@
+meta {
+  name: CART-AT-05 Tolak kenaikan varian yang ditarik
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: DAGANTARA_CART=CART-VARIANT-MARKER-0000000000000000000000000000000000000000000000
+}
+
+body:json {
+  {"quantity":2}
+}
+
+tests {
+  test("CART-AT-05 Varian tak tersedia tidak dapat dinaikkan", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}

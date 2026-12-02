@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-05 Varian yang dipulihkan dievaluasi ulang
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: DAGANTARA_CART=CART-VARIANT-MARKER-0000000000000000000000000000000000000000000000
+}
+
+tests {
+  test("CART-AT-05 Item kembali AVAILABLE setelah varian dipulihkan", function () {
+    expect(res.getStatus()).to.equal(200);
+    const item = res.getBody().data.items[0];
+    expect(item.status).to.equal("AVAILABLE");
+    expect(item.variantLabel).to.equal("Berat: 500 g");
+    expect(item.quantity).to.equal(1);
+    expect(item.availableQuantity).to.equal(2);
+  });
+}

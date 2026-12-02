@@ -1,0 +1,24 @@
+meta {
+  name: CART-AT-05 Hapus pilihan bermasalah saat produk Draft
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+tests {
+  test("CART-AT-05 Item bermasalah dapat dihapus sebelum produk pulih", function () {
+    expect(res.getStatus()).to.equal(200);
+    const items = res.getBody().data.items;
+    expect(items).to.have.length(1);
+    expect(items[0].variantId).to.equal("ca700000-0000-4000-8000-000000000001");
+  });
+}

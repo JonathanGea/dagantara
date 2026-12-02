@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-03 Tolak tiga unit
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+body:json {
+  {"quantity":3}
+}
+
+tests {
+  test("CART-AT-03 Jumlah melebihi saldo ditolak dengan 409 dan availableQuantity", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().availableQuantity).to.equal(2);
+  });
+}

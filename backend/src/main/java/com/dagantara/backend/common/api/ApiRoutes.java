@@ -7,6 +7,7 @@ public final class ApiRoutes {
     public static final String STORE_SETTINGS_PAGE = "/admin/store-settings";
     public static final String STOREFRONT_LOGO = V1 + "/storefront/logo";
     public static final String STOREFRONT_API_PRODUCTS = V1 + "/storefront/products";
+    public static final String STOREFRONT_API_CART = V1 + "/storefront/cart";
     public static final String STOREFRONT_PAGE_PRODUCTS = "/products";
     public static final String STOREFRONT_SHOP = "/{shopSlug:[a-z0-9][a-z0-9-]{0,62}}";
     // A provisioned shop can be named "products".

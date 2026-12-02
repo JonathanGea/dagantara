@@ -1,0 +1,28 @@
+meta {
+  name: CART-AT-05 Label dan jumlah dipertahankan sebagai UNAVAILABLE
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+tests {
+  test("CART-AT-05 Item Draft tetap terlihat tanpa angka stok", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items).to.have.length(2);
+    const item = res.getBody().data.items.find(item => item.variantId === "ca700000-0000-4000-8000-000000000001");
+    expect(item.status).to.equal("UNAVAILABLE");
+    expect(item.productName).to.equal("Kopi Arabika Gayo");
+    expect(item.variantLabel).to.equal("Berat: 250 g");
+    expect(item.quantity).to.equal(1);
+    expect(item.availableQuantity).to.equal(null);
+  });
+}

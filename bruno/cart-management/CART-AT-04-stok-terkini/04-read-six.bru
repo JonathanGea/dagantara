@@ -1,0 +1,24 @@
+meta {
+  name: CART-AT-04 Stok enam tetap cukup
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+tests {
+  test("CART-AT-04 Status AVAILABLE menunjukkan stok enam terbaru", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items[0].status).to.equal("AVAILABLE");
+    expect(res.getBody().data.items[0].availableQuantity).to.equal(6);
+    expect(res.getBody().data.items[0].quantity).to.equal(2);
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-02 Keranjang Toko B independen
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/cart-b/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000004
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("CART-AT-02 Toko B membuat keranjang sendiri", function () {
+    expect(res.getStatus()).to.equal(200);
+    const header = res.getHeader("set-cookie");
+    const cookie = Array.isArray(header) ? header[0] : header;
+    expect(cookie).to.include("Path=/cart-b");
+    bru.setVar("cartB", cookie.split(";")[0]);
+    expect(res.getBody().data.items[0].productName).to.equal("Kopi B");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: CART-AT-04 Turunkan stok menjadi satu
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/cart-a/api/v1/inventory/receipts/ca900000-0000-4000-8000-000000000001/corrections
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminA}}
+}
+
+headers {
+  Idempotency-Key: cart-at04-one-{{runStamp}}
+}
+
+body:json {
+  {"reason":"CART-AT-04 test", "lines":[{"receiptLineId":"cab00000-0000-4000-8000-000000000001", "quantity":1}]}
+}
+
+tests {
+  test("CART-AT-04 Stok satu tercatat", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.lines[0].quantity).to.equal(1);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-02 Hapus ID varian asing dari Toko B
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/cart-b/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+tests {
+  test("CART-AT-02 Hapus asing tidak membuka isi keranjang A", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items).to.be.empty;
+  });
+}

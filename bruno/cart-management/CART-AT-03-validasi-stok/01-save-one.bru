@@ -1,0 +1,25 @@
+meta {
+  name: CART-AT-03 Simpan satu unit saat stok dua
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("CART-AT-03 Pilihan satu unit tersimpan", function () {
+    expect(res.getStatus()).to.equal(200);
+    const header = res.getHeader("set-cookie");
+    bru.setVar("cartA", (Array.isArray(header) ? header[0] : header).split(";")[0]);
+    expect(res.getBody().data.items[0].quantity).to.equal(1);
+    expect(res.getBody().data.items[0].availableQuantity).to.equal(2);
+  });
+}

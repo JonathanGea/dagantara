@@ -177,6 +177,16 @@ psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/12-tenant-management.sql
 
 Migrasi 12 memberi status `ACTIVE` pada tenant yang sudah ada serta menambahkan `tenants.read`, `tenants.deactivate`, dan `tenants.activate` pada role `SUPERADMIN`. Ketiga izin dapat didelegasikan melalui API role platform. Saat tenant dinonaktifkan, alamatnya tetap dicadangkan, storefront mengembalikan `404`, dan sesi internal dicabut. [Spesifikasi Tenant Management](../docs/specs/tenant-management.md) · [Penerimaan lokal](../bruno/tenant-management/README.md)
 
+## Migrasi Cart Management
+
+Setelah migrasi 01–12, jalankan migrasi berikut dari folder `backend/` sebelum startup.
+
+```powershell
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/13-cart.sql
+```
+
+Migrasi 13 menyiapkan keranjang tamu per tenant beserta snapshot label item. Penerimaan Cart dan fixture-nya ada di [bruno/cart-management](../bruno/cart-management/README.md).
+
 ## Verification
 
 Untuk membuat JAR, jalankan `./mvnw clean package` dari folder `backend` (atau `.\mvnw.cmd clean package` di PowerShell).

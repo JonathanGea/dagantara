@@ -18,6 +18,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_PRODUCTS;
+import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_CART;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_LOGO;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCTS;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCT_ID;
@@ -41,8 +42,14 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_LOGO + "/{logoId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS + "/{productId}"),
+                paths.matcher(HttpMethod.GET, STOREFRONT_API_CART),
+                paths.matcher(HttpMethod.PUT, STOREFRONT_API_CART + "/items/{variantId}"),
+                paths.matcher(HttpMethod.DELETE, STOREFRONT_API_CART + "/items/{variantId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS + "/{productId}"),
+                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_CART),
+                paths.matcher(HttpMethod.PUT, STOREFRONT_SHOP + STOREFRONT_API_CART + "/items/{variantId}"),
+                paths.matcher(HttpMethod.DELETE, STOREFRONT_SHOP + STOREFRONT_API_CART + "/items/{variantId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_PAGE_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_PAGE_PRODUCTS + STOREFRONT_PAGE_PRODUCT_ID),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_PAGE_PRODUCTS),

@@ -1,0 +1,30 @@
+meta {
+  name: CART-AT-04 Pulihkan stok fixture menjadi sepuluh
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/cart-a/api/v1/inventory/receipts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminA}}
+}
+
+headers {
+  Idempotency-Key: cart-at04-restore-{{runStamp}}
+}
+
+body:json {
+  {"lines":[{"sku":"CART-A-250","quantity":9}]}
+}
+
+tests {
+  test("CART-AT-04 Kembalikan saldo fixture agar skenario dapat diulang", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.lines[0].quantity).to.equal(9);
+  });
+}

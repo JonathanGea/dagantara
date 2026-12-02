@@ -1,0 +1,25 @@
+meta {
+  name: CART-AT-02 Tolak varian Toko A dari Toko B
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/cart-b/api/v1/storefront/cart/items/ca700000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("CART-AT-02 Varian milik tenant lain memberi 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

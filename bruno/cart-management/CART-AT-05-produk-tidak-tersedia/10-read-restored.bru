@@ -1,0 +1,24 @@
+meta {
+  name: CART-AT-05 Evaluasi ulang stok setelah produk dipulihkan
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/cart-a/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{cartA}}
+}
+
+tests {
+  test("CART-AT-05 Item kembali AVAILABLE dengan stok terkini", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items[0].status).to.equal("AVAILABLE");
+    expect(res.getBody().data.items[0].quantity).to.equal(1);
+    expect(res.getBody().data.items[0].availableQuantity).to.be.greaterThan(0);
+  });
+}
