@@ -1,6 +1,6 @@
 # Dagantara
 
-Dagantara adalah platform e-commerce multi-tenant. Setiap tenant beroperasi dalam ruang data miliknya sendiri.
+Baca [Gambaran Umum Dagantara](overview.md) untuk mengenal aplikasinya.
 
 ## Dokumentasi Modul
 
