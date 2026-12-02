@@ -3,11 +3,10 @@ $ErrorActionPreference = 'Stop'
 $docsRoot = Split-Path -Parent $PSScriptRoot
 $repoRoot = Split-Path -Parent $docsRoot
 $skillsRoot = Join-Path $repoRoot '.agents\skills'
-$ticketsRoot = Join-Path $docsRoot 'tickets'
 $indexPath = Join-Path $docsRoot 'index.html'
 
 function Set-OfflineBlock($html, $id, $content) {
-    $pattern = '(?s)(<script id="' + [regex]::Escape($id) + '" type="[^"]+"(?: data-doc="[^"]+")?>).*?(</script>)'
+    $pattern = '(?s)(<script id="' + [regex]::Escape($id) + '" type="application/json">).*?(</script>)'
     $block = [regex]::new($pattern)
     if (-not $block.IsMatch($html)) {
         throw "Could not find the $id data block in docs/index.html."
@@ -59,26 +58,44 @@ foreach ($directory in Get-ChildItem -LiteralPath $skillsRoot -Directory) {
 }
 $skills = @($skills | Sort-Object id)
 
-$tickets = @(foreach ($directory in (Get-ChildItem -LiteralPath $ticketsRoot -Directory | Sort-Object Name)) {
-    foreach ($file in (Get-ChildItem -LiteralPath $directory.FullName -File -Filter '*.md' | Sort-Object Name)) {
-        $content = [System.IO.File]::ReadAllText($file.FullName, $utf8)
-        $heading = [regex]::Match($content, '(?m)^#\s+(.+?)\s*$')
-        $title = if ($heading.Success) { $heading.Groups[1].Value.Trim() } else { $file.BaseName }
-        [pscustomobject]@{
-            path = "tickets/$($directory.Name)/$($file.Name)"
-            title = $title
-        }
+$documents = @(foreach ($file in (Get-ChildItem -LiteralPath $docsRoot -Recurse -Force -File -Filter '*.md' | Sort-Object FullName)) {
+    $path = $file.FullName.Substring($docsRoot.Length + 1).Replace('\', '/')
+    $content = [System.IO.File]::ReadAllText($file.FullName, $utf8).TrimEnd()
+    $heading = [regex]::Match($content, '(?m)^#[ \t]+([^\r\n]+)')
+    $title = if ($heading.Success) { $heading.Groups[1].Value.Trim() } else { $file.BaseName }
+    [pscustomobject]@{
+        path = $path
+        title = $title
+        draft = $path.StartsWith('specs/') -and $content -match '(?im)^>\s*\*\*Status[^\r\n]*\bDraf\b'
+        markdown = $content
     }
 })
 
+$documentIndex = @($documents | Select-Object path, title, draft)
+$documentBlocks = foreach ($doc in $documents) {
+    $path = [System.Net.WebUtility]::HtmlEncode($doc.path)
+    if ($doc.markdown -match '<!--|</?script\b') {
+        # JSON keeps HTML examples from being interpreted as script markup by the browser.
+        '<script type="application/json" data-doc="' + $path + '">' +
+            (ConvertTo-EmbeddedJson $doc.markdown) + '</script>'
+    } else {
+        '<script type="text/markdown" data-doc="' + $path + '">' +
+            [Environment]::NewLine + $doc.markdown + [Environment]::NewLine + '</script>'
+    }
+}
+
 $indexHtml = [System.IO.File]::ReadAllText($indexPath, $utf8)
 $indexHtml = Set-OfflineBlock $indexHtml 'offline-skills' (ConvertTo-EmbeddedJson $skills)
-$indexHtml = Set-OfflineBlock $indexHtml 'ticket-index' (ConvertTo-EmbeddedJson $tickets)
-$documentBlocks = [regex]::Matches($indexHtml, '<script id="(?<id>offline-[\w-]+)" type="text/(?:plain|markdown)" data-doc="(?<path>(?:[\w-]+/)*[\w-]+\.md)">')
-foreach ($block in $documentBlocks) {
-    $markdown = [System.IO.File]::ReadAllText((Join-Path $docsRoot $block.Groups['path'].Value), $utf8)
-    $indexHtml = Set-OfflineBlock $indexHtml $block.Groups['id'].Value $markdown
+$indexHtml = Set-OfflineBlock $indexHtml 'document-index' (ConvertTo-EmbeddedJson $documentIndex)
+$offlineBlock = [regex]::new('(?s)(<!-- BEGIN OFFLINE DOCUMENTS -->).*?(<!-- END OFFLINE DOCUMENTS -->)')
+if (-not $offlineBlock.IsMatch($indexHtml)) {
+    throw 'Could not find the offline documents block in docs/index.html.'
 }
+$documentText = $documentBlocks -join [Environment]::NewLine
+$indexHtml = $offlineBlock.Replace($indexHtml, {
+    param($match)
+    $match.Groups[1].Value + [Environment]::NewLine + $documentText + [Environment]::NewLine + $match.Groups[2].Value
+}, 1)
 [System.IO.File]::WriteAllText($indexPath, ($indexHtml -replace '\r?\n', [Environment]::NewLine), $utf8)
 
-Write-Output "Embedded $($skills.Count) skills, the index of $($tickets.Count) tickets, and Markdown fallback data in docs/index.html."
+Write-Output "Embedded $($skills.Count) skills and $($documents.Count) Markdown documents in docs/index.html."
