@@ -1383,9 +1383,11 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $design-ui
-
-    Rancang satu form login dan satu tabel akun sebagai pola bersama Platform Admin dan Tenant Admin. Gunakan kontrak User Management dan prototipe Tenant Admin sebagai acuan. Sertakan filter, keadaan memuat, kosong, gagal, dan fokus keyboard. Tautkan hasil review ke 0C.
+    $design-ui Rinci pola bersama form login dan tabel akun untuk 0C.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant serta Role, permission, dan akun yang dilindungi.
+    Gunakan prototipe di @frontend/apps/tenant-admin sebagai rujukan layout.
+    Rinci satu form login dan satu tabel akun dengan filter, kondisi memuat, kosong, gagal, dan fokus keyboard.
+    Tautkan catatan Desain UI dan skenario kondisi → aksi → hasil ke 0C.
     ```
 
     </details>
@@ -1398,9 +1400,11 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $write-module-spec
-
-    Tinjau kontrak login dan sumber permission efektif pada User Management. Sepakati cara Platform Admin dan Tenant Admin memperoleh izin aktor untuk navigasi dan tombol, termasuk saat halaman dimuat ulang dan setelah izin berubah. Pertahankan pemeriksaan izin dan konteks tenant di backend. Catat apakah kontrak yang ada cukup atau membutuhkan perubahan. Tautkan keputusan ke ADMIN-ACCESS-SPEC.
+    $write-module-spec Bahas sumber izin efektif bagi kedua aplikasi admin untuk ADMIN-ACCESS-SPEC.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant serta Role, permission, dan akun yang dilindungi.
+    Tinjau respons login dan pemeriksaan izin yang tersedia di backend.
+    Sepakati sumber izin efektif untuk menu dan tombol, termasuk muat ulang dan perubahan izin.
+    Pertahankan pemeriksaan izin dan tenant di server. Tautkan keputusan dan kriteria penerimaan yang disepakati ke ADMIN-ACCESS-SPEC.
     ```
 
     </details>
@@ -1414,9 +1418,11 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#pekerjaan-awal-mvp)
 
     ```text
-    $spring-boot-run
-
-    Lanjutkan verifikasi lokal yang tercatat di frontend/README.md. Siapkan backend dan PostgreSQL lokal sesuai panduan repo, lalu periksa /actuator/health melalui ketiga dev server Angular. Jalankan smoke test Bruno dari bruno/. Catat hasil per aplikasi dan perbarui FE-SMOKE setelah pengecekan berhasil.
+    $spring-boot-run Siapkan backend Dagantara lokal untuk FE-SMOKE.
+    Baca @backend/README.md bagian Development dan @frontend/README.md bagian Koneksi API lokal.
+    Siapkan PostgreSQL lokal bila diperlukan, lalu periksa /actuator/health melalui ketiga dev server Angular.
+    Gunakan $bruno-api-testing untuk menjalankan bru run smoke --env Local dari bruno/.
+    Catat hasil health per aplikasi dan hasil smoke test di FE-SMOKE.
     ```
 
     </details>
@@ -1430,7 +1436,12 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    Kerjakan 0B di frontend/. Baca frontend/README.md serta kontrak konteks login pada User Management dan pemetaan toko pada Product Management. Pastikan Platform Admin memakai titik masuk tersendiri, sementara URL toko mengarah ke Tenant Admin atau Storefront sesuai jalur. Uji host langsung, prefiks toko, tautan langsung, dan muat ulang di browser. Tautkan hasilnya ke 0B.
+    $implement-from-spec @docs/specs/user-management.md
+    Fokus pada routing frontend dalam cakupan 0B. Baca bagian Login dan konteks tenant
+    serta bagian Publikasi dan storefront di @docs/specs/product-management.md dan Status tenant dan pemetaan URL di @docs/specs/tenant-management.md.
+    Baca @frontend/README.md bagian Koneksi API lokal. Selesaikan titik masuk Platform Admin dan rute aplikasi pada URL toko.
+    Build ketiga aplikasi dan uji host langsung, prefiks toko, tautan langsung, dan muat ulang di browser.
+    Tautkan perintah, hasil, dan cara mencoba rute ke 0B.
     ```
 
     </details>
@@ -1443,9 +1454,12 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $implement-from-spec
-
-    Gunakan kontrak yang ditautkan di ADMIN-ACCESS-SPEC. Verifikasi sumber data yang tersedia dan implementasikan perubahan backend jika diperlukan oleh kontrak. Jika memakai HTTP, buktikan dengan Bruno hasil untuk operator platform, staf tenant, perubahan izin, dan penolakan konteks tenant yang salah. Tautkan hasilnya ke ADMIN-ACCESS-DATA.
+    $implement-from-spec Siapkan sumber izin efektif untuk ADMIN-ACCESS-DATA.
+    Baca kontrak yang disepakati pada ADMIN-ACCESS-SPEC di @docs/planning/progress.md
+    dan aturan role, permission, dan konteks tenant di @docs/specs/user-management.md.
+    Verifikasi sumber izin yang tersedia dan kerjakan perubahan backend hanya jika dibutuhkan oleh kontrak.
+    Jika memakai HTTP, gunakan $bruno-api-testing untuk menguji operator platform, staf tenant, perubahan izin, dan penolakan konteks tenant yang salah.
+    Tautkan bukti ke ADMIN-ACCESS-DATA.
     ```
 
     </details>
@@ -1464,9 +1478,11 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
   [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
   ```text
-  $design-ui
-
-  Rancang layout Platform Admin dengan pola 0C dan rute 0B. Gunakan daftar operator untuk meninjau navigasi, area kerja, dan tindakan sesuai izin dari User Management. Tautkan hasil review ke 1A.
+  $design-ui Review layout Platform Admin untuk 1A.
+  Baca @docs/specs/user-management.md bagian Login dan konteks tenant serta UM-04, UM-05, dan UM-10.
+  Gunakan titik masuk dari 0B dan pola form serta tabel 0C di @docs/planning/progress.md.
+  Rinci navigasi, area kerja, serta aksi sesuai izin dengan daftar operator sebagai contoh.
+  Tautkan catatan Desain UI dan skenario browser kondisi → aksi → hasil ke 1A.
   ```
 
   </details>
@@ -1479,8 +1495,28 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Lanjutkan layout 1A. Rinci dan implementasikan alur login Platform Admin, daftar operator, dan detail operator terhadap User Management. Gunakan ADMIN-ACCESS-DATA untuk navigasi dan tindakan sesuai izin efektif. Verifikasi titik masuk, muat ulang, perubahan izin, dan penolakan di browser. Tautkan hasilnya ke UI-PA-ACCESS.
+    $design-ui Rinci login serta daftar dan detail operator untuk UI-PA-ACCESS di Platform Admin.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant serta UM-05 dan UM-10.
+    Gunakan kontrak operator di @docs/tickets/user-management/03-operator-platform.md, layout 1A, dan sumber izin ADMIN-ACCESS-DATA.
+    Rinci titik masuk, form login, daftar dan detail, serta keadaan saat sesi atau izin ditolak.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/user-management.md
+    Fokus pada frontend UI-PA-ACCESS di Platform Admin untuk login serta daftar dan detail operator.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant serta UM-05 dan UM-10.
+    Gunakan kontrak operator di @docs/tickets/user-management/03-operator-platform.md, layout 1A, dan sumber izin ADMIN-ACCESS-DATA.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Platform Admin dan skenario browser dengan backend lokal.
+    Periksa login, daftar dan detail, muat ulang, serta perubahan izin dan penolakan akses.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-PA-ACCESS.
     ```
 
     </details>
@@ -1493,8 +1529,30 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan UI-PA-ACCESS dan tiket User Management untuk merinci serta mengintegrasikan aksi operator, role platform, dan Help Center yang sudah disetujui. Gunakan pola daftar, detail, dan aksi dari review admin. Verifikasi tindakan sesuai izin di browser dan tautkan hasilnya ke UI-PA-ACCOUNTS.
+    $design-ui Rinci pengelolaan operator, role platform, dan pemulihan lewat Help Center untuk UI-PA-ACCOUNTS di Platform Admin.
+    Baca @docs/specs/user-management.md bagian Role, permission, dan akun yang dilindungi serta Siklus akun dan pemulihan password.
+    Gunakan @docs/tickets/user-management/03-operator-platform.md
+    dan @docs/tickets/user-management/05-pemulihan-help-center.md untuk kontrak aksi.
+    Rinci tindakan operator, pengelolaan role, dan alur reset Help Center sesuai izin dan aturan akun yang dilindungi.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/user-management.md
+    Fokus pada frontend UI-PA-ACCOUNTS di Platform Admin untuk pengelolaan operator, role platform, dan pemulihan lewat Help Center.
+    Baca @docs/specs/user-management.md bagian Role, permission, dan akun yang dilindungi serta Siklus akun dan pemulihan password.
+    Gunakan @docs/tickets/user-management/03-operator-platform.md
+    dan @docs/tickets/user-management/05-pemulihan-help-center.md untuk kontrak aksi.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Platform Admin dan skenario browser dengan backend lokal.
+    Uji aksi yang diizinkan dan ditolak, termasuk pemulihan sesuai kontrak Help Center.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-PA-ACCOUNTS.
     ```
 
     </details>
@@ -1507,8 +1565,28 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan UM-08 dan tiket User 02 untuk merinci formulir pengajuan publik, peninjauan di Platform Admin, dan onboarding langsung. Hubungkan alur ke API yang disetujui. Verifikasi bahwa penyelesaian kedua jalur menghasilkan tenant, alamat final, dan akses pemilik sesuai izin. Tautkan hasil browser ke UI-ONBOARD.
+    $design-ui Rinci pengajuan publik dan provisioning toko untuk UI-ONBOARD di Platform Admin.
+    Baca UM-08 dan bagian Pengajuan dan provisioning tenant di @docs/specs/user-management.md.
+    Gunakan kontrak kedua jalur di @docs/tickets/user-management/02-onboarding-tenant.md.
+    Rinci formulir pengajuan pada situs Dagantara, peninjauan pengajuan, dan onboarding langsung.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/user-management.md
+    Fokus pada frontend UI-ONBOARD di Platform Admin untuk pengajuan publik dan provisioning toko.
+    Baca UM-08 dan bagian Pengajuan dan provisioning tenant di @docs/specs/user-management.md.
+    Gunakan kontrak kedua jalur di @docs/tickets/user-management/02-onboarding-tenant.md.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Platform Admin dan skenario browser dengan backend lokal.
+    Buktikan kedua jalur menghasilkan tenant, alamat final, dan akses pemilik sesuai izin.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-ONBOARD.
     ```
 
     </details>
@@ -1521,8 +1599,28 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan UI-PA-ACCESS dan TM-01 sampai TM-04 untuk menghubungkan daftar tenant serta aksi nonaktifkan dan aktifkan kembali ke API. Buktikan kontrol sesuai izin dan periksa kembali akses publik pada URL yang sama sesuai TM-AT-05. Tautkan hasil browser ke UI-TENANTS.
+    $design-ui Rinci daftar dan pengelolaan status tenant untuk UI-TENANTS di Platform Admin.
+    Baca TM-01 sampai TM-04 serta skenario TM-AT-05 di @docs/specs/tenant-management.md.
+    Gunakan pola daftar dan akses operator dari UI-PA-ACCESS.
+    Rinci daftar, aksi nonaktifkan dan aktifkan kembali, serta kondisi saat operator tidak berizin.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/tenant-management.md
+    Fokus pada frontend UI-TENANTS di Platform Admin untuk daftar dan pengelolaan status tenant.
+    Baca TM-01 sampai TM-04 serta skenario TM-AT-05 di @docs/specs/tenant-management.md.
+    Gunakan pola daftar dan akses operator dari UI-PA-ACCESS.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Platform Admin dan skenario browser dengan backend lokal.
+    Uji kontrol izin dan cek akses publik pada URL toko yang sama sesuai TM-AT-05.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-TENANTS.
     ```
 
     </details>
@@ -1539,9 +1637,11 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $design-ui
-
-    Tinjau prototipe layout di frontend/apps/tenant-admin terhadap pola 0C, rute 0B, dan User Management. Pakai daftar staf sebagai contoh untuk memeriksa nama toko, izin navigasi, dan perilaku desktop serta seluler. Tautkan hasil review ke 1B.
+    $design-ui Review prototipe layout Tenant Admin untuk 1B.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant serta Role, permission, dan akun yang dilindungi.
+    Tinjau @frontend/apps/tenant-admin dengan rute 0B dan pola 0C di @docs/planning/progress.md.
+    Gunakan daftar staf untuk memeriksa identitas toko, izin navigasi, dan perilaku desktop serta seluler.
+    Tautkan catatan Desain UI dan skenario browser kondisi → aksi → hasil ke 1B.
     ```
 
     </details>
@@ -1555,9 +1655,11 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $design-ui
-
-    Gunakan prototipe Produk, Product Management, dan Inventory Management untuk mereview cara admin memilih produk, varian, serta SKU. Sertakan contoh pemilihan untuk katalog dan penerimaan stok. Tautkan hasil review ke UI-SKU-PATTERN agar kedua integrasi dapat memakai pola yang sama.
+    $design-ui Rinci pola pemilihan produk, varian, dan SKU di Tenant Admin untuk UI-SKU-PATTERN.
+    Baca @docs/specs/product-management.md bagian Opsi, varian, dan SKU dan @docs/specs/inventory-management.md bagian Penerimaan barang.
+    Tinjau prototipe Produk di @frontend/apps/tenant-admin.
+    Buat contoh pemilihan untuk katalog dan penerimaan stok, lalu catat skenario kondisi → aksi → hasil.
+    Tautkan catatan Desain UI ke UI-SKU-PATTERN agar dapat dipakai oleh UI-CATALOG dan UI-INVENTORY.
     ```
 
     </details>
@@ -1570,8 +1672,28 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Lanjutkan layout 1B. Rinci dan implementasikan alur dari /admin pada URL toko, login dengan password sementara, penggantian password, dan pembukaan daftar staf. Gunakan ADMIN-ACCESS-DATA untuk navigasi dan tindakan sesuai izin efektif. Buktikan perilaku saat muat ulang dan perubahan izin serta penolakan sesi pada URL toko lain. Gunakan User Management sebagai kontrak dan tautkan hasil browser ke UI-TA-ACCESS.
+    $design-ui Rinci login pemilik dan staf serta akses daftar staf untuk UI-TA-ACCESS di Tenant Admin.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant, Siklus akun dan pemulihan password, serta UM-AT-09.
+    Gunakan kontrak akun dari @docs/tickets/user-management/04-akun-dan-role-tenant.md, layout 1B, dan ADMIN-ACCESS-DATA untuk izin.
+    Rinci alur dari /admin pada URL toko, login sementara, penggantian password, dan daftar staf.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/user-management.md
+    Fokus pada frontend UI-TA-ACCESS di Tenant Admin untuk login pemilik dan staf serta akses daftar staf.
+    Baca @docs/specs/user-management.md bagian Login dan konteks tenant, Siklus akun dan pemulihan password, serta UM-AT-09.
+    Gunakan kontrak akun dari @docs/tickets/user-management/04-akun-dan-role-tenant.md, layout 1B, dan ADMIN-ACCESS-DATA untuk izin.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Tenant Admin dan skenario browser dengan backend lokal.
+    Uji penggantian password, daftar staf, muat ulang, perubahan izin, dan penolakan sesi pada URL toko lain.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-TA-ACCESS.
     ```
 
     </details>
@@ -1584,8 +1706,29 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan UI-TA-ACCESS dan tiket akun serta role tenant dari User Management untuk merinci dan mengintegrasikan aksi staf sesuai izin. Verifikasi daftar, detail, dan aksi yang diizinkan serta pemisahan toko di browser. Tautkan hasilnya ke UI-TA-ACCOUNTS.
+    $design-ui Rinci pengelolaan akun dan role staf untuk UI-TA-ACCOUNTS di Tenant Admin.
+    Baca @docs/specs/user-management.md bagian Role, permission, dan akun yang dilindungi serta Siklus akun dan pemulihan password.
+    Gunakan cakupan dan skenario dari @docs/tickets/user-management/04-akun-dan-role-tenant.md.
+    Rinci daftar dan detail, pembuatan staf dengan role dan password sementara, serta aksi lain dalam kontrak tiket 04.
+    Jelaskan kondisi memuat, simpan berhasil, validasi gagal, dan izin ditolak.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/user-management.md
+    Fokus pada frontend UI-TA-ACCOUNTS di Tenant Admin untuk pengelolaan akun dan role staf.
+    Baca @docs/specs/user-management.md bagian Role, permission, dan akun yang dilindungi serta Siklus akun dan pemulihan password.
+    Gunakan cakupan dan skenario dari @docs/tickets/user-management/04-akun-dan-role-tenant.md.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Tenant Admin dan skenario browser dengan backend lokal.
+    Uji daftar, detail, tindakan yang boleh dilakukan, penolakan, dan pemisahan antar toko.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-TA-ACCOUNTS.
     ```
 
     </details>
@@ -1598,8 +1741,30 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan prototipe Produk, UI-TA-ACCESS, dan tiket Product Management untuk merinci serta menghubungkan alur draft, kategori, varian, SKU, media, dan publikasi ke API yang tersedia. Gunakan hasil review UI-SKU-PATTERN. Verifikasi alurnya di browser dan tautkan hasilnya ke UI-CATALOG.
+    $design-ui Rinci pengelolaan katalog produk untuk UI-CATALOG di Tenant Admin.
+    Baca @docs/specs/product-management.md bagian Functional Specification, Kontrak HTTP, dan Acceptance Scenarios.
+    Gunakan tautan tiket 01–03 pada bagian Implementation Tickets untuk kontrak draft, media, dan publikasi.
+    Tinjau prototipe Produk di @frontend/apps/tenant-admin dan catatan pemilihan dari UI-SKU-PATTERN.
+    Rinci alur draft, kategori, varian, SKU, media, serta penerbitan dan penarikan produk.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/product-management.md
+    Fokus pada frontend UI-CATALOG di Tenant Admin untuk pengelolaan katalog produk.
+    Baca @docs/specs/product-management.md bagian Functional Specification, Kontrak HTTP, dan Acceptance Scenarios.
+    Gunakan tautan tiket 01–03 pada bagian Implementation Tickets untuk kontrak draft, media, dan publikasi.
+    Tinjau prototipe Produk di @frontend/apps/tenant-admin dan catatan pemilihan dari UI-SKU-PATTERN.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Tenant Admin dan skenario browser dengan backend lokal.
+    Buktikan alur dari produk draft hingga publikasi serta penolakan sesuai skenario spec.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-CATALOG.
     ```
 
     </details>
@@ -1612,8 +1777,28 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan UI-TA-ACCESS, hasil review UI-SKU-PATTERN, dan tiket Inventory Management v1. Rinci dan hubungkan penerimaan serta koreksi stok ke saldo dan riwayat varian. Verifikasi alur dari pemilihan SKU hingga perubahan saldo di browser. Tautkan hasilnya ke UI-INVENTORY.
+    $design-ui Rinci penerimaan, koreksi, dan saldo stok untuk UI-INVENTORY di Tenant Admin.
+    Baca @docs/specs/inventory-management.md bagian Penerimaan barang, Koreksi penerimaan, Saldo dan total per opsi, dan Acceptance Scenarios.
+    Gunakan tiket 01–02 dari bagian Implementation Tickets dan catatan pemilihan dari UI-SKU-PATTERN.
+    Rinci pemilihan SKU, penerimaan dan koreksi barang, serta cara staf membaca saldo dan riwayatnya.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/inventory-management.md
+    Fokus pada frontend UI-INVENTORY di Tenant Admin untuk penerimaan, koreksi, dan saldo stok.
+    Baca @docs/specs/inventory-management.md bagian Penerimaan barang, Koreksi penerimaan, Saldo dan total per opsi, dan Acceptance Scenarios.
+    Gunakan tiket 01–02 dari bagian Implementation Tickets dan catatan pemilihan dari UI-SKU-PATTERN.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Tenant Admin dan skenario browser dengan backend lokal.
+    Periksa alur dari pemilihan SKU hingga perubahan saldo dan riwayat, termasuk koreksi yang ditolak sesuai spec.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-INVENTORY.
     ```
 
     </details>
@@ -1626,8 +1811,28 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Gunakan UI-TA-ACCESS dan kontrak Store Settings untuk merinci serta mengintegrasikan form nama, kontak publik, dan logo. Periksa bahwa perubahan oleh admin yang berwenang tampil di toko yang sesuai. Tautkan hasil verifikasi ke UI-IDENTITY.
+    $design-ui Rinci formulir identitas toko untuk UI-IDENTITY di Tenant Admin.
+    Baca @docs/specs/store-settings.md bagian Akses dan kepemilikan, Isian, penyimpanan, dan tampilan, serta skenario SS-AT.
+    Gunakan tiket 01–02 dari bagian Implementation Tickets untuk kontrak form, kontak, dan logo.
+    Rinci pengisian nama dan kontak publik, pilihan mempertahankan, mengganti, atau menghapus logo, dan hasil simpan.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/store-settings.md
+    Fokus pada frontend UI-IDENTITY di Tenant Admin untuk formulir identitas toko.
+    Baca @docs/specs/store-settings.md bagian Akses dan kepemilikan, Isian, penyimpanan, dan tampilan, serta skenario SS-AT.
+    Gunakan tiket 01–02 dari bagian Implementation Tickets untuk kontrak form, kontak, dan logo.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Tenant Admin dan skenario browser dengan backend lokal.
+    Periksa bahwa perubahan yang sah tampil pada toko yang sesuai serta data sebelumnya bertahan saat validasi gagal.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-IDENTITY.
     ```
 
     </details>
@@ -1648,8 +1853,29 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
 
   [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+  **Desain UI**
+
   ```text
-  Rinci alur yang disetujui pada ORD-SPEC dengan $design-ui order-management. Lanjutkan dengan $implement-from-spec order-management pada cakupan UI-ORDER. Gunakan ORD-API untuk mengintegrasikan daftar, detail, dan riwayat pesanan bagi staf berizin, serta akses kembali pesanan bagi pembeli tamu dari alur UI-CHECKOUT. Verifikasi di browser akses yang sah dan penolakan atas pesanan lain atau URL tenant lain sesuai kontrak. Siapkan titik masuk bagi UI-PAYMENT dan UI-SHIPPING. Tautkan hasilnya ke UI-ORDER.
+  $design-ui Rinci daftar dan riwayat pesanan staf serta akses kembali pesanan tamu untuk UI-ORDER di Tenant Admin dan Storefront.
+  Baca kontrak akses dan pembacaan yang disepakati pada ORD-SPEC di @docs/specs/order-management.md.
+  Gunakan ORD-API dan titik masuk dari konfirmasi pesanan pada UI-CHECKOUT.
+  Rinci daftar, detail, dan riwayat bagi staf, serta pembukaan kembali pesanan bagi tamu.
+  Tunjukkan titik masuk di halaman pesanan untuk UI-PAYMENT dan UI-SHIPPING.
+  Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+  Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+  ```
+
+  **Implementasi frontend**
+
+  ```text
+  $implement-from-spec @docs/specs/order-management.md
+  Fokus pada frontend UI-ORDER di Tenant Admin dan Storefront untuk daftar dan riwayat pesanan staf serta akses kembali pesanan tamu.
+  Baca kontrak akses dan pembacaan yang disepakati pada ORD-SPEC di @docs/specs/order-management.md.
+  Gunakan ORD-API dan titik masuk dari konfirmasi pesanan pada UI-CHECKOUT.
+  Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+  Jalankan build kedua aplikasi dan skenario browser dengan backend lokal.
+  Uji pembacaan yang sah serta penolakan akses pesanan lain atau URL tenant lain sesuai kontrak.
+  Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-ORDER.
   ```
 
   </details>
@@ -1662,8 +1888,28 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
 
   [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+  **Desain UI**
+
   ```text
-  Gunakan halaman pesanan dari UI-ORDER dan kontrak Payment untuk merinci serta mengintegrasikan penyerahan bukti transfer oleh pembeli dan verifikasi oleh Tenant Admin. Verifikasi izin tindakan admin dan status yang terlihat oleh pembeli di browser. Tautkan hasilnya ke UI-PAYMENT.
+  $design-ui Rinci penyerahan bukti transfer dan verifikasi staf untuk UI-PAYMENT di Tenant Admin dan Storefront.
+  Baca @docs/specs/payment-management.md untuk bukti transfer, izin verifikasi, serta dampak hasil verifikasi pada pesanan.
+  Gunakan aturan akses dan status pada @docs/specs/order-management.md, halaman UI-ORDER, dan kontrak PAY-API.
+  Rinci penyerahan bukti, tindakan staf, dan hasil verifikasi yang dilihat pembeli.
+  Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+  Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+  ```
+
+  **Implementasi frontend**
+
+  ```text
+  $implement-from-spec @docs/specs/payment-management.md
+  Fokus pada frontend UI-PAYMENT di Tenant Admin dan Storefront untuk penyerahan bukti transfer dan verifikasi staf.
+  Baca @docs/specs/payment-management.md untuk bukti transfer, izin verifikasi, serta dampak hasil verifikasi pada pesanan.
+  Gunakan aturan akses dan status pada @docs/specs/order-management.md, halaman UI-ORDER, dan kontrak PAY-API.
+  Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+  Jalankan build kedua aplikasi dan skenario browser dengan backend lokal.
+  Uji pengiriman bukti dari halaman pesanan, verifikasi oleh staf berizin, penolakan sesuai izin, serta hasil yang terlihat bagi pembeli.
+  Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-PAYMENT.
   ```
 
   </details>
@@ -1676,8 +1922,28 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
 
   [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+  **Desain UI**
+
   ```text
-  Gunakan halaman pesanan dari UI-ORDER dan kontrak Shipping untuk merinci serta mengintegrasikan tindakan pemenuhan Tenant Admin dan informasi pengiriman bagi pembeli. Verifikasi perubahan status sesuai izin dan pembatasan tenant di browser. Tautkan hasilnya ke UI-SHIPPING.
+  $design-ui Rinci pemenuhan dan pelacakan pesanan untuk UI-SHIPPING di Tenant Admin dan Storefront.
+  Baca @docs/specs/shipping-management.md untuk tindakan pemenuhan, status, dan informasi pengiriman yang disepakati.
+  Gunakan aturan akses dan transisi dari @docs/specs/order-management.md, halaman UI-ORDER, dan kontrak SHP-API.
+  Rinci tindakan pemenuhan untuk staf dan informasi pengiriman yang dapat dibuka pembeli.
+  Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+  Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+  ```
+
+  **Implementasi frontend**
+
+  ```text
+  $implement-from-spec @docs/specs/shipping-management.md
+  Fokus pada frontend UI-SHIPPING di Tenant Admin dan Storefront untuk pemenuhan dan pelacakan pesanan.
+  Baca @docs/specs/shipping-management.md untuk tindakan pemenuhan, status, dan informasi pengiriman yang disepakati.
+  Gunakan aturan akses dan transisi dari @docs/specs/order-management.md, halaman UI-ORDER, dan kontrak SHP-API.
+  Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+  Jalankan build kedua aplikasi dan skenario browser dengan backend lokal.
+  Uji perubahan status sesuai izin, akses informasi pengiriman, dan pembatasan antar tenant.
+  Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-SHIPPING.
   ```
 
   </details>
@@ -1694,9 +1960,12 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $write-module-spec
-
-    Bahas draf docs/specs/storefront-management.md dengan melihat halaman publik yang sudah tersedia. Mulai dari navigasi yang dibutuhkan pengunjung saat membuka toko. Sepakati sumber identitas publik untuk Angular dengan aturan Store Settings, termasuk ketika katalog kosong. Selaraskan status ketersediaan pada kartu daftar dengan PM-08 dan kontrak produk publik, lalu catat data yang diperlukan di daftar dan detail. Sumber pilihan kategori dilacak di PD-CATEGORIES.
+    $write-module-spec Bahas navigasi dasar dan sumber data Storefront untuk SF-SPEC.
+    Mulai dari keputusan pembuka di @docs/specs/storefront-management.md dan tinjau daftar serta detail publik yang tersedia.
+    Baca @docs/specs/store-settings.md bagian Isian, penyimpanan, dan tampilan
+    serta PM-08 dan bagian Publikasi dan storefront di @docs/specs/product-management.md.
+    Sepakati navigasi, sumber identitas pada katalog kosong, serta data ketersediaan pada daftar dan detail.
+    Tautkan keputusan serta skenario penerimaan yang disepakati ke SF-SPEC. Pilihan kategori dibahas di PD-CATEGORIES.
     ```
 
     </details>
@@ -1710,9 +1979,11 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $design-ui
-
-    Rancang kerangka Storefront yang disepakati pada SF-SPEC. Gunakan rute 0B, identitas dari Store Settings, dan daftar serta detail publik yang tersedia. Review katalog, navigasi, footer, dan keadaan toko nonaktif di layar kecil. Tautkan hasil review ke 1C.
+    $design-ui Rinci layout dasar Storefront untuk 1C.
+    Baca hasil SF-SPEC di @docs/specs/storefront-management.md, bagian identitas publik di @docs/specs/store-settings.md,
+    dan bagian URL publik tenant nonaktif di @docs/specs/tenant-management.md.
+    Gunakan rute 0B. Rinci navigasi, header dan footer, daftar serta detail produk, dan keadaan toko nonaktif pada layar kecil.
+    Tautkan catatan Desain UI dan skenario kondisi → aksi → hasil ke 1C.
     ```
 
     </details>
@@ -1726,9 +1997,11 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $write-module-spec
-
-    Bahas cara halaman /products memperoleh pilihan kategori sesuai bagian Perilaku tahap frontend di docs/specs/product-discovery.md. Sepakati kontrak sumber data kategori, termasuk tenant, kategori sekunder, produk terbit yang habis, dan kestabilan pilihan saat pencarian berubah. Tautkan keputusan ke PD-CATEGORIES.
+    $write-module-spec Bahas sumber pilihan kategori publik di /products untuk PD-CATEGORIES.
+    Baca @docs/specs/product-discovery.md bagian Tenant, publikasi, dan stok serta Perilaku tahap frontend.
+    Sepakati sumber data kategori sesuai tenant, termasuk relasi sekunder dan produk terbit yang habis.
+    Buktikan dengan skenario yang disepakati bahwa daftar pilihan tetap stabil saat pencarian atau halaman berubah.
+    Tautkan keputusan ke PD-CATEGORIES.
     ```
 
     </details>
@@ -1742,9 +2015,11 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $implement-from-spec storefront-management
-
-    Siapkan sumber identitas publik dan data ketersediaan yang disepakati pada SF-SPEC. Verifikasi kontrak yang tersedia dan kerjakan perubahan backend yang dibutuhkan. Jika memakai HTTP, gunakan Bruno untuk memeriksa identitas saat katalog kosong, perilaku ketersediaan yang disepakati, serta pemetaan dan isolasi tenant. Tautkan bukti ke SF-DATA.
+    $implement-from-spec @docs/specs/storefront-management.md
+    Fokus pada sumber data backend sesuai SF-DATA dan kontrak yang disepakati di SF-SPEC.
+    Baca @docs/specs/store-settings.md untuk identitas publik dan @docs/specs/product-management.md bagian Publikasi dan storefront untuk ketersediaan.
+    Verifikasi sumber data yang ada dan terapkan perubahan backend sesuai kontrak bila dibutuhkan.
+    Gunakan $bruno-api-testing jika kontrak memakai HTTP. Periksa identitas pada katalog kosong, ketersediaan, dan isolasi tenant. Tautkan hasilnya ke SF-DATA.
     ```
 
     </details>
@@ -1758,9 +2033,11 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $implement-from-spec product-discovery
-
-    Siapkan dan verifikasi sumber pilihan kategori yang disepakati pada PD-CATEGORIES. Implementasikan perubahan backend sesuai kontrak bila diperlukan. Buktikan bahwa pilihan hanya memuat kategori yang memenuhi syarat di tenant yang sama, termasuk kategori sekunder dan kategori dengan produk terbit yang habis, serta tetap tersedia saat pencarian atau halaman berubah. Gunakan Bruno bila kontraknya memakai HTTP dan tautkan hasil ke PD-CATEGORIES-DATA.
+    $implement-from-spec @docs/specs/product-discovery.md
+    Fokus pada sumber data untuk PD-CATEGORIES-DATA. Baca bagian Tenant, publikasi, dan stok serta Perilaku tahap frontend.
+    Ikuti kontrak PD-CATEGORIES yang tertaut di @docs/planning/progress.md. Kerjakan perubahan backend sesuai kebutuhan kontrak.
+    Buktikan cakupan kategori tenant, relasi sekunder, produk terbit yang habis, dan kestabilan pilihan antar pencarian atau halaman.
+    Gunakan $bruno-api-testing bila kontrak memakai HTTP dan tautkan hasilnya ke PD-CATEGORIES-DATA.
     ```
 
     </details>
@@ -1774,9 +2051,12 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $implement-from-spec storefront-management
-
-    Implementasikan cakupan SF-SPEC dan layout yang direview pada 1C. Gunakan SF-DATA serta API daftar dan detail produk terbit. Verifikasi identitas toko termasuk pada daftar kosong, ketersediaan sesuai kontrak, dan alur dari daftar hingga pemilihan varian di browser. Tautkan hasilnya ke SF-UI.
+    $implement-from-spec @docs/specs/storefront-management.md
+    Fokus pada frontend SF-UI. Baca hasil SF-SPEC dan catatan Desain UI dari 1C.
+    Gunakan kontrak SF-DATA serta daftar dan detail publik di @docs/specs/product-management.md bagian Kontrak HTTP.
+    Jalankan build Storefront dan uji di browser dengan backend lokal. Periksa identitas pada katalog kosong,
+    ketersediaan sesuai kontrak, serta alur dari daftar ke detail dan pemilihan varian.
+    Tautkan bukti, URL, dan langkah mencoba aplikasi ke SF-UI.
     ```
 
     </details>
@@ -1790,9 +2070,11 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $implement-from-spec product-discovery
-
-    Kerjakan cakupan frontend Product Discovery pada /products memakai SF-UI, API pencarian, dan sumber dari PD-CATEGORIES-DATA. Verifikasi PD-AT-07 sampai PD-AT-09 di browser sesuai spec, termasuk hasil kosong, pagination, dan pemulihan filter dari URL. Tautkan hasilnya ke PD-UI.
+    $implement-from-spec @docs/specs/product-discovery.md
+    Fokus pada frontend PD-UI di /products. Baca bagian Perilaku tahap frontend dan skenario PD-AT-07 sampai PD-AT-09.
+    Gunakan tampilan katalog SF-UI, API pencarian dari bagian Daftar dan kontrak API, dan sumber pilihan PD-CATEGORIES-DATA.
+    Jalankan build Storefront dan verifikasi skenario di browser dengan backend lokal, termasuk hasil kosong,
+    pagination, dan pemulihan filter dari URL. Tautkan bukti, URL, dan langkah mencoba aplikasi ke PD-UI.
     ```
 
     </details>
@@ -1804,8 +2086,28 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Rinci dan implementasikan alur keranjang tamu pada SF-UI memakai Cart Management v1. Verifikasi tambah, ubah, hapus, pemulihan keranjang, serta stok kurang dan pilihan yang ditarik. Gunakan API yang disetujui dan tautkan hasil browser ke UI-CART.
+    $design-ui Rinci keranjang tamu dan ketersediaan item untuk UI-CART di Storefront.
+    Baca @docs/specs/cart-management.md bagian Identitas dan penyimpanan keranjang, Item dan ketersediaan, serta skenario CART-AT-01 sampai CART-AT-05.
+    Gunakan kontrak HTTP Cart dan detail produk dari SF-UI sebagai titik masuk.
+    Rinci tambah, ubah jumlah, hapus, buka kembali keranjang, dan perbaikan item saat stok kurang atau pilihan ditarik.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/cart-management.md
+    Fokus pada frontend UI-CART di Storefront untuk keranjang tamu dan ketersediaan item.
+    Baca @docs/specs/cart-management.md bagian Identitas dan penyimpanan keranjang, Item dan ketersediaan, serta skenario CART-AT-01 sampai CART-AT-05.
+    Gunakan kontrak HTTP Cart dan detail produk dari SF-UI sebagai titik masuk.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Storefront dan skenario browser dengan backend lokal.
+    Uji perubahan item, pemulihan keranjang, dan penanganan item yang tidak bisa dipenuhi sesuai kontrak.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-CART.
     ```
 
     </details>
@@ -1818,8 +2120,29 @@ Todo di bawah mencakup tindakan staf di Tenant Admin dan alur pembeli pada [Stor
 
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
+    **Desain UI**
+
     ```text
-    Rinci dan integrasikan form Checkout dari UI-CART. Gunakan kontrak yang disetujui untuk identitas, alamat, pilihan bayar dan kirim, validasi item, dan konfirmasi pesanan. Verifikasi alur berhasil serta perbaikan pilihan saat Checkout menolak pengiriman. Tautkan hasil browser ke UI-CHECKOUT.
+    $design-ui Rinci checkout tamu sampai konfirmasi pesanan untuk UI-CHECKOUT di Storefront.
+    Baca kontrak yang disepakati di @docs/specs/checkout-management.md dan CM-01 sampai CM-03 di @docs/specs/customer-management.md.
+    Gunakan aturan validasi ulang CART-06 di @docs/specs/cart-management.md serta pilihan bayar dan kirim yang dirujuk dari CHK-SPEC.
+    Rinci alur dari keranjang, formulir identitas dan alamat, pilihan bayar dan kirim, validasi ulang, serta konfirmasi pesanan.
+    Sertakan alur perbaikan pilihan saat pengiriman pesanan ditolak.
+    Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
+    Tuliskan skenario browser dalam format kondisi → aksi → hasil.
+    ```
+
+    **Implementasi frontend**
+
+    ```text
+    $implement-from-spec @docs/specs/checkout-management.md
+    Fokus pada frontend UI-CHECKOUT di Storefront untuk checkout tamu sampai konfirmasi pesanan.
+    Baca kontrak yang disepakati di @docs/specs/checkout-management.md dan CM-01 sampai CM-03 di @docs/specs/customer-management.md.
+    Gunakan aturan validasi ulang CART-06 di @docs/specs/cart-management.md serta pilihan bayar dan kirim yang dirujuk dari CHK-SPEC.
+    Gunakan catatan Desain UI yang ditautkan dari todo beserta pola komponen dan token tema aplikasi.
+    Jalankan build Storefront dan skenario browser dengan backend lokal.
+    Uji checkout berhasil hingga konfirmasi dan alur pembeli memperbaiki item saat checkout ditolak sesuai kontrak.
+    Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-CHECKOUT.
     ```
 
     </details>
