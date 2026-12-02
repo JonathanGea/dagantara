@@ -9,7 +9,7 @@ description: Implementasikan spec atau tiket Dagantara. Di Orca, koordinasikan t
 
 - Jika menerima Task Orca sebagai worker, kerjakan satu tiket pada branch child yang diberikan. Pertahankan perubahan yang diserahkan, ikuti cakupan, routing skill di `AGENTS.md` dan `backend/AGENTS.md` saat relevan, lalu kembalikan commit serta hasil verifikasi ke koordinator. Gunakan bagian penyiapan branch dan PR untuk alur langsung. Dalam orkestrasi, koordinator menangani integrasi dan PR akhir.
 - Jika pengguna menyebut nomor tiket atau cakupan terbatas, kerjakan cakupan itu. Untuk satu tiket atau spec yang bisa dijalankan langsung, ikuti alur branch dan PR di bawah.
-- Jika pengguna meminta implementasi seluruh spec di sesi Orca dan spec menautkan tiket yang sudah disetujui, koordinasikan tiket tersebut. Baca `references/orca-orchestration.md` sebelum menyiapkan branch atau worker dan memilih effort per tiket. Default worker adalah Codex CLI dengan model `gpt-6.2-sol`.
+- Jika pengguna meminta implementasi seluruh spec di sesi Orca dan spec menautkan tiket yang sudah disetujui, koordinasikan tiket tersebut. Baca `references/orca-orchestration.md` sebelum menyiapkan branch atau worker. Gunakan model `gpt-6-luna` untuk setiap worker Codex CLI baru dan sesuaikan effort dengan cakupan tiket.
 
 ## Tetapkan cakupan
 

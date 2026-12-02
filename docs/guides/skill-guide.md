@@ -69,7 +69,7 @@ Pakai catatan Desain UI yang sudah disepakati dan kontrak akun serta role tiket 
 Verifikasi alur sukses dan penolakan dengan backend lokal di browser.
 ```
 
-Di sesi Orca, panggil spec yang menautkan tiket yang sudah disetujui untuk mengoordinasikan seluruh tiket. Koordinator membaca kondisi branch dan worktree untuk melanjutkan pekerjaan yang sudah ada. Ia menjalankan satu worker Codex CLI per child. GPT-6.2 Sol adalah default, dengan effort `medium` untuk tiket rutin atau `high` untuk perubahan berisiko tinggi. GPT-6 Luna dengan `high` bisa dipakai untuk tiket kecil dengan kriteria penerimaan yang jelas dan mudah diverifikasi. Tiket independen berjalan paralel. Tambahkan nomor tiket untuk mengerjakan satu tiket saja.
+Di sesi Orca, panggil spec yang menautkan tiket yang sudah disetujui untuk mengoordinasikan seluruh tiket. Koordinator membaca kondisi branch dan worktree untuk melanjutkan pekerjaan yang sudah ada. Ia menjalankan satu worker Codex CLI per child dengan model `gpt-6-luna`. Effort disesuaikan per tiket, mulai dari `low` untuk tiket kecil, `medium` untuk tiket rutin, hingga `high` untuk tiket kompleks atau berisiko tinggi. Tiket independen berjalan paralel. Tambahkan nomor tiket untuk mengerjakan satu tiket saja.
 
 ```text
 $implement-from-spec @docs/specs/user-management.md

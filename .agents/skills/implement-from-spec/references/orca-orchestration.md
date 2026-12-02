@@ -11,13 +11,13 @@ Gunakan skill `orchestration` dan `orca-cli`. Muat panduan dari CLI Orca yang ak
 
 ## Pilih model dan effort worker
 
-Koordinator memilih model dan effort Codex CLI per tiket. Gunakan `gpt-6.2-sol` sebagai default.
+Gunakan model `gpt-6-luna` untuk setiap worker Codex CLI baru. Koordinator memilih effort berdasarkan cakupan dan risiko tiap tiket.
 
-- `gpt-6-luna` dengan `high` boleh dipilih untuk tiket kecil, terlokalisasi, dan mudah diverifikasi, seperti memperbarui dokumentasi atau menambah satu skenario Bruno mengikuti contoh yang sudah ada.
-- `gpt-6.2-sol` dengan `medium` untuk tiket rutin dengan kontrak jelas, seperti perubahan DTO atau validasi yang sudah dispesifikasikan.
-- `gpt-6.2-sol` dengan `high` jika tiket mengubah autentikasi, otorisasi, isolasi tenant, migration, transaksi atomik, atau komponen bersama yang berdampak lintas modul. Contohnya provisioning tenant dan delegasi izin operator platform.
+- `low` untuk tiket kecil, terlokalisasi, dan mudah diverifikasi, seperti memperbarui dokumentasi atau menambah satu skenario Bruno mengikuti contoh yang sudah ada.
+- `medium` untuk tiket rutin dengan kontrak jelas, seperti perubahan DTO atau validasi yang sudah dispesifikasikan.
+- `high` untuk tiket kompleks atau berisiko tinggi, seperti perubahan autentikasi, otorisasi, isolasi tenant, migrasi, transaksi atomik, atau komponen bersama yang berdampak lintas modul.
 
-Terapkan pilihan model atau effort yang diberikan pengguna. Jika koordinator memilih Luna dan model itu tidak tersedia, gunakan model default dengan effort yang sesuai cakupan. Saat melanjutkan worker aktif yang sudah memegang tiket, gunakan konfigurasi worker tersebut.
+Terapkan pilihan model atau effort yang diberikan pengguna. Jika `gpt-6-luna` tidak tersedia, laporkan kendala dan minta pilihan model sebelum meluncurkan worker yang terdampak. Saat melanjutkan worker aktif yang sudah memegang tiket, gunakan konfigurasi worker tersebut.
 
 ## Luncurkan Codex CLI dan kirim tiket
 
