@@ -4,24 +4,34 @@ Buka chat Codex di root proyek. Tekan **Copy** pada blok prompt yang sesuai, lal
 
 ## Pilih alur kerja
 
-- **Mulai dari ide fitur.** Gunakan `$write-module-spec` untuk menyepakati perilaku dan pengujian. Gunakan `$design-ui` jika perlu meninjau layar atau interaksi. Lanjutkan dengan `$implement-from-spec` saat cakupan siap dikerjakan.
+- **Mulai dari ide fitur.** Gunakan `$write-module-spec` untuk menyepakati perilaku dan pengujian. Ikuti workflow frontend di bawah untuk perubahan UI, atau gunakan `$implement-from-spec` dengan cakupan backend sesuai spec dan tiket.
 - **Mulai dari layout dasar atau aplikasi yang sudah ada.** Gunakan `$design-ui` dengan brief atau rujukan layar. Bawa keputusan yang mengubah fitur, izin, atau aturan bisnis ke pembahasan spesifikasi sebelum implementasi.
 - **Kerjakan atau verifikasi backend.** Gunakan skill API, database, security, atau testing sesuai cakupan. Gunakan skill penyiapan PostgreSQL atau menjalankan backend untuk kebutuhan lingkungan lokal.
+
+## Workflow frontend dari spec sampai review
+
+Kalau spec sudah disepakati, mulai dari desain UI. Ikuti prasyarat implementasi yang tercatat di tiket dan [Development Dependencies](../planning/development-dependencies.md).
+
+1. **Sepakati spec.** Gunakan `$write-module-spec` untuk menetapkan perilaku fitur, izin, aturan tenant, dan hasil yang perlu dibuktikan. Untuk Tambah Staf di Tenant Admin, gunakan [spec User Management](../specs/user-management.md) dan [tiket akun dan role tenant](../tickets/user-management/04-akun-dan-role-tenant.md) sebagai rujukan.
+2. **Rinci desain UI.** Gunakan `$design-ui` untuk menentukan titik masuk, urutan layar, field dan tombol, kondisi saat memuat atau menyimpan, serta respons saat berhasil, gagal, atau akses ditolak. Catat keputusan dan skenario **kondisi → aksi → hasil** di bagian **Desain UI** pada spec atau tiket. Untuk alur yang kompleks, tautkan catatan Markdown terpisah. Gunakan wireframe jika susunan layar perlu diperjelas.
+3. **Implementasikan.** Gunakan `$implement-from-spec` dengan cakupan frontend, backend, atau end-to-end. Untuk UI, ikuti catatan desain, komponen, dan token tema aplikasi target. Jika tersedia, gunakan UI UX Pro Max sebagai pendamping untuk hierarki visual, keterbacaan formulir, dan aksesibilitas. [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+4. **Verifikasi lalu review aplikasi.** Agen menjalankan build dan skenario penerimaan di browser, dengan backend lokal untuk alur yang bergantung pada API. Setelah itu kamu mencoba hasilnya di aplikasi. Jika ingin audit visual tambahan, gunakan Hallmark dalam mode audit bila tersedia. [Hallmark](https://github.com/nutlope/hallmark)
+5. **Tindak lanjuti review.** Langsung revisi bila perubahan yang diinginkan sudah jelas. Kalau kamu ingin membandingkan pilihan, pakai `$design-ui` untuk membuat prototipe alternatif. Stitch Skills bisa membantu jika Stitch MCP sudah tersedia. Catat pilihan yang kamu setujui lalu terapkan dengan `$implement-from-spec`. [Stitch Skills](https://github.com/google-labs-code/stitch-skills)
 
 ## $write-module-spec
 
 Gunakan saat ide atau perubahan perilaku masih perlu dibahas. Skill ini merangkum keputusan untuk dikonfirmasi, lalu menulis spesifikasi dan mengusulkan pembagian tiket jika perlu. [Instruksi skill](../index.html?skill=write-module-spec)
 
 ```text
-$write-module-spec Bahas fitur undangan pengguna lewat email untuk Dagantara.
-Mulai dari aturan User Management yang berlaku. Bahas siapa yang boleh mengundang,
-kapan akun dibuat, dan bagaimana undangan kedaluwarsa. Beri saya rekomendasi per
-keputusan dan rangkum skenario uji sebelum meminta konfirmasi untuk menulis spec.
+$write-module-spec Bahas alur Tambah Staf di Tenant Admin.
+Mulai dari aturan User Management yang berlaku. Bahas siapa yang boleh membuat
+akun, role yang boleh ditetapkan, dan alur password sementara. Rekomendasikan
+pilihan untuk keputusan yang masih terbuka dan rangkum skenario penerimaannya.
 ```
 
 ## $design-ui
 
-Gunakan untuk merancang layout, halaman, atau alur yang akan ditinjau. Mulai dari brief, aplikasi yang berjalan, atau spec. Untuk memakai skill ini di proyek lain, salin folder `.agents/skills/design-ui` ke lokasi skill yang dipakai proyek atau akun Codex kamu. [Instruksi skill](../index.html?skill=design-ui)
+Gunakan untuk merinci layout dan perilaku UI, atau membuat prototipe alternatif setelah review. Mulai dari brief, aplikasi yang berjalan, atau spec. Untuk memakai skill ini di proyek lain, salin folder `.agents/skills/design-ui` ke lokasi skill yang dipakai proyek atau akun Codex kamu. [Instruksi skill](../index.html?skill=design-ui)
 
 **Contoh layout dasar tanpa spec**
 
@@ -34,28 +44,29 @@ yang bisa diklik sampai slot terpilih. Catat asumsi dan cara mencoba prototipeny
 **Contoh alur dari requirement Dagantara**
 
 ```text
-$design-ui Rancang alur Tambah Pengguna dari UM-01 dan UM-02 di User Management.
-Buat prototipe HTML untuk pengisian formulir, pemilihan role, dan umpan balik
-saat penyimpanan ditolak. Catat skenario UI yang perlu diuji saat implementasi.
+$design-ui Rinci alur Tambah Staf untuk UI-TA-ACCOUNTS di Tenant Admin.
+Rujuk @docs/specs/user-management.md dan kontrak akun serta role dari tiket 04.
+Catat alur formulir, pemilihan role, hasil simpan, dan skenario penolakan
+yang perlu diuji di browser. Buat wireframe jika susunan layar perlu diperjelas.
 ```
 
-**Contoh revisi aplikasi yang sudah berjalan**
+**Contoh prototipe alternatif setelah review**
 
 ```text
-$design-ui Tinjau layar pencarian yang ada di proyek ini dari sudut pandang
-pengguna ponsel. Gunakan pola navigasi dan komponen yang sudah dipakai. Buat
-wireframe untuk pencarian, hasil, dan kondisi tanpa hasil untuk saya tinjau.
+$design-ui Setelah mencoba Tambah Staf, saya ingin membandingkan formulir
+halaman penuh dengan panel samping. Buat dua prototipe dengan field dan kondisi
+simpan yang sama. Tunjukkan bagaimana masing-masing bekerja di layar kecil.
 ```
 
 ## $implement-from-spec
 
-Gunakan untuk membangun dan memverifikasi cakupan yang disepakati. Pilih spec lewat slug, tiket lewat slug dan nomor, atau cakupan modul lewat path dan ID requirement. Untuk tiket, pastikan statusnya `ready-for-agent` dan prasyaratnya sudah tersedia di branch dasar. Pengujian API HTTP dalam cakupan dijalankan dengan `$bruno-api-testing` sebagai bagian dari verifikasi. [Instruksi skill](../index.html?skill=implement-from-spec)
+Gunakan untuk membangun dan memverifikasi cakupan yang disepakati. Pilih spec lewat slug, tiket lewat slug dan nomor, atau cakupan modul lewat path dan ID requirement. Sebutkan cakupan backend, frontend, atau end-to-end bila ingin membatasi pekerjaan. Untuk tiket bernomor, pastikan statusnya `ready-for-agent` dan prasyaratnya sudah tersedia di branch dasar. Pengujian API HTTP dalam cakupan dijalankan dengan `$bruno-api-testing` sebagai bagian dari verifikasi. [Instruksi skill](../index.html?skill=implement-from-spec)
 
 ```text
-$implement-from-spec @docs/specs/user-management.md UM-01 UM-02
-Fokus pada pembuatan pengguna dan penetapan tenant serta role. Verifikasi
-UM-AT-01 dan UM-AT-02. Laporkan keputusan yang masih menghalangi implementasi
-atau pengujian, lalu lanjutkan bagian yang cakupannya sudah jelas.
+$implement-from-spec @docs/specs/user-management.md
+Fokus pada frontend Tambah Staf dalam cakupan UI-TA-ACCOUNTS.
+Pakai catatan Desain UI yang sudah disepakati dan kontrak akun serta role tiket 04.
+Verifikasi alur sukses dan penolakan dengan backend lokal di browser.
 ```
 
 Di sesi Orca, panggil spec yang menautkan tiket yang sudah disetujui untuk mengoordinasikan seluruh tiket. Koordinator membaca kondisi branch dan worktree untuk melanjutkan pekerjaan yang sudah ada. Ia menjalankan satu worker Codex CLI per child. GPT-6.2 Sol adalah default, dengan effort `medium` untuk tiket rutin atau `high` untuk perubahan berisiko tinggi. GPT-6 Luna dengan `high` bisa dipakai untuk tiket kecil dengan kriteria penerimaan yang jelas dan mudah diverifikasi. Tiket independen berjalan paralel. Tambahkan nomor tiket untuk mengerjakan satu tiket saja.

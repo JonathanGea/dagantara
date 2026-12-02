@@ -1,22 +1,20 @@
 ---
 name: design-ui
-description: Rancang atau tinjau layout, halaman, dan alur UI lintas proyek. Gunakan aplikasi yang ada, spesifikasi, atau brief singkat untuk menghasilkan wireframe atau prototipe yang siap ditinjau.
+description: Rinci perilaku dan layout UI dari spec, tiket, aplikasi, atau brief. Serahkan catatan desain untuk implementasi atau buat prototipe alternatif untuk menindaklanjuti review.
 ---
 
 # Desain UI
 
-Tentukan pengguna, tugas utama, dan hasil desain yang diminta. Gunakan instruksi proyek dan batas cakupan dari pengguna. Pilih dasar desain yang tersedia.
+Tentukan pengguna, tugas utama, dan hasil desain yang diminta. Mulai dari spec atau tiket jika tersedia, pola aplikasi jika layar sudah ada, atau tujuan dan platform sasaran jika berangkat dari brief.
 
-- **Aplikasi yang sudah berjalan.** Periksa layar, navigasi, komponen, dan pedoman desain yang dipakai. Ikuti pola yang relevan dengan alur yang sedang diubah.
-- **Spesifikasi atau tiket.** Petakan aktor, izin, aksi, hasil yang terlihat, dan skenario yang relevan. Gunakan aturan produk yang telah disepakati untuk menentukan perilaku prototipe.
-- **Brief proyek baru.** Mulai dari tujuan, pengguna, tugas utama, dan platform sasaran. Untuk layout dasar, gunakan satu tugas representatif untuk menguji navigasi dan area konten. Catat asumsi yang mudah direvisi dan tanyakan hanya hal yang diperlukan untuk melanjutkan desain.
+## Rinci desain sebelum implementasi
 
-## Buat rancangan untuk ditinjau
+1. Petakan alur dari titik masuk sampai hasil yang terlihat. Tentukan isi layar, hierarki aksi, label, komponen yang dipakai, serta perpindahan setelah simpan atau batal. Saat memakai spec atau tiket, kaitkan keputusan dengan ID requirement, izin, konteks tenant, dan kontrak API yang memengaruhi layar.
+2. Rinci kondisi yang relevan, seperti memuat, kosong, menyimpan, sukses, validasi, penolakan akses, dan pemulihan setelah gagal. Gunakan pola komponen dan token tema proyek. Tentukan perilaku pada ukuran layar sasaran serta akses lewat keyboard dan fokus jika interaksinya terpengaruh.
+3. Usulkan pilihan yang memengaruhi cara pengguna menyelesaikan tugas, seperti halaman penuh atau panel samping. Gunakan wireframe bila susunan layar perlu diperjelas. Jika pilihan mengubah kemampuan produk, izin, atau aturan bisnis, bawa keputusan itu ke spec untuk disepakati. Lanjutkan bagian yang sudah jelas dan tandai bagian terdampak sebagai usulan.
+4. Serahkan catatan **Desain UI** di spec atau tiket. Jika alurnya melibatkan banyak layar atau kondisi, tautkan catatan Markdown terpisah. Sertakan rujukan, keputusan, asumsi atau dependensi yang masih terbuka, dan skenario **kondisi → aksi → hasil** yang bisa diulang di browser. Tautkan artefak dan cara mencobanya jika ada. Gunakan `$implement-from-spec` dengan cakupan frontend untuk membangun rancangan di Dagantara.
 
-1. Pilih bentuk yang sesuai dengan keputusan yang akan ditinjau. Gunakan wireframe untuk struktur dan hierarki. Gunakan prototipe yang bisa diklik untuk urutan langkah, transisi, atau umpan balik. Ikuti format yang diminta pengguna dan gunakan komponen proyek bila tersedia.
-2. Gambarkan alur dengan data contoh. Sertakan keadaan yang memengaruhi langkah pengguna, seperti keadaan kosong, proses memuat, berhasil, input gagal, atau akses ditolak jika relevan. Periksa ukuran layar sasaran, keterbacaan, serta navigasi keyboard dan fokus jika prototipe interaktif.
-3. Tunjukkan rancangan dan keputusan yang perlu ditinjau. Putuskan susunan, label, dan interaksi dalam review UI. Jika rancangan menimbulkan pertanyaan tentang kemampuan produk, izin, atau aturan bisnis, rujuk sumbernya dan catat keputusan yang perlu disepakati di spec atau tiket. Lanjutkan bagian desain yang sudah jelas dan tandai bagian yang terdampak sebagai usulan.
+## Buat prototipe alternatif
 
-## Serahkan hasil
-
-Sertakan rancangan, rujukan yang dipakai, asumsi dan keputusan terbuka, serta langkah singkat untuk mencoba hasilnya. Simpan artefak sesuai konvensi proyek. Saat desain siap diserahkan, catat perilaku UI yang perlu diverifikasi dan tautkan rancangan dari spec atau tiket jika relevan. Simpan kode prototipe sebagai artefak desain. Perubahan aplikasi produksi mengikuti permintaan implementasi dan proses proyek.
+- Gunakan saat pengguna meminta prototipe atau ingin membandingkan pilihan setelah meninjau aplikasi. Ambil keputusan yang masih terbuka dan gambarkan alternatif dengan data contoh. Gunakan prototipe yang bisa diklik ketika urutan langkah, transisi, atau umpan balik perlu dicoba. Jika [Stitch Skills](https://github.com/google-labs-code/stitch-skills) dan Stitch MCP sudah tersedia, keduanya bisa membantu membuat alternatif layar.
+- Simpan prototipe sebagai artefak desain dan sertakan cara mencoba serta perbedaan yang perlu dinilai. Setelah pengguna memilih, catat keputusan di spec atau tiket sebelum revisi aplikasi. Jika pengguna sudah meminta perubahan yang spesifik dan dapat langsung diterapkan, arahkan ke implementasi atau revisi UI.

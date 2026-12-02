@@ -32,6 +32,7 @@ Setelah keputusan atau spec dalam cakupan todo disetujui dan dicatat, tautkan ha
 
 ## Serahkan ke implementasi
 
+- Untuk perubahan UI, arahkan ke `$design-ui <slug>` setelah spec disepakati agar alur layar, kondisi UI, dan skenario browser dirinci sebelum implementasi frontend. Jika alurnya sudah jelas di spec dan pola aplikasi, gunakan keputusan yang sudah tercatat.
 - Jika cakupan dapat dibangun dan diverifikasi dalam satu sesi, berikan `$implement-from-spec <slug>`.
 - Jika cakupan perlu beberapa sesi, usulkan tiket berupa bagian fitur end-to-end yang masing-masing dapat didemokan atau diuji. Untuk setiap tiket, tampilkan nomor, hasil, dan prasyarat yang benar-benar menghalanginya. Tambahkan `## Implementation Tickets` ke spec dengan catatan `Menunggu persetujuan pembagian tiket.` Tunggu pengguna menyetujui atau merevisi pembagian sebelum membuat tiket.
 - Setelah pembagian disetujui, buat satu file per tiket di `docs/tickets/<slug>/<NN>-<judul>.md`. Cantumkan judul, tautan ke spec induk, bagian **What to Build**, **Acceptance Criteria** berupa checklist hasil teramati, **Blocked By** dengan tautan ke tiket prasyarat atau keterangan bahwa tiket bisa langsung dimulai, serta `Status: ready-for-agent`. Ganti catatan persetujuan di spec dengan tautan tiket. Di Orca, berikan `$implement-from-spec <slug>` untuk mengoordinasikan tiket. Untuk satu tiket yang siap, berikan `$implement-from-spec <slug> <NN>`. Jika pengguna sekaligus meminta mulai implementasi, lanjutkan dengan skill tersebut.
