@@ -45,10 +45,12 @@
     .sidebar-group > .side-link,.sidebar-group > details > summary {font-size:12.5px}
     .sidebar-group details > .sidebar-group {margin-left:10px}
     .cmd-key {font-size:11px;color:#9a9a97;border:1px solid #dededb;padding:2px 5px;border-radius:4px;line-height:1.1}
-    .toc-link {display:block;padding:4px 0 4px 12px;border-left:1px solid transparent;color:#9b9a97;font-size:12px;line-height:1.6;text-decoration:none;transition:color .15s}
-    .toc-link:hover {color:#37352f}
-    .toc-link.active {color:#37352f;border-left-color:#37352f;font-weight:600}
-    .toc-link.depth-3 {padding-left:24px}
+    .toc-link {display:block;padding:4px 8px 4px 11px;border-left:2px solid transparent;color:#666560;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere;text-decoration:none}
+    .toc-link:hover {background:var(--hover);color:var(--ink)}
+    .toc-link[aria-current] {background:#e5edf6;border-left-color:var(--blue);color:#19466f;font-weight:600}
+    .toc-link.depth-3 {padding-left:22px}
+    #contents-popover {position:fixed;inset:57px max(12px,env(safe-area-inset-right)) auto auto;width:min(320px,calc(100vw - 24px));max-height:min(65dvh,420px);margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:white;box-shadow:0 10px 35px #0002;overscroll-behavior:contain}
+    #mobile-toc-list .toc-link {display:flex;align-items:center;min-height:40px;padding-block:7px;font-size:13px}
     .doc-content {font-size:15.3px;line-height:1.83;color:#37352f;word-break:normal;overflow-wrap:break-word}
     .doc-content > :first-child {margin-top:0}
     .doc-content h1 {font-size:39px;line-height:1.22;letter-spacing:-1.45px;font-weight:750;margin:5px 0 16px;color:#242321}
@@ -117,6 +119,16 @@
       #sidebar {width:min(var(--sidebar-width),calc(100vw - 44px));transform:translateX(-100%);z-index:60;box-shadow:none}
       #sidebar.show {transform:translateX(0);box-shadow:8px 0 30px #0002}
     }
+    @media (min-width:1280px) {
+      #reading-shell {grid-template-columns:minmax(0,var(--content)) 176px;column-gap:clamp(28px,3vw,40px);justify-content:center}
+      #page-top {grid-area:1/1}
+      #page {grid-area:2/1}
+      #right-toc {grid-area:2/2}
+      #toc-trigger,#contents-popover {display:none}
+    }
+    @media (max-width:1279px) {
+      #right-toc {display:none}
+    }
     @media (prefers-reduced-motion:reduce) {
       #sidebar,#main-area,#sidebar-scrim {transition:none!important}
     }
@@ -130,7 +142,7 @@
       .doc-content pre {font-size:11.5px}
     }
     @media print {
-      #sidebar,#topbar,#right-toc,#sidebar-scrim,#mobile-actions,#source-note,.mermaid-toolbar,.code-lang,.copy-code,.heading-anchor {display:none!important}
+      #sidebar,#topbar,#right-toc,#contents-popover,#sidebar-scrim,#mobile-actions,#source-note,.mermaid-toolbar,.code-lang,.copy-code,.heading-anchor {display:none!important}
       #main-area {margin:0!important;overflow:visible!important;height:auto!important}
       #reading-shell {padding:0!important;display:block!important}
       #page {max-width:100%!important;padding:0!important}
@@ -163,25 +175,25 @@
 
     <nav class="overflow-y-auto overscroll-contain side-scroll flex-1 px-3 pt-3 pb-7" aria-label="Daftar dokumen">
       <div id="sidebar-pages" class="space-y-1"></div>
-      <details id="sidebar-contents" class="mt-3 pt-2 border-t border-[#eaeae8] xl:hidden" hidden>
-        <summary class="side-link sidebar-disclosure">
-          <i data-lucide="list" class="sidebar-icon" aria-hidden="true"></i>
-          <span class="sidebar-label">Di halaman ini</span>
-        </summary>
-        <div id="sidebar-sections" class="sidebar-group"></div>
-      </details>
     </nav>
   </aside>
 
   <div id="main-area" class="h-[100dvh] overflow-y-auto relative scroll-smooth">
     <header id="topbar" class="h-[52px] sticky top-0 bg-white/95 backdrop-blur-md z-30 flex items-center gap-2 border-b border-[#f1f1ef] px-4 md:px-7">
-      <div class="flex items-center min-w-0 gap-2 text-[13px]">
+      <div class="flex flex-1 items-center min-w-0 gap-2 text-[13px]">
         <button id="sidebar-toggle" type="button" class="p-2 -ml-2 mr-1 rounded-md hover:bg-[#f3f3f1] text-[#787774] shrink-0" title="Sembunyikan sidebar" aria-label="Sembunyikan sidebar" aria-controls="sidebar" aria-expanded="true"><i data-lucide="panel-left-close" class="icon"></i></button>
         <span id="current-doc-group" class="text-[#666560] shrink-0 hidden sm:inline">Dokumentasi</span>
         <i data-lucide="chevron-right" class="small-icon text-[#999893] shrink-0 hidden sm:inline" aria-hidden="true"></i>
         <span id="current-doc-title" class="font-medium truncate">Ringkasan</span>
       </div>
+      <button id="toc-trigger" type="button" popovertarget="contents-popover" class="shrink-0 rounded-md border border-[#e9e9e7] px-2.5 min-h-[36px] text-[12px] font-medium hover:bg-[#f3f3f1]" hidden>
+        <span class="flex items-center gap-1.5"><i data-lucide="list" class="small-icon" aria-hidden="true"></i>Di halaman ini</span>
+      </button>
     </header>
+    <div id="contents-popover" popover="auto" class="toc-scroll overflow-auto">
+      <div id="mobile-toc-title" class="px-2 pb-2 text-[13px] font-semibold">Di halaman ini</div>
+      <nav id="mobile-toc-list" aria-labelledby="mobile-toc-title"></nav>
+    </div>
 
     <div id="source-note" class="hidden border-b border-[#eee1c6] bg-[#fff9e9] text-[#7e6b40] text-[12px] px-5 md:px-10 py-2.5 items-center justify-center gap-2 flex-wrap">
       <i data-lucide="info" class="small-icon shrink-0"></i>
@@ -191,17 +203,17 @@
     </div>
     <input id="markdown-file-input" type="file" accept=".md,.markdown,text/markdown,text/plain" class="hidden" />
 
-    <div id="reading-shell" class="mx-auto max-w-[1320px] px-6 md:px-12 xl:px-[65px] pt-[50px] md:pt-[72px] pb-28 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_190px] gap-x-14">
-      <main id="page" class="min-w-0 max-w-[780px] w-full mx-auto xl:mx-0" aria-label="Konten dokumentasi">
-        <div id="page-top" class="mb-[25px]">
-          <div class="w-[61px] h-[61px] rounded-[12px] bg-[#f1f1ee] flex items-center justify-center mb-5 border border-[#ededea]" aria-hidden="true">
-            <i data-lucide="notebook-tabs" class="w-[32px] h-[32px] text-[#514e48] stroke-[1.45]"></i>
-          </div>
-          <div class="flex items-center flex-wrap gap-2.5 mb-[5px] text-[11.5px] text-[#9b9a97]">
-            <span class="font-semibold tracking-[.085em] uppercase text-[#959490]">Engineering / Documentation</span>
-          </div>
+    <div id="reading-shell" class="mx-auto max-w-[1120px] px-6 md:px-12 pt-[50px] md:pt-[72px] pb-28 grid">
+      <div id="page-top" class="w-full max-w-[780px] mx-auto mb-[25px]">
+        <div class="w-[61px] h-[61px] rounded-[12px] bg-[#f1f1ee] flex items-center justify-center mb-5 border border-[#ededea]" aria-hidden="true">
+          <i data-lucide="notebook-tabs" class="w-[32px] h-[32px] text-[#514e48] stroke-[1.45]"></i>
         </div>
+        <div class="flex items-center flex-wrap gap-2.5 mb-[5px] text-[11.5px] text-[#9b9a97]">
+          <span class="font-semibold tracking-[.085em] uppercase text-[#959490]">Engineering / Documentation</span>
+        </div>
+      </div>
 
+      <main id="page" class="min-w-0 max-w-[780px] w-full mx-auto xl:mx-0" aria-label="Konten dokumentasi">
         <div id="loading-state" class="space-y-5" aria-live="polite">
           <div class="doc-loading w-[61%] h-10"></div>
           <div class="doc-loading w-[88%] mt-9"></div>
@@ -223,13 +235,10 @@
         </footer>
       </main>
 
-      <aside id="right-toc" class="hidden xl:block min-w-0" aria-label="Di halaman ini">
-        <div class="sticky top-[88px] max-h-[calc(100dvh-110px)] overflow-auto toc-scroll pr-2">
-          <div class="text-[12px] font-semibold text-[#37352f] mb-3">Di halaman ini</div>
-          <nav id="toc-list" class="border-l border-[#e9e9e7]"></nav>
-          <div class="mt-8 pl-3 border-l border-[#e9e9e7] text-[11px] leading-relaxed text-[#aaa9a5]">
-            Dokumentasi mengikuti file <span class="font-mono text-[#777670]">Markdown</span>.
-          </div>
+      <aside id="right-toc" class="min-w-0" hidden>
+        <div class="sticky top-[76px] max-h-[calc(100dvh-100px)] overflow-auto toc-scroll pt-1.5 pr-1">
+          <div id="desktop-toc-title" class="text-[13px] font-semibold text-[#37352f] mb-2">Di halaman ini</div>
+          <nav id="toc-list" class="border-l border-[#e9e9e7]" aria-labelledby="desktop-toc-title"></nav>
         </div>
       </aside>
     </div>
@@ -3766,10 +3775,11 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
       const contentScroll = byId('main-area');
       const searchDialog = byId('search-dialog');
       const diagramDialog = byId('diagram-dialog');
+      const contentsPopover = byId('contents-popover');
+      const desktopContents = window.matchMedia('(min-width: 1280px)');
       let sections = [];
       let visibleResults = [];
       let resultPosition = 0;
-      let observer = null;
       let diagramZoom = 1;
       let currentFile = 'README.md';
       let requestSeq = 0;
@@ -3838,11 +3848,6 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
         label.textContent = title;
         item.append(label);
         return item;
-      }
-      function createSidebarButton(title, icon) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        return createSidebarItem(button, title, icon);
       }
       function createSidebarGroup(title, icon, open=false) {
         const details = document.createElement('details');
@@ -3967,6 +3972,7 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
         icons();
       }
       function setSidebarOpen(open) {
+        if (open) contentsPopover.hidePopover?.();
         if (desktopSidebar.matches) {
           document.body.classList.toggle('sidebar-collapsed',!open);
           try { localStorage.setItem(sidebarStorageKey,String(!open)); } catch (_) {}
@@ -3988,6 +3994,7 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
       function navigateTo(id, behavior='smooth') {
         const el = byId(id) || byId(headingSlug(id));
         if (!el || !root.contains(el)) return;
+        contentsPopover.hidePopover?.();
         closeSidebar();
         if (searchDialog.open) searchDialog.close();
         const top = el.getBoundingClientRect().top - contentScroll.getBoundingClientRect().top + contentScroll.scrollTop - 82;
@@ -4001,63 +4008,49 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
         catch (_) { return; }
         if (id) navigateTo(id, behavior);
       }
-      function getSectionIcon(text) {
-        const s = text.toLowerCase();
-        if (s.includes('gambaran')) return 'layout-dashboard';
-        if (s.includes('keputusan')) return 'check-check';
-        if (s.includes('tenant')) return 'blocks';
-        if (s.includes('database')) return 'database';
-        if (s.includes('kamus')) return 'table-2';
-        if (s.includes('access') || s.includes('role-based')) return 'shield-check';
-        if (s.includes('alur')) return 'workflow';
-        if (s.includes('kontrak')) return 'code-2';
-        if (s.includes('checklist')) return 'list-checks';
-        return 'file-text';
+      function createContentsLink(section, depth) {
+        const link = document.createElement('a');
+        link.className = `toc-link depth-${depth}`;
+        link.href = '#' + section.id;
+        link.dataset.target = section.id;
+        link.textContent = depth === 2 ? niceTitle(section.title) : section.title;
+        link.onclick = event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          navigateTo(section.id, 'instant');
+          byId(section.id)?.focus({preventScroll:true});
+        };
+        return link;
       }
-      function updateSidebar() {
-        const side = byId('sidebar-sections');
-        const toc = byId('toc-list');
-        byId('sidebar-contents').hidden = sections.length === 0;
-        byId('right-toc').classList.toggle('xl:block', sections.length > 0);
-        side.textContent = '';
-        toc.textContent = '';
-        for (const section of sections) {
-          const link = createSidebarButton(niceTitle(section.title), getSectionIcon(section.title));
-          link.dataset.target = section.id;
-          link.onclick = () => navigateTo(section.id);
-          side.append(link);
-          const tocLink = document.createElement('a');
-          tocLink.className = 'toc-link depth-2';
-          tocLink.href = '#' + section.id;
-          tocLink.dataset.target = section.id;
-          tocLink.textContent = niceTitle(section.title);
-          tocLink.onclick = e => {e.preventDefault();navigateTo(section.id);};
-          toc.append(tocLink);
-          for (const child of section.children) {
-            const a = document.createElement('a');
-            a.className = 'toc-link depth-3';
-            a.dataset.target = child.id;
-            a.href = '#' + child.id;
-            a.textContent = child.title;
-            a.onclick = e => {e.preventDefault();navigateTo(child.id);};
-            toc.append(a);
-          }
+      function updateContentsNavigation() {
+        byId('toc-trigger').hidden = sections.length === 0;
+        byId('right-toc').hidden = sections.length === 0;
+        for (const list of [byId('toc-list'), byId('mobile-toc-list')]) {
+          const links = sections.flatMap(section => [createContentsLink(section, 2),
+            ...section.children.map(child => createContentsLink(child, 3))]);
+          list.replaceChildren(...links);
         }
-        icons();
         setupScrollSpy();
       }
       function setupScrollSpy() {
-        if (observer) observer.disconnect();
-        const headers = sections.flatMap(s => [s, ...s.children]);
+        const headings = sections.flatMap(section => [section, ...section.children]).map(section => byId(section.id));
+        const links = document.querySelectorAll('#toc-list [data-target], #mobile-toc-list [data-target]');
+        let lastTarget;
         const setActive = () => {
-          const pos = contentScroll.scrollTop + 140;
-          let target = sections[0]?.id;
-          for (const h of headers) {
-            const node = byId(h.id);
-            if (node && node.offsetTop <= pos) target = h.id;
+          const {scrollTop, scrollHeight, clientHeight} = contentScroll;
+          const atBottom = scrollTop > 0 && scrollHeight - clientHeight - scrollTop <= 2;
+          const pos = scrollTop + 140;
+          let target = headings[0]?.id;
+          for (const heading of headings) {
+            if (!atBottom && heading.offsetTop > pos) break;
+            target = heading.id;
           }
-          const topSection = sections.find(s => s.id === target || s.children.some(c => c.id === target));
-          document.querySelectorAll('[data-target]').forEach(el => el.classList.toggle('active', el.dataset.target === target || (el.closest('#sidebar-sections') && el.dataset.target === topSection?.id)));
+          if (target === lastTarget) return;
+          lastTarget = target;
+          for (const link of links) {
+            if (link.dataset.target === target) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+          }
         };
         contentScroll.removeEventListener('scroll', contentScroll._spyHandler);
         contentScroll._spyHandler = setActive;
@@ -4090,6 +4083,7 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
           const current = ids.get(seed) || 0;
           ids.set(seed, current+1);
           heading.id = current ? `${seed}-${current+1}` : seed;
+          heading.tabIndex = -1;
           const link = document.createElement('a');
           link.className = 'heading-anchor';link.href = '#' + heading.id;
           link.textContent = '#';link.title = 'Salin tautan heading';
@@ -4210,7 +4204,7 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
         byId('loading-state').classList.add('hidden');
         byId('readme-error').classList.add('hidden');
         root.classList.remove('hidden');
-        updateSidebar();syncDocumentSelection();
+        updateContentsNavigation();syncDocumentSelection();
         byId('page-footer').classList.remove('hidden');
         const showSourceNote = source === 'fallback' || source === 'uploaded';
         byId('source-note').classList.toggle('hidden', !showSourceNote);
@@ -4224,6 +4218,9 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
         if (!page) return;
         const isSkill = page.group === 'skills';
         const seq=++requestSeq;
+        contentsPopover.hidePopover?.();
+        byId('toc-trigger').hidden = true;
+        byId('right-toc').hidden = true;
         byId('loading-state').classList.remove('hidden');
         root.classList.add('hidden');
         if (!keepUrl) {
@@ -4285,6 +4282,7 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
         showToast.timer=setTimeout(()=>{el.style.opacity='0';},2200);
       }
       function openSearch() {
+        contentsPopover.hidePopover?.();
         closeSidebar();
         searchDialog.showModal();
         const input = byId('search-input');
@@ -4363,6 +4361,15 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
       };
       byId('sidebar-close').onclick=closeSidebar;
       byId('sidebar-scrim').onclick=closeSidebar;
+      contentsPopover.addEventListener('toggle', event => {
+        if (event.newState !== 'open') return;
+        const link = byId('mobile-toc-list').querySelector('[aria-current]');
+        link?.focus({preventScroll:true});
+        link?.scrollIntoView({block:'nearest', behavior:'instant'});
+      });
+      desktopContents.addEventListener('change', event => {
+        if (event.matches) contentsPopover.hidePopover?.();
+      });
       desktopSidebar.addEventListener('change',()=>{
         byId('sidebar').classList.remove('show');
         byId('sidebar-scrim').classList.remove('show');
