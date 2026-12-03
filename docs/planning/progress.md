@@ -10,8 +10,8 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
 ## Siap dikerjakan
 
+- [Tenant Admin · UI-TA-ACCESS](#ui-ta-access) — Tuntaskan akses staf dan uji dua toko sebelum mengintegrasikan pengelolaan staf dan role.
 - [Checkout Management](#checkout-management) — Bahas data wajib untuk mengirim pesanan.
-- [Fondasi frontend](#fondasi-angular-dan-tailwind) — Verifikasi koneksi ketiga aplikasi Angular ke Spring Boot dan siapkan endpoint izin efektif.
 
 ## Backend MVP
 
@@ -605,6 +605,22 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
 ### Tenant Admin
 
+**Tuntaskan `UI-TA-ACCESS` terlebih dahulu.** Tempatkan daftar Staf pada rutenya, tangani akses dari tautan langsung, dan muat ulang izin saat pindah halaman atau kembali ke tab. Gunakan dua tenant uji untuk memeriksa login pemilik dan staf, ganti password sementara, daftar berpaginasi, pencabutan izin, dan penolakan sesi di URL toko lain. Setelah alur ini lulus, lanjut ke `UI-TA-ACCOUNTS` dengan API tiket 04 yang sudah tersedia. [Kriteria akses Tenant Admin](../design-notes/tenant-admin-access-ui.md#alur-dan-keputusan) · [Prasyarat integrasi](development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+| Pekerjaan | Status | Kode dan bukti |
+| --- | --- | --- |
+| `1B`, `UI-SKU-PATTERN`, tema | Selesai dalam cakupan masing-masing | Layout dan pola SKU sudah ditinjau. Tema sudah diimplementasikan dan diuji. [Layout](../design-notes/tenant-admin-layout.md) · [Pola SKU](../design-notes/tenant-admin-sku-selection.md) · [Bukti tema](../specs/tenant-admin-light-dark-theme.md#testing-decisions) |
+| <a id="ui-ta-access"></a>`UI-TA-ACCESS` | Kode masuk `dev`, penerimaan parsial | Login, ganti password sementara, baca izin, dan daftar staf berpaginasi sudah ada. Daftar masih dirender dari komponen utama. Rute tanpa izin dan penyegaran izin pada navigasi/kembali ke tab masih perlu diselesaikan. [Kode Tenant Admin](../../frontend/apps/tenant-admin/src/app/app.ts) |
+| <a id="ui-ta-accounts"></a>`UI-TA-ACCOUNTS` | Desain masuk `dev`, frontend belum diimplementasikan | API daftar, detail, pembuatan staf, penetapan role, reset, siklus akun, dan izin role tersedia. Detail staf, form, tindakan, dan halaman Role masih perlu dihubungkan di Angular. [Desain UI tiket 04](../tickets/user-management/04-akun-dan-role-tenant.md#desain-ui) · [Skenario browser](../design-notes/tenant-admin-accounts.md#skenario-browser) |
+| `UI-CATALOG` | API tersedia, Angular masih prototipe | Daftar dan detail Produk memakai data contoh. [Kode prototipe Produk](../../frontend/apps/tenant-admin/src/app/features/product-management/product-preview.ts) · [Kontrak Product Management](../specs/product-management.md) |
+| `UI-INVENTORY` | API tersedia, Angular masih placeholder | Rute saldo, riwayat, dan penerimaan tersedia. Integrasi penerimaan, koreksi, dan saldo masih terbuka. [Rute Angular](../../frontend/apps/tenant-admin/src/app/app.routes.ts) · [Kontrak Inventory Management](../specs/inventory-management.md) |
+| `UI-IDENTITY` | API dan halaman Spring Boot tersedia, Angular masih placeholder | Halaman Spring Boot `/admin/store-settings` sudah ada. Rute Angular Pengaturan Toko masih perlu dihubungkan ke API. [Halaman Spring Boot](../../backend/src/main/java/com/dagantara/backend/modules/storesettings/controller/StoreSettingsPageController.java) · [Kontrak Store Settings](../specs/store-settings.md) |
+
+Daftar tenant dan perubahan status tenant dilacak di `UI-TENANTS` pada Platform Admin. Bagian Tenant Admin melacak aplikasi yang dipakai pemilik dan staf toko. [Tenant Management](#tenant-management) · [Platform Admin](#platform-admin)
+
+<details>
+<summary>Checklist, bukti, dan prompt Tenant Admin</summary>
+
 - [x] Spec selesai — **1B dan UI-SKU-PATTERN selesai** · Pola pemilihan varian tercatat untuk integrasi katalog dan inventaris.
 
   - [x] `1B` · Review layout Tenant Admin yang sudah diprototipekan
@@ -645,13 +661,17 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     ```
 
     </details>
-- [ ] Kode selesai — **Menunggu layout dan prasyarat integrasi** · [Product Management](../specs/product-management.md) · [Inventory Management](../specs/inventory-management.md) · [Store Settings](../specs/store-settings.md)
+- [ ] Kode selesai — **Akses staf terintegrasi sebagian. Pengelolaan staf, katalog, inventaris, dan identitas toko masih terbuka.**
 
   - [ ] `UI-TA-ACCESS` · Integrasikan login Tenant Admin dan alur baca staf
 
     [Desain UI — Akses Tenant Admin](../design-notes/tenant-admin-access-ui.md) · [Skenario browser](../design-notes/tenant-admin-access-ui.md#skenario-browser-kondisi--aksi--hasil)
 
-    Hasil verifikasi 2026-12-03 (parsial): build Tenant Admin lulus; browser menampilkan login pada `/admin` dan `/{shopSlug}/admin`, form kosong ditolak di klien, serta kredensial salah ditolak dengan pesan generik. Backend lokal sehat di `http://localhost:8080`. Pengujian login valid, ganti password, daftar staf, perubahan izin, dan sesi lintas tenant belum dapat dijalankan karena fixture akun/tenant tidak tersedia di sesi ini. Kontrak backend menerima hanya `newPassword` untuk `POST /auth/password` (sesi login sementara menjadi bukti password lama, lalu sesi token dicabut) dan tidak mengembalikan nama akun; UI mengikuti kontrak aktif dengan login ulang memakai password baru, serta memakai username sebagai nama daftar. Scope todo tetap terbuka. Cara mencoba UI lokal: buka `http://localhost:4303/admin` atau `http://localhost:4303/kopi-gayo/admin`.
+    - **Build.** `npm run build:tenant-admin` lulus saat review kode 2026-12-03.
+    - **Pemeriksaan browser sebelumnya.** Login tampil pada `/admin` dan `/{shopSlug}/admin`. Form kosong ditolak dan kredensial salah menampilkan pesan generik. Backend lokal merespons health check di port 8080.
+    - **Masih perlu dibuktikan dengan fixture dua tenant.** Login valid, ganti password, daftar staf, perubahan izin, dan penolakan sesi lintas toko. Verifikasi sebelumnya belum memiliki fixture akun/tenant.
+    - **Catatan kontrak.** `POST /auth/password` menerima `newPassword`; sesi sementara dicabut dan UI masuk ulang dengan password baru. Daftar memakai username karena respons akun tidak menyediakan nama.
+    - **URL pada sesi uji.** `http://localhost:4303/admin` atau `http://localhost:4303/kopi-gayo/admin`.
 
     <details>
     <summary>Prompt UI-TA-ACCESS</summary>
@@ -685,7 +705,7 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     </details>
 
 
-  - [ ] <a id="ui-ta-accounts"></a>`UI-TA-ACCOUNTS` · Integrasikan pengelolaan staf dan role tenant · [Desain UI tiket 04](../tickets/user-management/04-akun-dan-role-tenant.md#desain-ui) · [Skenario browser](../design-notes/tenant-admin-accounts.md#skenario-browser)
+  - [ ] `UI-TA-ACCOUNTS` · Integrasikan pengelolaan staf dan role tenant
 
     <details>
     <summary>Prompt UI-TA-ACCOUNTS</summary>
@@ -822,6 +842,8 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     ```
 
     </details>
+
+</details>
 
 #### Tema Tenant Admin
 
