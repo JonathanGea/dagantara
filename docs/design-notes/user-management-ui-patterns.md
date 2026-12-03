@@ -97,7 +97,7 @@ Status: rancangan untuk review 0C. Dokumen ini menetapkan pola UI yang dapat dip
 
 ## Dependensi dan keputusan terbuka
 
-- **ADMIN-ACCESS-SPEC / ADMIN-ACCESS-DATA:** perlu menetapkan sumber izin efektif di frontend dan perilaku saat izin berubah atau dimuat ulang. Rancangan ini mengasumsikan UI mengonsumsi izin efektif yang disetujui, tetapi backend tetap memutuskan akses.
+- **ADMIN-ACCESS-SPEC / ADMIN-ACCESS-DATA:** [kontrak izin efektif](../specs/admin-effective-access.md) menetapkan sumber izin dan perilaku UI saat izin berubah atau halaman dimuat ulang. Implementasi endpoint dilacak di `ADMIN-ACCESS-DATA`. Backend tetap memutuskan akses.
 - **0B:** rute dan titik masuk tenant/platform perlu tersedia agar judul/konteks form login dan area akun konsisten.
 - **API akun:** perlu mengonfirmasi parameter pencarian/filter, status yang ditampilkan, sorting/pagination, serta bentuk error dan jumlah hasil. Filter UI adalah pola yang diminta 0C, bukan klaim bahwa seluruh kontraknya sudah tersedia.
 - Nama status spesifik, ukuran halaman, debounce pencarian, dan informasi detail akun menunggu kontrak API/tiket implementasi; jangan mengunci aturan domain lewat desain ini.

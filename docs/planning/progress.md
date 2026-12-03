@@ -12,7 +12,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
 - [Cart Management](#cart-management) — Bangun API keranjang tamu.
 - [Checkout Management](#checkout-management) — Bahas data wajib untuk mengirim pesanan.
-- [Fondasi frontend](#fondasi-angular-dan-tailwind) — Verifikasi koneksi ketiga aplikasi Angular ke Spring Boot.
+- [Fondasi frontend](#fondasi-angular-dan-tailwind) — Verifikasi koneksi ketiga aplikasi Angular ke Spring Boot dan siapkan endpoint izin efektif.
 
 ## Backend MVP
 
@@ -320,7 +320,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
 ## Fondasi Angular dan Tailwind
 
-- [ ] Spec selesai — Review pola UI bersama dan kontrak izin efektif masih terbuka.
+- [x] Spec selesai — Pola UI bersama dan kontrak izin efektif tercatat.
 
   - [x] `0C` · Review pola form dan tabel admin
 
@@ -341,7 +341,9 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
     </details>
 
-  - [ ] `ADMIN-ACCESS-SPEC` · Sepakati sumber izin efektif untuk kedua aplikasi admin
+  - [x] `ADMIN-ACCESS-SPEC` · Sepakati sumber izin efektif untuk kedua aplikasi admin
+
+    [Keputusan kontrak dan perilaku UI](../specs/admin-effective-access.md#implementation-decisions) · [Kriteria penerimaan Bruno dan browser](../specs/admin-effective-access.md#testing-decisions)
 
     <details>
     <summary>Prompt ADMIN-ACCESS-SPEC</summary>
@@ -395,7 +397,9 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
     </details>
 
-  - [ ] `ADMIN-ACCESS-DATA` · Siapkan dan verifikasi sumber izin efektif
+  - [ ] `ADMIN-ACCESS-DATA` · Siapkan dan verifikasi sumber izin efektif · **Siap dikerjakan**
+
+    [Kontrak endpoint akses](../specs/admin-effective-access.md#kontrak-akses-akun-sendiri)
 
     <details>
     <summary>Prompt ADMIN-ACCESS-DATA</summary>
@@ -403,8 +407,9 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     [Prasyarat](development-dependencies.md#fondasi-dan-integrasi-frontend)
 
     ```text
-    $implement-from-spec Siapkan sumber izin efektif untuk ADMIN-ACCESS-DATA.
-    Baca kontrak yang disepakati pada ADMIN-ACCESS-SPEC di @docs/planning/progress.md
+    $implement-from-spec @docs/specs/admin-effective-access.md
+    Fokus pada endpoint akses dan penerimaan Bruno dalam cakupan ADMIN-ACCESS-DATA.
+    Baca kontrak endpoint dan skenario AA-AT-01 sampai AA-AT-04
     dan aturan role, permission, dan konteks tenant di @docs/specs/user-management.md.
     Verifikasi sumber izin yang tersedia dan kerjakan perubahan backend hanya jika dibutuhkan oleh kontrak.
     Jika memakai HTTP, gunakan $bruno-api-testing untuk menguji operator platform, staf tenant, perubahan izin, dan penolakan konteks tenant yang salah.
