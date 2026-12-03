@@ -34,6 +34,8 @@ const searchablePages = [
 })
 export class AppLayout {
   @Input() accessCodes: string[] = [];
+  @Input() storeName = 'Toko';
+  @Input() accountName = 'Pengguna';
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly browser = this.document.defaultView!;
@@ -181,6 +183,10 @@ export class AppLayout {
 
   protected routeTo(path: string): string {
     return `${this.adminBasePath()}/${path}`;
+  }
+
+  protected accountInitials(): string {
+    return this.accountName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase() ?? '').join('') || 'U';
   }
 
   private hasPageAccess(path: string): boolean {

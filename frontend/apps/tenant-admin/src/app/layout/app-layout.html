@@ -58,8 +58,8 @@
 
 <ng-template #sidebar let-mode>
   <div class="store">
-    <span class="store-mark" aria-hidden="true">TA</span>
-    <div class="store-name"><strong>Toko</strong><span>Tenant Admin</span></div>
+    <span class="store-mark" aria-hidden="true">{{ storeName.slice(0, 2).toLocaleUpperCase() }}</span>
+    <div class="store-name"><strong>{{ storeName }}</strong><span>Tenant Admin</span></div>
     @if (mode === 'mobile') {
       <button type="button" class="icon-button drawer-close" aria-label="Tutup menu" autofocus (click)="closeDrawer()">
         <app-icon name="close" />
@@ -138,14 +138,14 @@
   </nav>
 
   <div class="account" data-layout-popover>
-    <button type="button" class="nav-item account-button" aria-label="Akun pengguna"
+    <button type="button" class="nav-item account-button" [attr.aria-label]="'Akun ' + accountName"
       aria-controls="sidebar-account" [attr.aria-expanded]="popover() === 'account'" (click)="togglePopover('account', $event)">
-      <span class="avatar" aria-hidden="true">U</span>
-      <span class="account-name"><strong>Pengguna</strong><span>Akun Tenant</span></span>
+      <span class="avatar" aria-hidden="true">{{ accountInitials() }}</span>
+      <span class="account-name"><strong>{{ accountName }}</strong><span>Akun Tenant</span></span>
       <app-icon name="chevron" class="account-chevron" />
     </button>
     <div class="account-panel" id="sidebar-account" [hidden]="popover() !== 'account'">
-      <strong>Pengguna</strong>
+      <strong>{{ accountName }}</strong>
       <span>Sesi toko aktif</span>
       <button type="button" class="system-theme" [disabled]="theme() === 'system'" (click)="followSystemTheme()">
         {{ theme() === 'system' ? 'Ikuti Sistem (aktif)' : 'Ikuti Sistem' }}
