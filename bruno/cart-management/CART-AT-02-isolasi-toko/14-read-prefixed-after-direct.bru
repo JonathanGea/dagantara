@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-02 Keranjang Toko B pada hostname awal tetap independen
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Keranjang Toko B pada hostname awal tetap independen", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("teh", 1, "AVAILABLE", 7)]);
+  });
+}

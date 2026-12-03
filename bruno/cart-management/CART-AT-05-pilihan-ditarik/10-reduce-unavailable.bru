@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-05 Jumlah item Draft dapat dikurangi dan status tetap UNAVAILABLE
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-gayo={{gayoToken}}
+}
+
+body:json {
+  {"quantity": 1}
+}
+
+tests {
+  test("Jumlah item Draft dapat dikurangi dan status tetap UNAVAILABLE", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 1, "UNAVAILABLE"), item("robusta", 2, "UNAVAILABLE")]);
+  });
+}

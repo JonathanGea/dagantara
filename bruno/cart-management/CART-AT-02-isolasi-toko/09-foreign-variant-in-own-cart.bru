@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-02 Keranjang Toko B yang valid juga menolak varian toko asal
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 1}
+}
+
+tests {
+  test("Keranjang Toko B yang valid juga menolak varian toko asal", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 404, "NOT_FOUND");
+  });
+}

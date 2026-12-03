@@ -2,6 +2,7 @@ package com.dagantara.backend.modules.catalog.repository;
 
 import com.dagantara.backend.modules.catalog.dto.StorefrontResponses.ProductCard;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -25,6 +26,36 @@ public class StorefrontRepository {
 
     public StorefrontRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public Optional<PublishedVariant> findPublishedVariant(UUID tenantId, UUID variantId) {
+        return jdbc.sql("""
+                SELECT p.id AS product_id, p.name AS product_name,
+                    ARRAY(
+                        SELECT value.label
+                        FROM product_variant_option_values choice
+                        JOIN product_options opt ON opt.product_id = choice.product_id AND opt.id = choice.option_id
+                        JOIN product_option_values value ON value.product_id = choice.product_id
+                            AND value.option_id = choice.option_id AND value.id = choice.option_value_id
+                        WHERE choice.product_id = p.id AND choice.variant_id = v.id
+                        ORDER BY opt.position, opt.id
+                    ) AS variant_labels
+                FROM product_variants v
+                JOIN products p ON p.tenant_id = v.tenant_id AND p.id = v.product_id
+                WHERE v.tenant_id = :tenantId AND v.id = :variantId AND p.status = 'PUBLISHED'
+                """).param("tenantId", tenantId).param("variantId", variantId)
+                .query((row, index) -> {
+                    var labels = row.getArray("variant_labels");
+                    try {
+                        return new PublishedVariant(row.getObject("product_id", UUID.class), row.getString("product_name"),
+                                List.of((String[]) labels.getArray()));
+                    } finally {
+                        labels.free();
+                    }
+                }).optional();
+    }
+
+    public record PublishedVariant(UUID productId, String productName, List<String> variantLabels) {
     }
 
     public Page<ProductCard> listPublished(UUID tenantId, Pageable page, String query, UUID categoryId) {

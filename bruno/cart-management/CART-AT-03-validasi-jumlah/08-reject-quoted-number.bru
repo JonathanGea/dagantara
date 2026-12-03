@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-03 Angka dalam string ditolak
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": "2"}
+}
+
+tests {
+  test("Angka dalam string ditolak", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 400, "INVALID_REQUEST_BODY");
+  });
+}
