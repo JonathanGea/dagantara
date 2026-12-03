@@ -1,6 +1,6 @@
 # Desain UI — Pola Login dan Tabel Akun (0C)
 
-Status: rancangan untuk review 0C. Dokumen ini menetapkan pola UI yang dapat dipakai Platform Admin dan Tenant Admin; ia tidak menambah izin, endpoint, atau aturan domain.
+Status: selesai untuk cakupan review 0C. Implementasi dan verifikasi browser dilacak pada UI-PA-ACCESS dan UI-TA-ACCESS. Dokumen ini menetapkan pola UI yang dapat dipakai Platform Admin dan Tenant Admin; ia tidak menambah izin, endpoint, atau aturan domain.
 
 ## Rujukan dan batas
 
