@@ -1623,13 +1623,11 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Lanjutkan
 
-- [x] `UI-TA-ACCESS` · Dokumen · Login dan akses daftar staf · [Prompt](progress-prompts.md#ui-ta-access-dokumen) · [Desain](../design-notes/tenant-admin-access-ui.md)
-- [x] `UI-TA-ACCOUNTS` · Dokumen · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-dokumen) · [Desain](../design-notes/tenant-admin-accounts.md)
-- [x] `UI-TA-ACCESS` · Implementasi · Halaman Staf dan verifikasi dua tenant lulus · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti dan status verifikasi](progress-prompts.md#bukti-ui-ta-access)
+- [ ] `CHK-DATA` · Dokumen · Data wajib checkout tamu · [Prompt](progress-prompts.md#chk-data) <a id="checkout-management"></a>
+- Prasyarat mulai terpenuhi: CM-01–CM-03 disetujui dan CART-06 disepakati. CHK-DATA dapat dibahas paralel dengan API Cart; lihat [peta dependensi](development-dependencies.md#pekerjaan-awal-mvp).
 
 ## Backend transaksi
 
-- [ ] `CHK-DATA` · Dokumen · Data wajib checkout tamu · [Prompt](progress-prompts.md#chk-data) <a id="checkout-management"></a>
 - [ ] `TX-CONTRACT` · Dokumen · Kontrak transaksi lintas modul · [Prompt](progress-prompts.md#tx-contract)
 - [ ] `ADR-SPEC` · Dokumen · Alamat tujuan dan asal pengiriman · [Prompt](progress-prompts.md#adr-spec) <a id="address--location-management"></a>
 - [ ] `PAY-SPEC` · Dokumen · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-spec) <a id="payment-management"></a>
@@ -1647,7 +1645,6 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Tenant Admin
 
-- [ ] `UI-TA-ACCOUNTS` · Implementasi · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-implementasi) <a id="ui-ta-accounts"></a>
 - [ ] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-dokumen)
 - [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
 - [ ] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-dokumen)
@@ -1718,6 +1715,10 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 - [x] `ADMIN-ACCESS-DATA` · Implementasi sumber izin efektif · [Prompt](progress-prompts.md#admin-access-data) · [Bukti](progress-prompts.md#bukti-admin-access-data)
 - [x] `1B` · Dokumen layout Tenant Admin · [Prompt](progress-prompts.md#1b) · [Desain](../design-notes/tenant-admin-layout.md)
 - [x] `UI-SKU-PATTERN` · Dokumen pola pemilihan produk, varian, dan SKU · [Prompt](progress-prompts.md#ui-sku-pattern) · [Desain](../design-notes/tenant-admin-sku-selection.md)
+- [x] `UI-TA-ACCESS` · Dokumen · Login dan akses daftar staf · [Prompt](progress-prompts.md#ui-ta-access-dokumen) · [Desain](../design-notes/tenant-admin-access-ui.md)
+- [x] `UI-TA-ACCESS` · Implementasi · Halaman Staf dan verifikasi dua tenant lulus · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti dan status verifikasi](progress-prompts.md#bukti-ui-ta-access)
+- [x] `UI-TA-ACCOUNTS` · Dokumen · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-dokumen) · [Desain](../design-notes/tenant-admin-accounts.md)
+- [x] `UI-TA-ACCOUNTS` · Implementasi · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-implementasi) <a id="ui-ta-accounts"></a> · [Bukti build dan verifikasi browser](progress-prompts.md#bukti-ui-ta-accounts)
 - [x] `TA-THEME-DOC` · Dokumen tema Tenant Admin · [Prompt](progress-prompts.md#ta-theme-doc) <a id="tema-tenant-admin"></a> · [Palet](../specs/tenant-admin-color-theme.md) · [Mode](../specs/tenant-admin-light-dark-theme.md)
 - [x] `TA-THEME-UI` · Implementasi tema Tenant Admin · [Prompt](progress-prompts.md#ta-theme-ui) · [Kode](../../frontend/apps/tenant-admin/src/theme.css) · [Bukti](../specs/tenant-admin-light-dark-theme.md#testing-decisions)
 
@@ -2255,6 +2256,22 @@ Uji daftar, detail, tindakan yang boleh dilakukan, penolakan, dan pemisahan anta
 Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-TA-ACCOUNTS.
 Tautkan hasil ke baris Implementasi UI-TA-ACCOUNTS di @docs/planning/progress.md.
 ```
+
+### Bukti UI-TA-ACCOUNTS
+
+Build Tenant Admin berhasil dengan `npm run build:tenant-admin` dari `frontend/`.
+
+Backend lokal sehat di `http://localhost:8080`; Tenant Admin berjalan di `http://localhost:4303`. Skenario browser menggunakan data dua tenant lokal. Hasil:
+
+- Pemilik Kopi Pagi membuka daftar, detail, membuat akun staf beserta kredensial sementara, lalu membuka detail akun yang dibuat.
+- Reset password menampilkan kredensial sementara; nonaktifkan dan aktifkan kembali memperbarui status; arsip menghapus akun dari daftar.
+- Pemilik membuat role tanpa izin awal, menambahkan `catalog.read`, dan melihat izin tersimpan di detail role.
+- Staf `kopi-operator` ditolak pada rute Tambah staf tanpa izin pengelolaan akun.
+- Pemilik Roti Rumah hanya melihat `roti-owner` dan `roti-operator`. Sesi Kopi Pagi yang dibuka pada URL Roti Rumah ditolak sebelum konten toko dirender.
+
+URL dan langkah mencoba: buka [daftar staf lokal](http://localhost:4303/kopi-pagi-demo/admin/tim-akses/staf) dan masuk sebagai pemilik tenant sesuai [kredensial development lokal](../development/local-tenant-demo-credentials.md). Pilih **Tambah staf** untuk alur pembuatan; buka **Role** untuk membuat dan menyunting izin; buka detail akun staf untuk mencoba reset, nonaktif, aktifkan kembali, dan arsip. Gunakan profil browser terpisah untuk masuk dengan `kopi-operator` dan untuk tenant `roti-rumah-demo`.
+
+Data uji siklus akun sudah diarsipkan. Role lokal `UI_CHECK_ROLE_2026` dibuat untuk memverifikasi penyuntingan izin dan tetap ada sebagai fixture pada database development.
 
 ### UI-CATALOG-DOKUMEN
 

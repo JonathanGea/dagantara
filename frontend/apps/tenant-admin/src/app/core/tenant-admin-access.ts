@@ -55,6 +55,14 @@ export class TenantAdminAccess {
     return this.permissionState() === 'ready' && this.permissionCodes().includes(code);
   }
 
+  get sessionSubject(): string | null {
+    if (!this.token) return null;
+    try {
+      const payload = this.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return (JSON.parse(atob(payload)) as { sub?: string }).sub ?? null;
+    } catch { return null; }
+  }
+
   async refresh(): Promise<string[]> {
     this.clearPermissions();
     try {
@@ -68,11 +76,13 @@ export class TenantAdminAccess {
     }
   }
 
-  async request<T>(path: string): Promise<{ data: T; meta?: ApiEnvelope<T>['meta'] }> {
+  async request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<{ data: T; meta?: ApiEnvelope<T>['meta'] }> {
     let response: Response;
     try {
       response = await fetch(`${this.prefix}/api/v1/${path}`, {
-        headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+        method: options.method ?? 'GET',
+        headers: { ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}), ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
         cache: 'no-store',
       });
     } catch {
