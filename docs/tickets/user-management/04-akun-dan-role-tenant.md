@@ -28,3 +28,7 @@ bru run user-management/04-tenant-accounts-and-roles --env Local --env-var baseU
 ## Blocked By
 
 [Tiket 02](02-onboarding-tenant.md) untuk tenant, akun pemilik, dan konteks login.
+
+## Desain UI
+
+Desain login tenant, penggantian password sementara, shell berdasarkan izin, dan akses baca daftar staf untuk UI-TA-ACCESS dicatat di [Desain UI — Akses Tenant Admin](../../design-notes/tenant-admin-access-ui.md). Rancangan memakai kontrak akun tiket ini dan tidak memperluas izin atau aturan perlindungan akun.
