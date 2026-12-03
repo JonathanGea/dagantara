@@ -2,6 +2,15 @@
 
 Buka chat Codex di root proyek. Tekan **Copy** pada blok prompt yang sesuai, lalu tempel ke chat. Awalan `$nama-skill` memilih skill. Sertakan tujuan, dokumen atau ID requirement jika ada, dan hasil yang ingin kamu lihat.
 
+## Mulai dari checklist
+
+Buka [Progres Modul](../planning/progress.md) dan ambil baris pertama yang belum dicentang. Bilang **lanjutkan** di chat proyek, atau buka **Prompt** pada baris itu lalu salin isinya. Agen membaca prompt, memakai skill yang dirujuk, dan memeriksa prasyaratnya. Jika ada penghalang, agen mencatatnya pada baris terkait beserta langkah yang bisa membuka pekerjaan itu.
+
+1. **Dokumen.** Pakai `$write-module-spec` untuk membahas keputusan fitur dan penerimaannya. Jika spec sudah ada dan pekerjaan masih perlu rancangan layar, pakai `$design-ui`. Centang saat keputusan dalam cakupan sudah disepakati dan dokumennya ditautkan.
+2. **Implementasi.** Pakai `$implement-from-spec` dengan path spec atau tiket dan ID todo. Jalankan penerimaan sesuai cakupan. Untuk API HTTP gunakan `$bruno-api-testing`. Untuk frontend jalankan build dan skenario browser. Centang saat verifikasi lulus dan buktinya ditautkan.
+
+Jika pekerjaan berikutnya adalah verifikasi tersendiri, jalankan prompt verifikasi pada barisnya. Setelah satu baris selesai, **lanjutkan** mengambil baris terbuka berikutnya.
+
 ## Pilih alur kerja
 
 - **Mulai dari ide fitur.** Gunakan `$write-module-spec` untuk menyepakati perilaku dan pengujian. Ikuti workflow frontend di bawah untuk perubahan UI, atau gunakan `$implement-from-spec` dengan cakupan backend sesuai spec dan tiket.

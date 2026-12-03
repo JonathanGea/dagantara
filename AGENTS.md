@@ -16,6 +16,8 @@ Dagantara adalah platform e-commerce multi-tenant. Backend direncanakan memakai 
 
 ## Workflow setiap tugas
 
+Jika pengguna meminta **lanjutkan** tanpa menyebut tugas, buka `docs/planning/progress.md`. Ambil baris pertama yang belum dicentang dan ikuti tautan **Prompt** serta panduan di `docs/guides/skill-guide.md`. Laporkan penghalang jika prasyarat di luar cakupan belum tersedia.
+
 1. Identifikasi spesifikasi, tiket atau ID requirement, dan kriteria penerimaan yang relevan.
 2. Inspeksi struktur dan pola kode yang sudah ada; jangan berasumsi project telah ter-bootstrap.
 3. Batasi perubahan ke vertical slice yang diminta. Jangan membuat endpoint, tabel, UI, atau aturan bisnis tambahan tanpa spesifikasi.

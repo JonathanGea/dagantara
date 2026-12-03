@@ -9,7 +9,7 @@ Status: rancangan untuk integrasi UI-TA-ACCESS. Rancangan ini menghubungkan logi
 - [Pola UI 0C](user-management-ui-patterns.md): form login, tabel akun, kondisi gagal/kosong, aksesibilitas, dan perilaku perlindungan.
 - [Izin efektif](../specs/admin-effective-access.md): aplikasi membaca `permissionCodes` dari sesi aktif; izin yang belum diketahui tidak membuka kontrol; server tetap menjadi otoritas. Integrasi endpoint dilacak pada `ADMIN-ACCESS-DATA`.
 - [Layout Tenant Admin 1B](../../frontend/apps/tenant-admin/src/app/layout/app-layout.html): sidebar identitas toko dan navigasi, header breadcrumb/tema, konten utama; pada layar kecil navigasi berpindah ke drawer.
-- Titik pelacakan: [UI-TA-ACCESS](../planning/progress.md#tenant-admin).
+- Titik pelacakan: [UI-TA-ACCESS](../planning/progress.md#ui-ta-access).
 
 ## Alur dan keputusan
 
