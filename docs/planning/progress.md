@@ -651,6 +651,8 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
     [Desain UI — Akses Tenant Admin](../design-notes/tenant-admin-access-ui.md) · [Skenario browser](../design-notes/tenant-admin-access-ui.md#skenario-browser-kondisi--aksi--hasil)
 
+    Hasil verifikasi 2026-12-03 (parsial): build Tenant Admin lulus; browser menampilkan login pada `/admin` dan `/{shopSlug}/admin`, form kosong ditolak di klien, serta kredensial salah ditolak dengan pesan generik. Backend lokal sehat di `http://localhost:8080`. Pengujian login valid, ganti password, daftar staf, perubahan izin, dan sesi lintas tenant belum dapat dijalankan karena fixture akun/tenant tidak tersedia di sesi ini. Kontrak backend menerima hanya `newPassword` untuk `POST /auth/password` (sesi login sementara menjadi bukti password lama, lalu sesi token dicabut) dan tidak mengembalikan nama akun; UI mengikuti kontrak aktif dengan login ulang memakai password baru, serta memakai username sebagai nama daftar. Scope todo tetap terbuka. Cara mencoba UI lokal: buka `http://localhost:4303/admin` atau `http://localhost:4303/kopi-gayo/admin`.
+
     <details>
     <summary>Prompt UI-TA-ACCESS</summary>
 

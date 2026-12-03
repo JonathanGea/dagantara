@@ -1,5 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Input, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
@@ -33,6 +33,7 @@ const searchablePages = [
   },
 })
 export class AppLayout {
+  @Input() accessCodes: string[] = [];
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly browser = this.document.defaultView!;
@@ -44,6 +45,10 @@ export class AppLayout {
   private popoverTrigger?: HTMLButtonElement;
 
   protected readonly navigation = navigation;
+  protected get visibleNavigation(): typeof navigation {
+    return navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
+      .filter((group) => group.pages.length > 0) as unknown as typeof navigation;
+  }
   protected readonly productsPage = productsPage;
   protected readonly settingsPage = settingsPage;
   protected readonly theme = signal(this.readThemePreference());
@@ -60,7 +65,7 @@ export class AppLayout {
   protected readonly menuSearch = signal('');
   protected readonly menuQuery = computed(() => this.menuSearch().trim().toLowerCase());
   protected readonly menuResults = computed(() =>
-    searchablePages.filter((page) => `${page.label} ${page.group}`.toLowerCase().includes(this.menuQuery())),
+    searchablePages.filter((page) => this.hasPageAccess(page.path) && `${page.label} ${page.group}`.toLowerCase().includes(this.menuQuery())),
   );
   protected readonly title = computed(() => this.active()?.product?.name ?? this.active()?.page.label ?? '');
   protected readonly sidebarLabel = computed(() =>
@@ -176,6 +181,14 @@ export class AppLayout {
 
   protected routeTo(path: string): string {
     return `${this.adminBasePath()}/${path}`;
+  }
+
+  private hasPageAccess(path: string): boolean {
+    if (path.startsWith('katalog/')) return this.accessCodes.includes('catalog.read');
+    if (path.startsWith('inventaris/')) return this.accessCodes.includes(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
+    if (path === 'tim-akses/staf') return this.accessCodes.includes('users.read');
+    if (path === 'tim-akses/role') return this.accessCodes.includes('roles.create') || this.accessCodes.includes('roles.permissions.update');
+    return path === settingsPage.path && this.accessCodes.includes('store_settings.manage');
   }
 
   protected showGroup(group: string, mode: string): boolean {
