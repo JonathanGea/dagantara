@@ -2186,7 +2186,7 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 | Pekerjaan | Status | Kode dan bukti |
 | --- | --- | --- |
 | `1B`, `UI-SKU-PATTERN`, tema | Selesai dalam cakupan masing-masing | Layout dan pola SKU sudah ditinjau. Tema sudah diimplementasikan dan diuji. [Layout](../design-notes/tenant-admin-layout.md) · [Pola SKU](../design-notes/tenant-admin-sku-selection.md) · [Bukti tema](../specs/tenant-admin-light-dark-theme.md#testing-decisions) |
-| <a id="ui-ta-access"></a>`UI-TA-ACCESS` | Kode masuk `dev`, penerimaan parsial | Login, ganti password sementara, baca izin, dan daftar staf berpaginasi sudah ada. Daftar masih dirender dari komponen utama. Rute tanpa izin dan penyegaran izin pada navigasi/kembali ke tab masih perlu diselesaikan. [Kode Tenant Admin](../../frontend/apps/tenant-admin/src/app/app.ts) |
+| <a id="ui-ta-access"></a>`UI-TA-ACCESS` | Kode masuk `dev`, penerimaan parsial | Login dan ganti password sementara, baca izin efektif, daftar staf berpaginasi, retry izin, refresh izin pada navigasi/kembali ke tab, serta pembersihan sesi/data usang sudah diimplementasikan. Daftar masih dirender dari komponen utama. Penerimaan dua tenant dengan kredensial nyata masih perlu dijalankan. [Kode Tenant Admin](../../frontend/apps/tenant-admin/src/app/app.ts) |
 | <a id="ui-ta-accounts"></a>`UI-TA-ACCOUNTS` | Desain masuk `dev`, frontend belum diimplementasikan | API daftar, detail, pembuatan staf, penetapan role, reset, siklus akun, dan izin role tersedia. Detail staf, form, tindakan, dan halaman Role masih perlu dihubungkan di Angular. [Desain UI tiket 04](../tickets/user-management/04-akun-dan-role-tenant.md#desain-ui) · [Skenario browser](../design-notes/tenant-admin-accounts.md#skenario-browser) |
 | `UI-CATALOG` | API tersedia, Angular masih prototipe | Daftar dan detail Produk memakai data contoh. [Kode prototipe Produk](../../frontend/apps/tenant-admin/src/app/features/product-management/product-preview.ts) · [Kontrak Product Management](../specs/product-management.md) |
 | `UI-INVENTORY` | API tersedia, Angular masih placeholder | Rute saldo, riwayat, dan penerimaan tersedia. Integrasi penerimaan, koreksi, dan saldo masih terbuka. [Rute Angular](../../frontend/apps/tenant-admin/src/app/app.routes.ts) · [Kontrak Inventory Management](../specs/inventory-management.md) |
@@ -2243,11 +2243,12 @@ Daftar tenant dan perubahan status tenant dilacak di `UI-TENANTS` pada Platform 
 
     [Desain UI — Akses Tenant Admin](../design-notes/tenant-admin-access-ui.md) · [Skenario browser](../design-notes/tenant-admin-access-ui.md#skenario-browser-kondisi--aksi--hasil)
 
-    - **Build.** `npm run build:tenant-admin` lulus saat review kode 2026-12-03.
-    - **Pemeriksaan browser sebelumnya.** Login tampil pada `/admin` dan `/{shopSlug}/admin`. Form kosong ditolak dan kredensial salah menampilkan pesan generik. Backend lokal merespons health check di port 8080.
-    - **Masih perlu dibuktikan dengan fixture dua tenant.** Login valid, ganti password, daftar staf, perubahan izin, dan penolakan sesi lintas toko. Verifikasi sebelumnya belum memiliki fixture akun/tenant.
+    - **Build.** `npm run build:tenant-admin` lulus pada 2026-12-03.
+    - **Pemeriksaan browser.** Pada `http://localhost:4303/admin` dan `http://localhost:4303/kopi-gayo/admin`, login tampil tanpa sidebar. Form kosong ditolak; kredensial uji yang salah ditolak secara generik saat backend aktif. Sesi password sementara UI sintetis dipulihkan setelah reload beserta username; sesi biasa sintetis yang tidak valid dibersihkan setelah `401`.
+    - **Backend lokal.** Health `UP` pada `http://localhost:8080` (PID 24548); PostgreSQL 16 tersedia pada port 5433.
+    - **Masih perlu dibuktikan dengan fixture dua tenant.** Login valid, ganti password lewat backend, daftar staf, perubahan izin, dan penolakan sesi lintas toko belum dijalankan karena `DAGANTARA_TEST_ADMIN_USERNAME` dan `DAGANTARA_TEST_ADMIN_PASSWORD` tidak tersedia.
     - **Catatan kontrak.** `POST /auth/password` menerima `newPassword`; sesi sementara dicabut dan UI masuk ulang dengan password baru. Daftar memakai username karena respons akun tidak menyediakan nama.
-    - **URL pada sesi uji.** `http://localhost:4303/admin` atau `http://localhost:4303/kopi-gayo/admin`.
+    - **URL untuk mencoba UI.** `http://localhost:4303/admin` atau `http://localhost:4303/kopi-gayo/admin`.
 
     <details>
     <summary>Prompt UI-TA-ACCESS</summary>
