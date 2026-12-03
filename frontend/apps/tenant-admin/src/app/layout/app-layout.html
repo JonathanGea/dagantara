@@ -28,12 +28,12 @@
             <span class="breadcrumb-group">{{ context.group }}</span><app-icon name="chevron" />
           }
           @if (context.product) {
-            <a [routerLink]="'/' + context.page.path">{{ context.page.label }}</a><app-icon name="chevron" />
+            <a [routerLink]="routeTo(context.page.path)">{{ context.page.label }}</a><app-icon name="chevron" />
           }
           <span class="breadcrumb-current" aria-current="page">{{ title() }}</span>
         </nav>
         @if (context.product) {
-          <a class="header-action" [routerLink]="'/' + productsPage.path">
+          <a class="header-action" [routerLink]="routeTo(productsPage.path)">
             <app-icon name="back" /><span>Daftar Produk</span>
           </a>
         }
@@ -84,7 +84,7 @@
       @for (page of menuResults(); track page.path) {
         <a class="nav-item search-result" [class.active-indicator]="active()?.page?.path === page.path"
           [attr.aria-current]="active()?.page?.path === page.path ? (active()?.product ? 'location' : 'page') : null"
-          [routerLink]="'/' + page.path" (click)="selectPage(); pageContent.focus()">
+          [routerLink]="routeTo(page.path)" (click)="selectPage(); pageContent.focus()">
           <span>{{ page.label }}</span>
           @if (page.group) { <small>{{ page.group }}</small> }
         </a>
@@ -118,7 +118,7 @@
             @for (page of group.pages; track page.path) {
               <a class="nav-item subnav-item" [class.active-indicator]="active()?.page?.path === page.path"
                 [attr.aria-current]="active()?.page?.path === page.path ? (active()?.product ? 'location' : 'page') : null"
-                [routerLink]="'/' + page.path" (click)="selectPage()">{{ page.label }}</a>
+                [routerLink]="routeTo(page.path)" (click)="selectPage()">{{ page.label }}</a>
             }
           </div>
         </div>
@@ -126,7 +126,7 @@
       <div class="nav-group">
         <a class="nav-item settings-link" [class.active-indicator]="active()?.page?.path === settingsPage.path"
           [attr.aria-current]="active()?.page?.path === settingsPage.path ? 'page' : null"
-          [attr.aria-label]="settingsPage.label" [routerLink]="'/' + settingsPage.path" (click)="selectPage()">
+          [attr.aria-label]="settingsPage.label" [routerLink]="routeTo(settingsPage.path)" (click)="selectPage()">
           <app-icon name="settings" /><span class="nav-label">{{ settingsPage.label }}</span>
         </a>
         @if (mode === 'compact') {

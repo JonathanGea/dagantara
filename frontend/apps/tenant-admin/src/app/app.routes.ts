@@ -24,7 +24,7 @@ const productDetails: Route[] = previewProducts.map((product) => ({
   data: { page: productsPage, group: navigation[0].label, product },
 }));
 
-export const routes: Routes = [
+const adminRoutes: Route[] = [
   { path: '', pathMatch: 'full', redirectTo: productsPage.path },
   ...productDetails,
   ...sections,
@@ -34,5 +34,17 @@ export const routes: Routes = [
     component: SectionPreview,
     data: { page: settingsPage },
   },
-  { path: '**', redirectTo: productsPage.path },
+];
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'admin' },
+  { path: 'admin', children: adminRoutes },
+  {
+    path: ':shopSlug',
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'admin' },
+      { path: 'admin', children: adminRoutes },
+    ],
+  },
+  { path: '**', redirectTo: 'admin' },
 ];
