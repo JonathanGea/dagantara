@@ -1,0 +1,99 @@
+meta {
+  name: AA-AT-01 platform and tenant effective access
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/auth/access
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const username = bru.getProcessEnv("DAGANTARA_TEST_ADMIN_USERNAME");
+  const password = bru.getProcessEnv("DAGANTARA_TEST_ADMIN_PASSWORD");
+  if (!username || !password) throw new Error("Configure the isolated platform admin fixture");
+  const axios = require("axios");
+  const base = bru.getEnvVar("baseUrl");
+  const login = await axios.post(`${base}/api/v1/auth/login`, { username, password });
+  if (login.status !== 200 || login.data.data.passwordChangeRequired) {
+    throw new Error("Platform fixture login was not ready for acceptance");
+  }
+  const adminToken = login.data.data.accessToken;
+  const adminHeaders = { Authorization: `Bearer ${adminToken}` };
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const role = await axios.post(`${base}/api/v1/roles`,
+    { code: `AA_OPERATOR_${suffix}`.toUpperCase(), name: "AA access operator" }, { headers: adminHeaders });
+  if (role.status !== 201) throw new Error("Platform operator role setup failed");
+  const roleId = role.data.data.id;
+  const rolePermissions = await axios.put(`${base}/api/v1/roles/${roleId}/permissions`,
+    { permissionCodes: ["users.read"] }, { headers: adminHeaders });
+  if (rolePermissions.status !== 200) throw new Error("Platform operator permission setup failed");
+  const operatorUsername = `aa-operator-${suffix}`;
+  const operator = await axios.post(`${base}/api/v1/users`, { username: operatorUsername, roleId }, { headers: adminHeaders });
+  if (operator.status !== 201 || !operator.data.data.temporaryPassword) {
+    throw new Error("Platform operator account setup failed");
+  }
+  const temporary = await axios.post(`${base}/api/v1/auth/login`,
+    { username: operatorUsername, password: operator.data.data.temporaryPassword });
+  if (temporary.status !== 200 || !temporary.data.data.passwordChangeRequired) {
+    throw new Error("Platform operator temporary login failed");
+  }
+  const operatorPassword = `Aa-${suffix}-new-password`;
+  const changed = await axios.post(`${base}/api/v1/auth/password`, { newPassword: operatorPassword },
+    { headers: { Authorization: `Bearer ${temporary.data.data.accessToken}` } });
+  if (changed.status !== 204) throw new Error("Platform operator password setup failed");
+  const operatorLogin = await axios.post(`${base}/api/v1/auth/login`, { username: operatorUsername, password: operatorPassword });
+  if (operatorLogin.status !== 200 || operatorLogin.data.data.passwordChangeRequired) {
+    throw new Error("Platform operator login failed");
+  }
+  bru.setVar("aaOperatorToken", operatorLogin.data.data.accessToken);
+  req.setHeaders({ Authorization: `Bearer ${operatorLogin.data.data.accessToken}` });
+}
+
+tests {
+  const axios = require("axios");
+  const base = bru.getEnvVar("baseUrl");
+  const tenantPassword = bru.getProcessEnv("UM_TEST_PASSWORD");
+
+  async function login(url, username, password) {
+    const response = await axios.post(`${url}/api/v1/auth/login`, { username, password });
+    expect(response.status).to.equal(200);
+    expect(response.data.data).to.have.all.keys("accessToken", "tokenType", "expiresAt", "passwordChangeRequired");
+    expect(response.data.data.passwordChangeRequired).to.equal(false);
+    return response.data.data.accessToken;
+  }
+
+  async function access(url, token) {
+    return axios.get(`${url}/api/v1/auth/access`, { headers: { Authorization: `Bearer ${token}` } });
+  }
+
+  test("returns only current platform role permissions without HTTP caching", async function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("cache-control")).to.include("no-store");
+    const codes = res.getBody().data.permissionCodes;
+    expect(codes).to.deep.equal(["users.read"]);
+    expect(new Set(codes).size).to.equal(codes.length);
+  });
+
+  test("returns tenant staff permissions for direct and prefixed tenant URLs", async function () {
+    if (!tenantPassword) throw new Error("Set UM_TEST_PASSWORD for the tenant fixture");
+    const direct = base.replace("localhost", "127.0.0.1");
+    const prefixed = `${base}/tenant-a`;
+    const directToken = await login(direct, "aa-manager", tenantPassword);
+    const prefixedToken = await login(prefixed, "aa-manager", tenantPassword);
+    const directResponse = await access(direct, directToken);
+    const prefixedResponse = await access(prefixed, prefixedToken);
+    expect(directResponse.data.data.permissionCodes).to.include("users.read");
+    expect(prefixedResponse.data.data.permissionCodes).to.have.members(directResponse.data.data.permissionCodes);
+  });
+
+  test("returns an empty permission list for an active account with no permissions", async function () {
+    const direct = base.replace("localhost", "127.0.0.1");
+    const token = await login(direct, "aa-member", tenantPassword);
+    const response = await access(direct, token);
+    expect(response.status).to.equal(200);
+    expect(response.data.data.permissionCodes).to.deep.equal([]);
+  });
+}

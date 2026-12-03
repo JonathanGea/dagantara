@@ -1,0 +1,70 @@
+meta {
+  name: AA-AT-03 rejects invalid and mismatched access sessions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/auth/access
+  body: none
+  auth: none
+}
+
+tests {
+  const axios = require("axios");
+  const root = bru.getEnvVar("baseUrl");
+  const password = bru.getProcessEnv("UM_TEST_PASSWORD");
+
+  async function rejected(url, token, status, code) {
+    let response;
+    try {
+      response = await axios.get(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    } catch (error) { response = error.response; }
+    expect(response.status).to.equal(status);
+    expect(response.data.errorCode).to.equal(code);
+    expect(response.data).not.to.have.property("data");
+    expect(JSON.stringify(response.data)).not.to.include("permissionCodes");
+  }
+
+  test("unauthenticated and expired sessions receive 401 without permissions", async function () {
+    await rejected(`${root}/api/v1/auth/access`, null, 401, "UNAUTHORIZED");
+    const expired = bru.getProcessEnv("AA_EXPIRED_TOKEN");
+    if (!expired) throw new Error("Set AA_EXPIRED_TOKEN to the signed expired-token fixture");
+    await rejected(`${root}/api/v1/auth/access`, expired, 401, "UNAUTHORIZED");
+  });
+
+  test("valid sessions on a different tenant or platform context receive 403", async function () {
+    if (!password) throw new Error("Set UM_TEST_PASSWORD for tenant account fixtures");
+    const platformUsername = bru.getProcessEnv("DAGANTARA_TEST_ADMIN_USERNAME");
+    const platformPassword = bru.getProcessEnv("DAGANTARA_TEST_ADMIN_PASSWORD");
+    if (!platformUsername || !platformPassword) throw new Error("Configure the isolated platform admin fixture");
+    const platform = await axios.post(`${root}/api/v1/auth/login`, { username: platformUsername, password: platformPassword });
+    const tenant = await axios.post(`${root}/tenant-a/api/v1/auth/login`, { username: "aa-manager", password });
+    expect(platform.status).to.equal(200);
+    expect(tenant.status).to.equal(200);
+    const tenantB = `${root}/tenant-b/api/v1/auth/access`;
+    await rejected(tenantB, tenant.data.data.accessToken, 403, "FORBIDDEN");
+    const platformContext = `${root}/api/v1/auth/access`;
+    await rejected(platformContext, tenant.data.data.accessToken, 403, "FORBIDDEN");
+    const directTenantUrl = root.replace("localhost", "127.0.0.1");
+    await rejected(`${directTenantUrl}/api/v1/auth/access`, platform.data.data.accessToken, 403, "FORBIDDEN");
+  });
+
+  test("temporary-password sessions are blocked from access and revoked sessions receive 401", async function () {
+    if (!password) throw new Error("Set UM_TEST_PASSWORD for tenant account fixtures");
+    const temporary = await axios.post(`${root}/tenant-a/api/v1/auth/login`, { username: "aa-temporary", password });
+    expect(temporary.status).to.equal(200);
+    expect(temporary.data.data.passwordChangeRequired).to.equal(true);
+    await rejected(`${root}/tenant-a/api/v1/auth/access`, temporary.data.data.accessToken,
+      403, "PASSWORD_CHANGE_REQUIRED");
+
+    const manager = await axios.post(`${root}/tenant-a/api/v1/auth/login`, { username: "aa-manager", password });
+    const member = await axios.post(`${root}/tenant-a/api/v1/auth/login`, { username: "aa-member", password });
+    expect(manager.status).to.equal(200);
+    expect(member.status).to.equal(200);
+    const headers = { Authorization: `Bearer ${manager.data.data.accessToken}` };
+    await axios.post(`${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000302/deactivate`, {}, { headers });
+    await rejected(`${root}/tenant-a/api/v1/auth/access`, member.data.data.accessToken, 401, "UNAUTHORIZED");
+    await axios.post(`${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000302/activate`, {}, { headers });
+  });
+}

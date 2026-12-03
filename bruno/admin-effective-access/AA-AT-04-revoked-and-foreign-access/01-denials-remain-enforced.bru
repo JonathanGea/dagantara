@@ -1,0 +1,82 @@
+meta {
+  name: AA-AT-04 stale controls and foreign tenant lookups remain denied
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/tenant-a/api/v1/auth/access
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const root = bru.getEnvVar("baseUrl");
+  const password = bru.getProcessEnv("UM_TEST_PASSWORD");
+  if (!password) throw new Error("Set UM_TEST_PASSWORD for tenant account fixtures");
+  const login = await axios.post(`${root}/tenant-a/api/v1/auth/login`, { username: "aa-manager", password });
+  if (login.status !== 200) throw new Error("Tenant manager fixture login failed");
+  bru.setVar("aaManagerToken", login.data.data.accessToken);
+  req.setHeaders({ Authorization: `Bearer ${login.data.data.accessToken}` });
+}
+
+tests {
+  const axios = require("axios");
+  const root = bru.getEnvVar("baseUrl");
+  const headers = { Authorization: `Bearer ${bru.getVar("aaManagerToken")}` };
+
+  test("cross-tenant account lookup returns 404 and reveals no account", async function () {
+    expect(res.getStatus()).to.equal(200);
+    let response;
+    try {
+      response = await axios.get(`${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000305`, { headers });
+    } catch (error) { response = error.response; }
+    expect(response.status).to.equal(404);
+    expect(response.data.errorCode).to.equal("NOT_FOUND");
+    expect(JSON.stringify(response.data)).not.to.include("member-b");
+  });
+
+  test("revoked permission and protected owner mutation remain denied without changes", async function () {
+    const password = bru.getProcessEnv("UM_TEST_PASSWORD");
+    if (!password) throw new Error("Set UM_TEST_PASSWORD for tenant account fixtures");
+    const created = await axios.post(`${root}/tenant-a/api/v1/tenant/roles`,
+      { code: `AA_REVOKE_${Date.now().toString(36)}`.toUpperCase(), name: "AA revocation role" }, { headers });
+    expect(created.status).to.equal(201);
+    const roleId = created.data.data.id;
+    await axios.put(`${root}/tenant-a/api/v1/tenant/roles/${roleId}/permissions`,
+      { permissions: ["users.read"] }, { headers });
+    await axios.put(`${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000302/role`,
+      { roleId }, { headers });
+    const targetLogin = await axios.post(`${root}/tenant-a/api/v1/auth/login`,
+      { username: "aa-member", password });
+    expect(targetLogin.status).to.equal(200);
+    const targetHeaders = { Authorization: `Bearer ${targetLogin.data.data.accessToken}` };
+    const readable = await axios.get(`${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000302`,
+      { headers: targetHeaders });
+    expect(readable.status).to.equal(200);
+
+    await axios.put(`${root}/tenant-a/api/v1/tenant/roles/${roleId}/permissions`,
+      { permissions: [] }, { headers });
+    const currentAccess = await axios.get(`${root}/tenant-a/api/v1/auth/access`, { headers: targetHeaders });
+    expect(currentAccess.data.data.permissionCodes).to.deep.equal([]);
+    let revoked;
+    try {
+      await axios.get(`${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000302`,
+        { headers: targetHeaders });
+    } catch (error) { revoked = error.response; }
+    expect(revoked.status).to.equal(403);
+    expect(revoked.data.errorCode).to.equal("FORBIDDEN");
+
+    const ownerPath = `${root}/tenant-a/api/v1/tenant/users/00000000-0000-0000-0000-000000000301`;
+    const ownerBefore = await axios.get(ownerPath, { headers });
+    expect(ownerBefore.data.data.owner).to.equal(true);
+    let protectedAttempt;
+    try { await axios.post(`${ownerPath}/deactivate`, {}, { headers }); }
+    catch (error) { protectedAttempt = error.response; }
+    expect(protectedAttempt.status).to.equal(403);
+    expect(protectedAttempt.data.errorCode).to.equal("PROTECTED_ACCOUNT");
+    const ownerAfter = await axios.get(ownerPath, { headers });
+    expect(ownerAfter.data.data).to.deep.equal(ownerBefore.data.data);
+  });
+}

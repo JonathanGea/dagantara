@@ -9,6 +9,7 @@ import com.dagantara.backend.modules.tenants.service.TenantRequestContext.Scope;
 import com.dagantara.backend.modules.users.dto.AccountSession;
 import com.dagantara.backend.modules.users.repository.AccountRepository;
 import com.dagantara.backend.modules.users.repository.AccountRepository.AccountCredentials;
+import com.dagantara.backend.modules.users.repository.RolePermissionRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
     private final AccountRepository accounts;
+    private final RolePermissionRepository rolePermissions;
     private final TenantRepository tenants;
     private final PasswordEncoder passwordEncoder;
     private final String dummyPasswordHash;
@@ -39,6 +41,7 @@ public class AuthService {
 
     public AuthService(
             AccountRepository accounts,
+            RolePermissionRepository rolePermissions,
             TenantRepository tenants,
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
@@ -51,6 +54,7 @@ public class AuthService {
             throw new IllegalStateException("JWT access token TTL must be 1 minute to 24 hours");
         }
         this.accounts = accounts;
+        this.rolePermissions = rolePermissions;
         this.tenants = tenants;
         this.passwordEncoder = passwordEncoder;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
@@ -58,6 +62,11 @@ public class AuthService {
         this.issuer = issuer;
         this.audience = audience;
         this.accessTokenTtl = accessTokenTtl;
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> effectivePermissions(AccountSession session) {
+        return rolePermissions.findEffectivePermissions(session.id(), session.tenantId());
     }
 
     @Transactional

@@ -416,9 +416,15 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
     </details>
 
-  - [ ] `ADMIN-ACCESS-DATA` · Siapkan dan verifikasi sumber izin efektif · **Siap dikerjakan**
+  - [x] `ADMIN-ACCESS-DATA` · Implementasi dan penerimaan izin efektif selesai
 
     [Kontrak endpoint akses](../specs/admin-effective-access.md#kontrak-akses-akun-sendiri)
+
+    Hasil 2026-12-03 · `GET /api/v1/auth/access` membaca permission terkini melalui role aktif, mengembalikan kode unik, dan memakai `Cache-Control: no-store`. Sesi operator platform, staf tenant, URL domain langsung/berprefiks, akun tanpa izin, perubahan permission dan role, sesi tidak valid/dicabut, password sementara, konteks tenant yang salah, serta penolakan perubahan akun pemilik tanpa efek samping lulus.
+
+    Smoke dan AA-AT-01–04 lulus di backend worktree pada `http://localhost:18082` memakai database fixture terisolasi. Perintah Bruno: `npm exec --yes --package=@usebruno/cli -- bru run <folder> --env Local --env-var baseUrl=http://localhost:18082 --reporter-html <laporan> --reporter-skip-all-headers --reporter-skip-body` dari `bruno/`.
+
+    Laporan HTML: [smoke](http://127.0.0.1:9323/smoke-final-20261203-111742-580.html) · [AA-AT-01](http://127.0.0.1:9323/AA-AT-01-platform-operator-20261203-112306-467.html) · [AA-AT-02](http://127.0.0.1:9323/AA-AT-02-verified-20261203-111832-654.html) · [AA-AT-03](http://127.0.0.1:9323/AA-AT-03-checked-20261203-112051-976.html) · [AA-AT-04](http://127.0.0.1:9323/AA-AT-04-final-20261203-112547-628.html).
 
     <details>
     <summary>Prompt ADMIN-ACCESS-DATA</summary>
