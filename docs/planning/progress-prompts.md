@@ -4,6 +4,18 @@ Buka prompt dari baris yang dipilih di [Progres Modul](progress.md). Salin blok 
 
 ## Selesai
 
+### DEV-TENANT-DATA
+
+Seed lokal dua tenant development untuk pekerjaan berikutnya.
+
+```text
+Siapkan tenant development di PostgreSQL lokal memakai alur provisioning API.
+Buat akun pemilik dan staf, role staf terbatas, satu produk terbit, dan stok awal
+per tenant. Simpan kredensial dev secara lokal untuk penggunaan berikutnya.
+```
+
+**Hasil 2026-12-03.** Database `dagantara` pada `127.0.0.1:5433` berisi tenant Kopi Pagi Demo dan Roti Rumah Demo. Masing-masing memiliki akun pemilik, akun staf, satu kategori, satu produk terbit, dan stok awal (24 dan 18 unit). Login akun pemilik dan staf terverifikasi melalui API; halaman Staf kedua pemilik terverifikasi di browser. Kredensial ada di [dokumen akun tenant development](../development/local-tenant-demo-credentials.md). Backend lokal berjalan di port `8082`, Tenant Admin di `4303`.
+
 ### USER-SPEC
 
 Dokumen akun, role, dan akses platform serta tenant
