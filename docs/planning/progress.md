@@ -77,6 +77,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Selesai sebelumnya
 
+- [x] `DEV-TENANT-DATA` · Seed data lokal untuk dua tenant development · [Prompt dan hasil](progress-prompts.md#dev-tenant-data) · [Akun dan kredensial](../development/local-tenant-demo-credentials.md)
 - [x] `USER-SPEC` · Dokumen akun, role, dan akses platform serta tenant · [Prompt](progress-prompts.md#user-spec) <a id="user-management"></a> · [Spec](../specs/user-management.md)
 - [x] `USER-API` · Implementasi akun, role, onboarding, dan Help Center · [Prompt](progress-prompts.md#user-api) · [Tiket 01–05](../specs/user-management.md#implementation-tickets)
 - [x] `PRODUCT-SPEC` · Dokumen katalog tenant, varian, media, dan publikasi · [Prompt](progress-prompts.md#product-spec) <a id="product-management"></a> · [Spec](../specs/product-management.md)
