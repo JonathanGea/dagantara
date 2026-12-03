@@ -8,11 +8,14 @@ import { navigation, productsPage, settingsPage } from './layout/navigation';
 })
 class SectionPreview {}
 
+@Component({ template: '' })
+class AccessPage {}
+
 const sections: Route[] = navigation.flatMap((group) =>
   group.pages.map((page) => ({
     path: page.path,
     title: `${page.label} | Dagantara`,
-    component: page === productsPage ? ProductPreview : SectionPreview,
+    component: page === productsPage ? ProductPreview : page.path === 'tim-akses/staf' ? AccessPage : SectionPreview,
     data: { page, group: group.label },
   })),
 );
