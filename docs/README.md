@@ -14,6 +14,7 @@ Baca [Gambaran Umum Dagantara](overview.md) untuk mengenal aplikasinya.
 Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa ekstensi dapat dipakai untuk memilih spec.
 
 - [User Management — Akses Platform dan Tenant](specs/user-management.md)
+- [Platform Admin dan Tenant Admin — Izin Efektif dari Sesi Aktif](specs/admin-effective-access.md)
 - [Product Management](specs/product-management.md)
 - [Tenant Management — Penonaktifan dan Aktivasi Kembali Tenant](specs/tenant-management.md)
 - [Inventory Management](specs/inventory-management.md)
