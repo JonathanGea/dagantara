@@ -2,6 +2,10 @@
 
 Spec induk: [Product Management](../../specs/product-management.md)
 
+## Desain UI
+
+[Katalog Produk Tenant Admin — Penerbitan dan penarikan](../../design-notes/tenant-admin-product-catalog-ui.md#penerbitan-dan-penarikan) (PM-07, PM-08; PM-AT-07, PM-AT-08, PM-AT-09).
+
 Status: done
 
 ## What to Build
