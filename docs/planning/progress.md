@@ -649,6 +649,8 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
   - [ ] `UI-TA-ACCESS` · Integrasikan login Tenant Admin dan alur baca staf
 
+    [Desain UI — Akses Tenant Admin](../design-notes/tenant-admin-access-ui.md) · [Skenario browser](../design-notes/tenant-admin-access-ui.md#skenario-browser-kondisi--aksi--hasil)
+
     <details>
     <summary>Prompt UI-TA-ACCESS</summary>
 
