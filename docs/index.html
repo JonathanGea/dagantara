@@ -298,6 +298,11 @@
         "draft":  false
     },
     {
+        "path":  "development/local-tenant-demo-credentials.md",
+        "title":  "Data tenant lokal untuk development",
+        "draft":  false
+    },
+    {
         "path":  "guides/skill-guide.md",
         "title":  "Panduan Penggunaan Skill",
         "draft":  false
@@ -1093,6 +1098,50 @@ Status: selesai untuk cakupan review 0C. Implementasi dan verifikasi browser dil
 
 Gunakan wireframe dan skenario di dokumen ini bersama [prototipe Tenant Admin](../../frontend/apps/tenant-admin). Saat rute dan data tersedia, ulangi setiap skenario kondisi → aksi → hasil di browser pada desktop dan viewport sempit, dalam light dan dark mode. 0C adalah catatan desain; belum ada perubahan implementasi UI pada artefak ini.
 </script>
+<script type="text/markdown" data-doc="development/local-tenant-demo-credentials.md">
+# Data tenant lokal untuk development
+
+> Kredensial dan data sintetis untuk database Dagantara lokal. Jangan gunakan ulang di lingkungan staging atau production.
+
+## Database
+
+- JDBC: `jdbc:postgresql://127.0.0.1:5433/dagantara`
+- Username: `dagantara_app`
+- Password: `
+3feb7ab8752de7abdb1c68db8baf99bdd92db654bf3a478551b6d09d21c5524a
+`
+- Backend lokal saat ini: `http://localhost:8082`
+- Tenant Admin lokal saat ini: `http://localhost:4303`
+- Database tetap tersimpan pada instance PostgreSQL lokal port `5433`.
+
+## Akun platform
+
+| Username | Password |
+| --- | --- |
+| `
+dev-platform
+` | `
+Dg!Platform-c46efef032a244149ef123d3dacae735
+` |
+
+## Akun tenant
+
+| Tenant | URL Admin | Username | Password | Hak akses |
+| --- | --- | --- | --- | --- |
+| Kopi Pagi Demo | `http://localhost:4303/kopi-pagi-demo/admin` | `kopi-owner` | `Dg!Owner-c6da92f779c54d71b7bd3a95f7d2cad9` | Pemilik / Admin Tenant |
+| Kopi Pagi Demo | `http://localhost:4303/kopi-pagi-demo/admin` | `kopi-operator` | `Dg!Staff-41ec9dea11da44f59dc255b4df76e83e` | Staf Operasional (`catalog.read`, `inventory.read`, `inventory.receive`) |
+| Roti Rumah Demo | `http://localhost:4303/roti-rumah-demo/admin` | `roti-owner` | `Dg!Owner-534eb5bcfe4445b585364572881a23fb` | Pemilik / Admin Tenant |
+| Roti Rumah Demo | `http://localhost:4303/roti-rumah-demo/admin` | `roti-operator` | `Dg!Staff-a9952950c1d34a509d7cfbd27b73b497` | Staf Operasional (`catalog.read`, `inventory.read`, `inventory.receive`) |
+
+## Data tersedia
+
+| Tenant | Kategori | Produk | SKU | Harga | Stok awal |
+| --- | --- | --- | --- | ---: | ---: |
+| Kopi Pagi Demo | Kopi | Kopi Arabika 250 g | `KPG250` | IDR 85.000 | 24 |
+| Roti Rumah Demo | Roti | Roti Sourdough | `RTR001` | IDR 42.000 | 18 |
+
+Setiap tenant memiliki satu akun pemilik, satu akun staf operasional, satu produk terbit, dan satu penerimaan stok awal. Login pemilik/staf memakai URL tenant masing-masing.
+</script>
 <script type="text/markdown" data-doc="guides/skill-guide.md">
 # Panduan Penggunaan Skill
 
@@ -1576,7 +1625,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 - [x] `UI-TA-ACCESS` · Dokumen · Login dan akses daftar staf · [Prompt](progress-prompts.md#ui-ta-access-dokumen) · [Desain](../design-notes/tenant-admin-access-ui.md)
 - [x] `UI-TA-ACCOUNTS` · Dokumen · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-dokumen) · [Desain](../design-notes/tenant-admin-accounts.md)
-- [ ] `UI-TA-ACCESS` · Implementasi · Tuntaskan halaman Staf dan verifikasi dengan dua tenant · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti dan status verifikasi](progress-prompts.md#bukti-ui-ta-access)
+- [x] `UI-TA-ACCESS` · Implementasi · Halaman Staf dan verifikasi dua tenant lulus · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti dan status verifikasi](progress-prompts.md#bukti-ui-ta-access)
 
 ## Backend transaksi
 
@@ -1645,6 +1694,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Selesai sebelumnya
 
+- [x] `DEV-TENANT-DATA` · Seed data lokal untuk dua tenant development · [Prompt dan hasil](progress-prompts.md#dev-tenant-data) · [Akun dan kredensial](../development/local-tenant-demo-credentials.md)
 - [x] `USER-SPEC` · Dokumen akun, role, dan akses platform serta tenant · [Prompt](progress-prompts.md#user-spec) <a id="user-management"></a> · [Spec](../specs/user-management.md)
 - [x] `USER-API` · Implementasi akun, role, onboarding, dan Help Center · [Prompt](progress-prompts.md#user-api) · [Tiket 01–05](../specs/user-management.md#implementation-tickets)
 - [x] `PRODUCT-SPEC` · Dokumen katalog tenant, varian, media, dan publikasi · [Prompt](progress-prompts.md#product-spec) <a id="product-management"></a> · [Spec](../specs/product-management.md)
@@ -1692,6 +1742,18 @@ Bahas setelah penerimaan MVP dan penetapan prioritas. [Roadmap](module-roadmap.m
 Buka prompt dari baris yang dipilih di [Progres Modul](progress.md). Salin blok teksnya ke Codex atau cukup bilang **lanjutkan** dari chat proyek. [Panduan skill](../guides/skill-guide.md#mulai-dari-checklist) · [Prasyarat](development-dependencies.md#prasyarat-untuk-todo)
 
 ## Selesai
+
+### DEV-TENANT-DATA
+
+Seed lokal dua tenant development untuk pekerjaan berikutnya.
+
+```text
+Siapkan tenant development di PostgreSQL lokal memakai alur provisioning API.
+Buat akun pemilik dan staf, role staf terbatas, satu produk terbit, dan stok awal
+per tenant. Simpan kredensial dev secara lokal untuk penggunaan berikutnya.
+```
+
+**Hasil 2026-12-03.** Database `dagantara` pada `127.0.0.1:5433` berisi tenant Kopi Pagi Demo dan Roti Rumah Demo. Masing-masing memiliki akun pemilik, akun staf, satu kategori, satu produk terbit, dan stok awal (24 dan 18 unit). Login akun pemilik dan staf terverifikasi melalui API; halaman Staf kedua pemilik terverifikasi di browser. Kredensial ada di [dokumen akun tenant development](../development/local-tenant-demo-credentials.md). Backend lokal berjalan di port `8082`, Tenant Admin di `4303`.
 
 ### USER-SPEC
 
@@ -2840,11 +2902,14 @@ Laporan HTML: [smoke](http://127.0.0.1:9323/smoke-final-20261203-111742-580.html
 [Desain UI — Akses Tenant Admin](../design-notes/tenant-admin-access-ui.md) · [Skenario browser](../design-notes/tenant-admin-access-ui.md#skenario-browser-kondisi--aksi--hasil)
 
 - **Tanggal dan branch.** 2026-12-03; `jonathan/feat-ui-ta-access` fast-forward ke `origin/dev` pada `0803764` setelah `git fetch origin dev`.
-- **Install dan build.** Dari `frontend/`, `npm ci` berhasil (257 paket; 0 kerentanan dilaporkan), lalu `npm run build:tenant-admin` berhasil. Percobaan instalasi pertama gagal `ENOTEMPTY` saat proses npm lain masih berjalan; retry setelahnya berhasil.
-- **Browser pada backend lokal.** `npm run dev:tenant-admin -- --port=4303` menyajikan UI di `http://localhost:4303`. Orca Browser membuka `/admin/tim-akses/staf` dan `/tenant-a/admin/tim-akses/staf` langsung; keduanya menampilkan login tanpa shell/sidebar. Submit kosong ditahan UI. Kredensial palsu melalui backend pada `http://localhost:8080` menghasilkan pesan generik. Console browser hanya berisi log development Angular/Vite, tanpa error runtime.
-- **Backend.** Health `UP` pada `http://localhost:8080`; proses yang melayani port itu berasal dari worktree lokal `pacu`, bukan worktree ini. PostgreSQL lokal tersedia pada port `5433`. Tidak ada `UM_TEST_PASSWORD`, `DAGANTARA_TEST_ADMIN_USERNAME`, atau `DAGANTARA_TEST_ADMIN_PASSWORD` pada environment sesi ini.
-- **Belum lulus; baris progres tetap belum dicentang.** Fixture dua tenant/kredensial valid belum tersedia, sehingga login pemilik dan staf, ganti password sementara, daftar lebih dari satu halaman, reload sesi valid, perubahan izin saat navigasi/beralih kembali ke tab, dan penolakan token tenant A pada URL tenant B belum dapat dibuktikan. Ulangi memakai fixture disposable dari `bruno/admin-effective-access/fixture.sql` setelah menyiapkan `UM_TEST_PASSWORD` dan akun platform pada environment; gunakan URL prefiks `/tenant-a` dan `/tenant-b`, lalu siapkan lebih dari 20 akun di tenant yang sama untuk menguji pagination.
-- **Perintah untuk mencoba UI.** Dari `frontend/`: `npm ci`, `npm run build:tenant-admin`, kemudian `npm run dev:tenant-admin -- --port=4303`. Pastikan backend lokal tersedia pada port `8080` (proxy sudah diatur dalam `frontend/proxy.conf.json`). Buka `http://localhost:4303/admin/tim-akses/staf`; untuk konteks tenant gunakan `http://localhost:4303/tenant-a/admin/tim-akses/staf` dan `http://localhost:4303/tenant-b/admin/tim-akses/staf`.
+- **Install dan build.** `npm ci` selesai (257 paket; 0 kerentanan dilaporkan). Pada 2026-12-03, `npm run build:tenant-admin` selesai sukses; bundle Tenant Admin berukuran 295.68 kB raw / 78.60 kB estimasi transfer.
+- **Backend dan fixture terisolasi.** Backend worktree ini berjalan di `http://localhost:8081` dengan PostgreSQL khusus `Dagantara-UITAAccess` pada port `15433`; health `UP`. Migrasi 01–13 dan `bruno/admin-effective-access/fixture.sql` diterapkan pada database tersebut. Fixture menyediakan pemilik dan staf tenant A/B, satu akun password sementara, serta 25 staf tambahan tenant A (total 30 akun); tidak memakai DB persisten pada port `5433` atau backend worktree lain. Password uji dibuat acak lokal dan tidak dicatat di dokumen.
+- **Browser pemilik dan daftar.** Orca Browser membuka langsung `http://localhost:4303/tenant-a/admin/tim-akses/staf`; `aa-owner-a` berhasil masuk dan melihat 30 akun pada dua halaman. Tombol Berikutnya menampilkan 10 akun terakhir (halaman 2 dari 2), lalu reload mempertahankan sesi dan daftar kembali termuat. `aa-owner-b` berhasil masuk lewat URL Tenant B dan hanya melihat dua akun milik tenant B.
+- **Browser staf dan password sementara.** `aa-member` berhasil login tetapi rute Staf menampilkan penolakan `users.read`; network hanya menunjukkan login dan `/auth/access`, tanpa permintaan `/tenant/users`. `aa-temporary` login ke layar perubahan password, mengganti password, lalu masuk dengan password baru; password sementara lama ditolak pada login baru. Sesi biasa tetap menampilkan penolakan daftar karena role akun tersebut tidak memiliki `users.read`.
+- **Perubahan izin dan konteks tenant.** `aa-manager` mula-mula melihat daftar Tenant A. Setelah pemilik mencabut `users.read` dari role `AA_MANAGER`, navigasi ke Produk memperbarui izin dan menghilangkan tautan Staf; membuka URL Staf langsung menampilkan penolakan. Membuka kembali URL Staf setelah izin dipulihkan lalu memicu pemeriksaan akses pada sesi yang sama memuat ulang daftar. Listener `visibilitychange` juga dipicu di browser untuk memastikan akses dibaca ulang saat dokumen aktif. Memakai sesi pemilik Tenant A pada URL `/tenant-b/admin/tim-akses/staf` menghasilkan `GET /tenant-b/api/v1/auth/access` dengan HTTP 403 dan layar “Akses ditolak”.
+- **Perintah yang dijalankan.** Dari root repo: `.agents/skills/create-postgres-database/scripts/create-database.ps1 -StateName Dagantara-UITAAccess -Port 15433`; file migrasi `backend/src/main/resources/db/01-platform-accounts.sql` sampai `13-cart-management.sql` diterapkan berurutan dengan `psql.exe -v ON_ERROR_STOP=1 -f <file>`; fixture `bruno/admin-effective-access/fixture.sql` dimuat dengan password test acak. Backend: `.agents/skills/spring-boot-run/scripts/run-backend.ps1 -Port 8081` dengan `DB_URL=jdbc:postgresql://127.0.0.1:15433/dagantara`, signing key acak test, dan host `localhost`. Dari `frontend/`: `npm run build:tenant-admin`; server browser `npm run dev:tenant-admin -- --port=4303 --proxy-config <proxy sementara menuju localhost:8081>`. Proxy uji memakai pola regex yang sama dengan `frontend/proxy.conf.json` dan berhasil melewatkan login serta API tenant berprefiks.
+- **Cara mencoba ulang.** Siapkan database disposable mengikuti perintah di atas, apply seluruh migrasi, muat fixture, lalu tambahkan 25 akun staf tenant A. Jalankan backend pada `8081` dan Tenant Admin pada `4303`; buka `http://localhost:4303/tenant-a/admin/tim-akses/staf` dan `http://localhost:4303/tenant-b/admin/tim-akses/staf`. Gunakan password acak fixture untuk pemilik/staf; ganti password akun `aa-temporary` ketika diminta. Untuk AA-AT-06, login sebagai pemilik dan cabut/pulihkan `users.read` pada role `AA_MANAGER` melalui layar Role/API, kemudian navigasi dari Produk kembali ke Staf atau pindah kembali ke tab sesi manager. Jangan gunakan database lokal persisten untuk fixture uji.
+- **Hasil.** Build dan skenario UI wajib lulus. Bukti ini memenuhi login pemilik dan staf, ganti password sementara, pagination, reload, perubahan izin saat navigasi dan refresh akses ketika dokumen aktif, serta penolakan sesi pada URL toko lain. Tidak ada kegagalan skenario yang tersisa.
 - **Catatan kontrak.** `POST /api/v1/auth/password` menerima `newPassword`; sesi sementara harus masuk ulang dengan password baru untuk memperoleh sesi biasa. Respons akun tiket 04 hanya menyediakan `username`, bukan nama tampilan.
 </script>
 <script type="text/markdown" data-doc="README.md">
