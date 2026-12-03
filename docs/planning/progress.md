@@ -359,7 +359,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```
 
     </details>
-- [ ] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE selesai** · Rute tiga aplikasi selesai di `0B` · Pola UI bersama menunggu `0C`.
+- [x] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE selesai** · Rute tiga aplikasi selesai di `0B` · Pola UI bersama selesai di `0C`.
 
   - [x] `FE-SMOKE` · Verifikasi proxy Angular dengan Spring Boot lokal
 
@@ -367,7 +367,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     - Platform Admin — `http://localhost:4200/actuator/health`: HTTP 200, `UP`.
     - Tenant Admin — `http://localhost:4201/actuator/health`: HTTP 200, `UP`.
     - Storefront — `http://localhost:4202/actuator/health`: HTTP 200, `UP`.
-    - Bruno — `npm exec --yes --package=@usebruno/cli -- bru run smoke --env Local --reporter-html $reportPath --reporter-json $jsonPath --reporter-skip-all-headers --reporter-skip-body`: PASS, 1 request and 2 tests passed. Bruno CLI 4.4.0 built-in HTML had a blank template without run data; [HTML smoke summary](http://127.0.0.1:9323/smoke-20261203-final.html) was built from same JSON reporter output.
+    - Bruno — `npm exec --yes --package=@usebruno/cli -- bru run smoke --env Local --reporter-html $reportPath --reporter-json $jsonPath --reporter-skip-all-headers --reporter-skip-body`: PASS, 1 request dan 2 tes lulus. HTML bawaan Bruno CLI 4.4.0 hanya berisi template tanpa data run; [ringkasan HTML hasil smoke](http://127.0.0.1:9323/smoke-20261203-final.html) dibuat dari JSON reporter yang sama.
 
     <details>
     <summary>Prompt FE-SMOKE</summary>
