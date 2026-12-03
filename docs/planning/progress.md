@@ -28,7 +28,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Tenant Admin
 
-- [ ] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-dokumen)
+- [x] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Desain UI](../design-notes/tenant-admin-product-catalog-ui.md) · [Prompt](progress-prompts.md#ui-catalog-dokumen)
 - [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
 - [ ] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-dokumen)
 - [ ] `UI-INVENTORY` · Implementasi · Penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-implementasi)

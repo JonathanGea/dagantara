@@ -2,6 +2,10 @@
 
 Spec induk: [Product Management](../../specs/product-management.md)
 
+## Desain UI
+
+[Katalog Produk Tenant Admin — Media](../../design-notes/tenant-admin-product-catalog-ui.md#alur-media) (PM-03, PM-04; PM-AT-01, PM-AT-03, PM-AT-04).
+
 Status: done
 
 ## What to Build

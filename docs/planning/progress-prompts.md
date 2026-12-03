@@ -548,6 +548,8 @@ Tuliskan skenario browser dalam format kondisi → aksi → hasil.
 Tautkan hasil ke baris Dokumen UI-CATALOG di @docs/planning/progress.md.
 ```
 
+Hasil: [Desain UI Katalog Produk Tenant Admin](../design-notes/tenant-admin-product-catalog-ui.md), dengan rincian per tiket pada [Product 01](../tickets/product-management/01-katalog-draft-dan-sku.md#desain-ui), [Product 02](../tickets/product-management/02-media-dan-tautan-opsi.md#desain-ui), dan [Product 03](../tickets/product-management/03-publikasi-dan-storefront.md#desain-ui).
+
 ### UI-CATALOG-IMPLEMENTASI
 
 Implementasi · Pengelolaan produk
