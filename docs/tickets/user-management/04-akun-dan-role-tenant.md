@@ -32,3 +32,5 @@ bru run user-management/04-tenant-accounts-and-roles --env Local --env-var baseU
 ## Desain UI
 
 Desain login tenant, penggantian password sementara, shell berdasarkan izin, dan akses baca daftar staf untuk UI-TA-ACCESS dicatat di [Desain UI — Akses Tenant Admin](../../design-notes/tenant-admin-access-ui.md). Rancangan memakai kontrak akun tiket ini dan tidak memperluas izin atau aturan perlindungan akun.
+
+[Rancangan Staf dan Role](../../design-notes/tenant-admin-accounts.md) merinci daftar, detail, pembuatan akun, password sementara, siklus staf, dan pengelolaan role sesuai kontrak tiket 04. [Skenario browser](../../design-notes/tenant-admin-accounts.md#skenario-browser) dipakai untuk penerimaan frontend pada todo [UI-TA-ACCOUNTS](../../planning/progress.md#ui-ta-accounts).
