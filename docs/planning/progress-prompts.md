@@ -517,6 +517,22 @@ Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-TA-ACC
 Tautkan hasil ke baris Implementasi UI-TA-ACCOUNTS di @docs/planning/progress.md.
 ```
 
+### Bukti UI-TA-ACCOUNTS
+
+Build Tenant Admin berhasil dengan `npm run build:tenant-admin` dari `frontend/`.
+
+Backend lokal sehat di `http://localhost:8080`; Tenant Admin berjalan di `http://localhost:4303`. Skenario browser menggunakan data dua tenant lokal. Hasil:
+
+- Pemilik Kopi Pagi membuka daftar, detail, membuat akun staf beserta kredensial sementara, lalu membuka detail akun yang dibuat.
+- Reset password menampilkan kredensial sementara; nonaktifkan dan aktifkan kembali memperbarui status; arsip menghapus akun dari daftar.
+- Pemilik membuat role tanpa izin awal, menambahkan `catalog.read`, dan melihat izin tersimpan di detail role.
+- Staf `kopi-operator` ditolak pada rute Tambah staf tanpa izin pengelolaan akun.
+- Pemilik Roti Rumah hanya melihat `roti-owner` dan `roti-operator`. Sesi Kopi Pagi yang dibuka pada URL Roti Rumah ditolak sebelum konten toko dirender.
+
+URL dan langkah mencoba: buka [daftar staf lokal](http://localhost:4303/kopi-pagi-demo/admin/tim-akses/staf) dan masuk sebagai pemilik tenant sesuai [kredensial development lokal](../development/local-tenant-demo-credentials.md). Pilih **Tambah staf** untuk alur pembuatan; buka **Role** untuk membuat dan menyunting izin; buka detail akun staf untuk mencoba reset, nonaktif, aktifkan kembali, dan arsip. Gunakan profil browser terpisah untuk masuk dengan `kopi-operator` dan untuk tenant `roti-rumah-demo`.
+
+Data uji siklus akun sudah diarsipkan. Role lokal `UI_CHECK_ROLE_2026` dibuat untuk memverifikasi penyuntingan izin dan tetap ada sebagai fixture pada database development.
+
 ### UI-CATALOG-DOKUMEN
 
 Dokumen · Desain pengelolaan produk

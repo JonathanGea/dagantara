@@ -122,7 +122,6 @@ export class App implements AfterViewInit {
       if (token !== this.token || requestId !== this.accessRequest) return;
       this.permissions.set(result.permissionCodes ?? []); this.canReadStaff.set(this.permissions().includes('users.read')); this.sessionAccess.setPermissions(this.permissions());
       this.state.set('app'); this.setPageTitle('Tenant Admin');
-      if (this.canReadStaff()) { const target = `${this.prefix}/admin/tim-akses/staf`; if (this.router.url !== target) await this.router.navigateByUrl(target); }
     } catch (e) {
       if (token !== this.token || requestId !== this.accessRequest) return;
       if (e instanceof HttpFailure && e.status === 403) { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.setDenied(); this.state.set('denied'); this.setPageTitle('Akses ditolak'); }

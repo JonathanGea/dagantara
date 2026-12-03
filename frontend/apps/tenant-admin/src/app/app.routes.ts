@@ -28,6 +28,11 @@ const productDetails: Route[] = previewProducts.map((product) => ({
 const adminRoutes: Route[] = [
   { path: '', pathMatch: 'full', redirectTo: productsPage.path },
   ...productDetails,
+  { path: 'tim-akses/staf/tambah', title: 'Tambah staf | Dagantara', component: StaffList, data: { page: navigation[2].pages[0], group: navigation[2].label } },
+  { path: 'tim-akses/staf/:id', title: 'Detail staf | Dagantara', component: StaffList, data: { page: navigation[2].pages[0], group: navigation[2].label } },
+  { path: 'tim-akses/role/tambah', title: 'Tambah role | Dagantara', component: StaffList, data: { page: navigation[2].pages[1], group: navigation[2].label } },
+  { path: 'tim-akses/role/:id/izin', title: 'Ubah izin role | Dagantara', component: StaffList, data: { page: navigation[2].pages[1], group: navigation[2].label } },
+  { path: 'tim-akses/role/:id', title: 'Detail role | Dagantara', component: StaffList, data: { page: navigation[2].pages[1], group: navigation[2].label } },
   ...sections,
   {
     path: settingsPage.path,

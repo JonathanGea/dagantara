@@ -30,7 +30,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Tenant Admin
 
-- [ ] `UI-TA-ACCOUNTS` · Implementasi · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-implementasi) <a id="ui-ta-accounts"></a>
+- [x] `UI-TA-ACCOUNTS` · Implementasi · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-implementasi) <a id="ui-ta-accounts"></a> · [Bukti build dan verifikasi browser](progress-prompts.md#bukti-ui-ta-accounts)
 - [ ] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-dokumen)
 - [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
 - [ ] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-dokumen)

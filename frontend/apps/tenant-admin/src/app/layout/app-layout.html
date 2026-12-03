@@ -48,7 +48,7 @@
 
     <main #pageContent id="app-main" class="page" tabindex="-1">
       @if (title(); as pageTitle) {
-        @if (active()?.page?.path !== 'tim-akses/staf') { <h1>{{ pageTitle }}</h1> }
+        @if (active()?.page?.path !== 'tim-akses/staf' && active()?.page?.path !== 'tim-akses/role') { <h1>{{ pageTitle }}</h1> }
       }
       <ng-content />
       <router-outlet />
