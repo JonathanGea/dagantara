@@ -1,6 +1,7 @@
 package com.dagantara.backend.modules.users.repository;
 
 import com.dagantara.backend.modules.tenants.TenantPermission;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,6 +26,22 @@ public class RolePermissionRepository {
                 )
                 """).param("accountId", accountId).param("permission", permission)
                 .query(Boolean.class).single();
+    }
+
+    public List<String> findEffectivePermissions(UUID accountId, UUID tenantId) {
+        return jdbc.sql("""
+                SELECT DISTINCT p.code
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                JOIN role_permissions rp ON rp.role_id = r.id
+                JOIN permissions p ON p.id = rp.permission_id
+                WHERE u.id = :accountId
+                  AND u.tenant_id IS NOT DISTINCT FROM CAST(:tenantId AS uuid)
+                  AND r.tenant_id IS NOT DISTINCT FROM u.tenant_id
+                  AND u.status = 'ACTIVE'
+                ORDER BY p.code
+                """).param("accountId", accountId).param("tenantId", tenantId)
+                .query(String.class).list();
     }
 
     public UUID createTenantAdminRole(UUID tenantId) {
