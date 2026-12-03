@@ -1,0 +1,55 @@
+<section class="staff-page" aria-labelledby="staff-title">
+  <header>
+    <div>
+      <p class="eyebrow">Tim &amp; Akses</p>
+      <h1 id="staff-title">Akun</h1>
+      <p class="muted">Akun di {{ access.storeName() }}</p>
+    </div>
+  </header>
+
+  @if (access.permissionState() === 'unknown') {
+    <p class="notice" role="status">Memeriksa izin akses…</p>
+  } @else if (!access.hasPermission('users.read')) {
+    <div class="notice" role="alert">
+      <h2>Akses ditolak</h2>
+      <p>Izin users.read diperlukan untuk membuka daftar akun.</p>
+    </div>
+  } @else {
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+      @if (access.permissionState() === 'ready') {
+        <button class="link-button" type="button" (click)="loadPage()">Coba lagi</button>
+      }
+    }
+    @if (loading()) {
+      <p class="notice" role="status" aria-label="Memuat daftar akun">Memuat daftar akun…</p>
+    } @else if (!error() && accounts().length === 0) {
+      <p class="notice">Belum ada akun di toko ini</p>
+    } @else if (accounts().length > 0) {
+      <div class="table-scroll" role="region" aria-label="Daftar akun staf" tabindex="0">
+        <table>
+          <thead>
+            <tr><th>Nama</th><th>Username</th><th>Role aktif</th><th>Status</th><th>Perlindungan</th><th>Aksi</th></tr>
+          </thead>
+          <tbody>
+            @for (account of accounts(); track account.id) {
+              <tr>
+                <td>{{ account.username }}</td>
+                <td>{{ account.username }}</td>
+                <td>{{ roleLabel(account.roleCode) }}</td>
+                <td>{{ statusLabel(account.status) }}</td>
+                <td>{{ protectedLabel(account) }}</td>
+                <td>—</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <nav class="pagination" aria-label="Halaman daftar akun">
+        <span class="muted">{{ total() }} akun · Halaman {{ page() + 1 }} dari {{ totalPages() }}</span>
+        <button class="link-button" type="button" [disabled]="page() === 0 || loading()" (click)="loadPage(page() - 1)">Sebelumnya</button>
+        <button class="link-button" type="button" [disabled]="page() + 1 >= totalPages() || loading()" (click)="loadPage(page() + 1)">Berikutnya</button>
+      </nav>
+    }
+  }
+</section>
