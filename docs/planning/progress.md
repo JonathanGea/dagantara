@@ -8,7 +8,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 - [x] `UI-TA-ACCESS` · Dokumen · Login dan akses daftar staf · [Prompt](progress-prompts.md#ui-ta-access-dokumen) · [Desain](../design-notes/tenant-admin-access-ui.md)
 - [x] `UI-TA-ACCOUNTS` · Dokumen · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-dokumen) · [Desain](../design-notes/tenant-admin-accounts.md)
-- [ ] `UI-TA-ACCESS` · Implementasi · Tuntaskan halaman Staf dan verifikasi dengan dua tenant · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti parsial](progress-prompts.md#bukti-ui-ta-access)
+- [x] `UI-TA-ACCESS` · Implementasi · Halaman Staf dan verifikasi dua tenant lulus · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti dan status verifikasi](progress-prompts.md#bukti-ui-ta-access)
 
 ## Backend transaksi
 

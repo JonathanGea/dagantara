@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Route, Routes } from '@angular/router';
 import { ProductPreview, previewProducts } from './features/product-management/product-preview';
+import { StaffList } from './features/user-management/staff-list';
 import { navigation, productsPage, settingsPage } from './layout/navigation';
 
 @Component({
@@ -8,14 +9,11 @@ import { navigation, productsPage, settingsPage } from './layout/navigation';
 })
 class SectionPreview {}
 
-@Component({ template: '' })
-class AccessPage {}
-
 const sections: Route[] = navigation.flatMap((group) =>
   group.pages.map((page) => ({
     path: page.path,
     title: `${page.label} | Dagantara`,
-    component: page === productsPage ? ProductPreview : page.path === 'tim-akses/staf' ? AccessPage : SectionPreview,
+    component: page === productsPage ? ProductPreview : page.path === 'tim-akses/staf' ? StaffList : SectionPreview,
     data: { page, group: group.label },
   })),
 );

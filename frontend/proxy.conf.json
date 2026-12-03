@@ -1,7 +1,14 @@
-[
-  {
-    "context": ["/api/**", "/*/api/**", "/actuator/health"],
+{
+  "^/api/.*": {
+    "target": "http://localhost:8080",
+    "changeOrigin": false
+  },
+  "^/[^/]+/api/.*": {
+    "target": "http://localhost:8080",
+    "changeOrigin": false
+  },
+  "^/actuator/health$": {
     "target": "http://localhost:8080",
     "changeOrigin": false
   }
-]
+}

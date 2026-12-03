@@ -1,0 +1,94 @@
+import { Injectable, signal } from '@angular/core';
+import { Subject } from 'rxjs';
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+  meta?: {
+    totalElements: number;
+    totalPages: number;
+    page: number;
+  };
+}
+
+export class AccessRequestFailure extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class TenantAdminAccess {
+  readonly unauthorized = new Subject<void>();
+  readonly storeName = signal('Toko');
+  readonly permissionCodes = signal<string[]>([]);
+  readonly permissionState = signal<'unknown' | 'ready' | 'denied'>('unknown');
+  private token = '';
+  private readonly prefix = this.findPrefix();
+
+  setToken(token: string): void {
+    this.token = token;
+    this.clearPermissions();
+  }
+
+  clearSession(): void {
+    this.token = '';
+    this.clearPermissions();
+  }
+
+  clearPermissions(): void {
+    this.permissionCodes.set([]);
+    this.permissionState.set('unknown');
+  }
+
+  setPermissions(codes: string[]): void {
+    this.permissionCodes.set([...new Set(codes)]);
+    this.permissionState.set('ready');
+  }
+
+  setDenied(): void {
+    this.permissionCodes.set([]);
+    this.permissionState.set('denied');
+  }
+
+  hasPermission(code: string): boolean {
+    return this.permissionState() === 'ready' && this.permissionCodes().includes(code);
+  }
+
+  async refresh(): Promise<string[]> {
+    this.clearPermissions();
+    try {
+      const result = await this.request<{ permissionCodes: string[] }>('auth/access');
+      const codes = result.data.permissionCodes ?? [];
+      this.setPermissions(codes);
+      return codes;
+    } catch (error) {
+      if (error instanceof AccessRequestFailure && error.status === 403) this.setDenied();
+      throw error;
+    }
+  }
+
+  async request<T>(path: string): Promise<{ data: T; meta?: ApiEnvelope<T>['meta'] }> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.prefix}/api/v1/${path}`, {
+        headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+        cache: 'no-store',
+      });
+    } catch {
+      throw new Error('NETWORK');
+    }
+    if (response.status === 401) {
+      this.unauthorized.next();
+      throw new AccessRequestFailure(401);
+    }
+    if (!response.ok) throw new AccessRequestFailure(response.status);
+    const envelope = await response.json() as ApiEnvelope<T>;
+    return { data: envelope.data, meta: envelope.meta };
+  }
+
+  private findPrefix(): string {
+    const parts = location.pathname.split('/').filter(Boolean);
+    return parts[0] && parts[0] !== 'admin' ? `/${encodeURIComponent(parts[0])}` : '';
+  }
+}

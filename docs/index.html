@@ -1576,7 +1576,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 - [x] `UI-TA-ACCESS` · Dokumen · Login dan akses daftar staf · [Prompt](progress-prompts.md#ui-ta-access-dokumen) · [Desain](../design-notes/tenant-admin-access-ui.md)
 - [x] `UI-TA-ACCOUNTS` · Dokumen · Pengelolaan staf dan role · [Prompt](progress-prompts.md#ui-ta-accounts-dokumen) · [Desain](../design-notes/tenant-admin-accounts.md)
-- [ ] `UI-TA-ACCESS` · Implementasi · Tuntaskan halaman Staf dan verifikasi dengan dua tenant · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti parsial](progress-prompts.md#bukti-ui-ta-access)
+- [ ] `UI-TA-ACCESS` · Implementasi · Tuntaskan halaman Staf dan verifikasi dengan dua tenant · [Prompt](progress-prompts.md#ui-ta-access-implementasi) <a id="ui-ta-access"></a> · [Bukti dan status verifikasi](progress-prompts.md#bukti-ui-ta-access)
 
 ## Backend transaksi
 
@@ -2839,12 +2839,13 @@ Laporan HTML: [smoke](http://127.0.0.1:9323/smoke-final-20261203-111742-580.html
 
 [Desain UI — Akses Tenant Admin](../design-notes/tenant-admin-access-ui.md) · [Skenario browser](../design-notes/tenant-admin-access-ui.md#skenario-browser-kondisi--aksi--hasil)
 
-- **Build.** `npm run build:tenant-admin` lulus pada 2026-12-03.
-- **Pemeriksaan browser.** Pada `http://localhost:4303/admin` dan `http://localhost:4303/kopi-gayo/admin`, login tampil tanpa sidebar. Form kosong ditolak; kredensial uji yang salah ditolak secara generik saat backend aktif. Sesi password sementara UI sintetis dipulihkan setelah reload beserta username; sesi biasa sintetis yang tidak valid dibersihkan setelah `401`.
-- **Backend lokal.** Health `UP` pada `http://localhost:8080` (PID 24548); PostgreSQL 16 tersedia pada port 5433.
-- **Masih perlu dibuktikan dengan fixture dua tenant.** Login valid, ganti password lewat backend, daftar staf, perubahan izin, dan penolakan sesi lintas toko belum dijalankan karena `DAGANTARA_TEST_ADMIN_USERNAME` dan `DAGANTARA_TEST_ADMIN_PASSWORD` tidak tersedia.
-- **Catatan kontrak.** `POST /auth/password` menerima `newPassword`; sesi sementara dicabut dan UI masuk ulang dengan password baru. Daftar memakai username karena respons akun tidak menyediakan nama.
-- **URL untuk mencoba UI.** `http://localhost:4303/admin` atau `http://localhost:4303/kopi-gayo/admin`.
+- **Tanggal dan branch.** 2026-12-03; `jonathan/feat-ui-ta-access` fast-forward ke `origin/dev` pada `0803764` setelah `git fetch origin dev`.
+- **Install dan build.** Dari `frontend/`, `npm ci` berhasil (257 paket; 0 kerentanan dilaporkan), lalu `npm run build:tenant-admin` berhasil. Percobaan instalasi pertama gagal `ENOTEMPTY` saat proses npm lain masih berjalan; retry setelahnya berhasil.
+- **Browser pada backend lokal.** `npm run dev:tenant-admin -- --port=4303` menyajikan UI di `http://localhost:4303`. Orca Browser membuka `/admin/tim-akses/staf` dan `/tenant-a/admin/tim-akses/staf` langsung; keduanya menampilkan login tanpa shell/sidebar. Submit kosong ditahan UI. Kredensial palsu melalui backend pada `http://localhost:8080` menghasilkan pesan generik. Console browser hanya berisi log development Angular/Vite, tanpa error runtime.
+- **Backend.** Health `UP` pada `http://localhost:8080`; proses yang melayani port itu berasal dari worktree lokal `pacu`, bukan worktree ini. PostgreSQL lokal tersedia pada port `5433`. Tidak ada `UM_TEST_PASSWORD`, `DAGANTARA_TEST_ADMIN_USERNAME`, atau `DAGANTARA_TEST_ADMIN_PASSWORD` pada environment sesi ini.
+- **Belum lulus; baris progres tetap belum dicentang.** Fixture dua tenant/kredensial valid belum tersedia, sehingga login pemilik dan staf, ganti password sementara, daftar lebih dari satu halaman, reload sesi valid, perubahan izin saat navigasi/beralih kembali ke tab, dan penolakan token tenant A pada URL tenant B belum dapat dibuktikan. Ulangi memakai fixture disposable dari `bruno/admin-effective-access/fixture.sql` setelah menyiapkan `UM_TEST_PASSWORD` dan akun platform pada environment; gunakan URL prefiks `/tenant-a` dan `/tenant-b`, lalu siapkan lebih dari 20 akun di tenant yang sama untuk menguji pagination.
+- **Perintah untuk mencoba UI.** Dari `frontend/`: `npm ci`, `npm run build:tenant-admin`, kemudian `npm run dev:tenant-admin -- --port=4303`. Pastikan backend lokal tersedia pada port `8080` (proxy sudah diatur dalam `frontend/proxy.conf.json`). Buka `http://localhost:4303/admin/tim-akses/staf`; untuk konteks tenant gunakan `http://localhost:4303/tenant-a/admin/tim-akses/staf` dan `http://localhost:4303/tenant-b/admin/tim-akses/staf`.
+- **Catatan kontrak.** `POST /api/v1/auth/password` menerima `newPassword`; sesi sementara harus masuk ulang dengan password baru untuk memperoleh sesi biasa. Respons akun tiket 04 hanya menyediakan `username`, bukan nama tampilan.
 </script>
 <script type="text/markdown" data-doc="README.md">
 # Dagantara

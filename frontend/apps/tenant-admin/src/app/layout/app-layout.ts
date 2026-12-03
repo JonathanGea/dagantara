@@ -6,6 +6,7 @@ import { filter, fromEvent } from 'rxjs';
 import type { PreviewProduct } from '../features/product-management/product-preview';
 import { Icon } from './icon';
 import { navigation, productsPage, settingsPage, NavigationPage } from './navigation';
+import { TenantAdminAccess } from '../core/tenant-admin-access';
 
 interface PageContext {
   page: NavigationPage;
@@ -33,10 +34,10 @@ const searchablePages = [
   },
 })
 export class AppLayout {
-  @Input() accessCodes: string[] = [];
   @Input() storeName = 'Toko';
   @Input() accountName = 'Pengguna';
   private readonly router = inject(Router);
+  private readonly sessionAccess = inject(TenantAdminAccess);
   private readonly document = inject(DOCUMENT);
   private readonly browser = this.document.defaultView!;
   private readonly mobileQuery = this.browser.matchMedia('(max-width: 760px)');
@@ -190,11 +191,11 @@ export class AppLayout {
   }
 
   private hasPageAccess(path: string): boolean {
-    if (path.startsWith('katalog/')) return this.accessCodes.includes('catalog.read');
-    if (path.startsWith('inventaris/')) return this.accessCodes.includes(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
-    if (path === 'tim-akses/staf') return this.accessCodes.includes('users.read');
-    if (path === 'tim-akses/role') return this.accessCodes.includes('roles.create') || this.accessCodes.includes('roles.permissions.update');
-    return path === settingsPage.path && this.accessCodes.includes('store_settings.manage');
+    if (path.startsWith('katalog/')) return this.sessionAccess.hasPermission('catalog.read');
+    if (path.startsWith('inventaris/')) return this.sessionAccess.hasPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
+    if (path === 'tim-akses/staf') return this.sessionAccess.hasPermission('users.read');
+    if (path === 'tim-akses/role') return this.sessionAccess.hasPermission('roles.create') || this.sessionAccess.hasPermission('roles.permissions.update');
+    return path === settingsPage.path && this.sessionAccess.hasPermission('store_settings.manage');
   }
 
   protected showGroup(group: string, mode: string): boolean {
