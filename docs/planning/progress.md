@@ -359,7 +359,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```
 
     </details>
-- [ ] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE siap** · Rute tiga aplikasi menunggu fase frontend.
+- [ ] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE siap** · Rute tiga aplikasi selesai di `0B` · Pola UI bersama menunggu `0C`.
 
   - [ ] `FE-SMOKE` · Verifikasi proxy Angular dengan Spring Boot lokal
 
@@ -379,7 +379,20 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     </details>
 
 
-  - [ ] `0B` · Selesaikan rute Platform Admin, Tenant Admin, dan Storefront
+  - [x] `0B` · Selesaikan rute Platform Admin, Tenant Admin, dan Storefront
+
+    Hasil 2026-12-03 · UM-06, PM-08, TM-03: Platform Admin membuka `/login`; Tenant Admin mendukung `/admin` dan `/{shopSlug}/admin`; Storefront mendukung `/products`, `/products/{productId}`, `/{shopSlug}/products`, dan detail berprefiks. Tautan detail dan navigasi kembali Tenant Admin mempertahankan prefiks toko.
+
+    Build lulus di `frontend/`: `npm run build:platform-admin`, `npm run build:tenant-admin`, dan `npm run build:storefront`. Dev server uji: `npm run dev:platform-admin -- --port=4300`, `npm run dev:tenant-admin -- --port=4301`, `npm run dev:storefront -- --port=4302`.
+
+    Browser Orca lulus untuk host langsung, prefiks toko, tautan langsung, dan reload. Cara mencoba:
+    - Platform Admin: [`http://localhost:4300/`](http://localhost:4300/) → `/login`.
+    - Tenant Admin langsung: [`/admin`](http://localhost:4301/admin) → `/admin/katalog/produk`; buka tautan produk lalu muat ulang detail.
+    - Tenant Admin berprefiks: [`/kopi-gayo/admin/katalog/produk`](http://localhost:4301/kopi-gayo/admin/katalog/produk); tautan detail dan `Daftar Produk` tetap berada di bawah `/kopi-gayo/admin/` setelah diklik dan dimuat ulang.
+    - Storefront langsung: [`http://localhost:4302/`](http://localhost:4302/) → `/products`; tautan langsung [`/products/kopi-gayo-250g`](http://localhost:4302/products/kopi-gayo-250g) tetap tampil setelah reload.
+    - Storefront berprefiks: [`/kopi-gayo`](http://localhost:4302/kopi-gayo) → `/kopi-gayo/products`; detail langsung [`/kopi-gayo/products/kopi-gayo-250g`](http://localhost:4302/kopi-gayo/products/kopi-gayo-250g) tetap tampil setelah reload.
+
+    Isi login dan data katalog belum diintegrasikan dalam cakupan routing ini; lihat UI-PA-ACCESS, UI-TA-ACCESS, dan SF-DATA.
 
     <details>
     <summary>Prompt 0B</summary>

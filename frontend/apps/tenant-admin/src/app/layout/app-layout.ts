@@ -56,6 +56,7 @@ export class AppLayout {
   protected readonly openGroups = signal<ReadonlySet<string>>(new Set());
   protected readonly popover = signal<string | undefined>(undefined);
   protected readonly active = signal<PageContext | undefined>(undefined);
+  protected readonly adminBasePath = signal('/admin');
   protected readonly menuSearch = signal('');
   protected readonly menuQuery = computed(() => this.menuSearch().trim().toLowerCase());
   protected readonly menuResults = computed(() =>
@@ -173,13 +174,28 @@ export class AppLayout {
     if (this.mobileOpen()) this.closeDrawer();
   }
 
+  protected routeTo(path: string): string {
+    return `${this.adminBasePath()}/${path}`;
+  }
+
   protected showGroup(group: string, mode: string): boolean {
     return mode === 'compact' ? this.popover() === group : this.openGroups().has(group);
   }
 
   private syncPage(): void {
-    const data = this.router.routerState.snapshot.root.firstChild?.data as PageContext | undefined;
-    this.active.set(data);
+    let route = this.router.routerState.snapshot.root;
+    let page: PageContext | undefined;
+    let shopSlug: string | null = null;
+    while (route) {
+      const data = route.data as PageContext | undefined;
+      if (data?.page) page = data;
+      shopSlug ??= route.paramMap.get('shopSlug');
+      const primaryChild = route.children.find((child) => child.outlet === 'primary');
+      if (!primaryChild) break;
+      route = primaryChild;
+    }
+    this.active.set(page);
+    this.adminBasePath.set(shopSlug ? `/${encodeURIComponent(shopSlug)}/admin` : '/admin');
     this.openActiveGroup();
     this.selectPage();
   }

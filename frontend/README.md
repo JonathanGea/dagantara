@@ -46,10 +46,27 @@ memakai port lain.
   Untuk smoke test backend langsung, jalankan `bru run smoke --env Local`
   dari `bruno/`.
 
-Proxy ini berlaku saat `ng serve`. Pemetaan host dan prefiks URL untuk akses
-Platform Admin, Tenant Admin, dan Storefront dilanjutkan di
-[0B](../docs/planning/progress.md#fondasi-angular-dan-tailwind). Pola UI bersama
-dan layout ditinjau di 0C dan 1A–1C.
+### Rute aplikasi 0B
+
+Rute mendukung domain toko langsung dan alamat Dagantara dengan prefiks `/{shopSlug}`.
+Tenant Admin berada di `/admin` pada URL toko. Storefront memakai `/products` dan
+`/products/{productId}` relatif terhadap URL toko. Contoh saat memakai dev server:
+
+| Aplikasi | Domain toko langsung | Host bersama dengan prefiks toko |
+| --- | --- | --- |
+| Platform Admin | `/` mengarah ke `/login` pada host platform | Tidak memakai prefiks toko. |
+| Tenant Admin | `/admin` mengarah ke `/admin/katalog/produk` | `/{shopSlug}/admin` mengarah ke `/{shopSlug}/admin/katalog/produk` |
+| Storefront | `/` mengarah ke `/products`; detail memakai `/products/{productId}` | `/{shopSlug}` mengarah ke `/{shopSlug}/products`; detail memakai `/{shopSlug}/products/{productId}` |
+
+Rute halaman dan tautan langsung dapat dimuat ulang. Isi login Platform Admin,
+autentikasi Tenant Admin, dan data publik Storefront diintegrasikan pada pekerjaan
+frontend lanjutan; rute 0B menyiapkan titik masuk dan konteks jalurnya.
+
+Proxy ini berlaku saat `ng serve`. Rute aplikasi untuk URL toko langsung dan URL
+Dagantara dengan prefiks diselesaikan di
+[0B](../docs/planning/progress.md#fondasi-angular-dan-tailwind). Pemetaan hostname
+ke tenant tetap diverifikasi backend. Pola UI bersama dan layout ditinjau di 0C
+dan 1A–1C.
 
 ## Verifikasi 0A
 
