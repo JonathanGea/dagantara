@@ -1,0 +1,28 @@
+meta {
+  name: CART-AT-05 UUID varian yang sama kembali AVAILABLE dengan stok terbaru
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-gayo={{gayoToken}}
+}
+
+script:pre-request {
+  const { restoreVariant, setPublished } = require("./cart-management/fixture.js");
+  restoreVariant(bru);
+  setPublished(bru, true);
+}
+
+tests {
+  test("UUID varian yang sama kembali AVAILABLE dengan stok terbaru", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("robusta", 2, "AVAILABLE", 8)]);
+  });
+}

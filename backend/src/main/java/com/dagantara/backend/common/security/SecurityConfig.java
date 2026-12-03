@@ -16,8 +16,11 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.web.filter.CorsFilter;
 
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_PRODUCTS;
+import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CART;
+import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CART_ITEM;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_LOGO;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCTS;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCT_ID;
@@ -36,7 +39,17 @@ public class SecurityConfig {
                                     AccountRepository accounts, TenantRequestContext contexts)
             throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
+        var cartMutations = new OrRequestMatcher(
+                paths.matcher(HttpMethod.PUT, STOREFRONT_CART_ITEM),
+                paths.matcher(HttpMethod.PUT, STOREFRONT_SHOP + STOREFRONT_CART_ITEM),
+                paths.matcher(HttpMethod.DELETE, STOREFRONT_CART_ITEM),
+                paths.matcher(HttpMethod.DELETE, STOREFRONT_SHOP + STOREFRONT_CART_ITEM));
+        var cart = new OrRequestMatcher(
+                paths.matcher(HttpMethod.GET, STOREFRONT_CART),
+                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_CART),
+                cartMutations);
         var storefront = new OrRequestMatcher(
+                cart,
                 paths.matcher(HttpMethod.GET, STOREFRONT_LOGO + "/{logoId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_LOGO + "/{logoId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS),
@@ -74,6 +87,7 @@ public class SecurityConfig {
                         .jwt(Customizer.withDefaults())
                         .authenticationEntryPoint(errorHandler)
                         .accessDeniedHandler(errorHandler));
+        http.addFilterBefore(new CartRequestFilter(cart, cartMutations, errorHandler), CorsFilter.class);
         http.addFilterAfter(new AccountSessionFilter(accounts, contexts, errorHandler),
                 BearerTokenAuthenticationFilter.class);
         return http.build();

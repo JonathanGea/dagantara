@@ -1,0 +1,26 @@
+meta {
+  name: CART-AT-02 Toko B menolak varian asal tanpa mengungkap stok
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-toko-b={{gayoToken}}
+}
+
+body:json {
+  {"quantity": 3}
+}
+
+tests {
+  test("Toko B menolak varian asal tanpa mengungkap stok", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 404, "NOT_FOUND");
+  });
+}

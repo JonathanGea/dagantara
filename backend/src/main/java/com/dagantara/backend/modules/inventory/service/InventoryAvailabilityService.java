@@ -23,6 +23,11 @@ public class InventoryAvailabilityService {
         return Map.copyOf(statuses);
     }
 
+    /** Reads publication and stock in one snapshot. Unpublished and foreign variants are omitted. */
+    public Map<UUID, Long> publishedQuantities(UUID tenantId, Collection<UUID> variantIds) {
+        return stock.publishedQuantities(tenantId, variantIds);
+    }
+
     public enum Availability {
         IN_STOCK, OUT_OF_STOCK
     }

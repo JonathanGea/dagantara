@@ -53,6 +53,14 @@ public class InventoryStockRepository {
 
     /** Returns owned variants only, including zero for variants without a stock balance. */
     public Map<UUID, Long> quantities(UUID tenantId, Collection<UUID> variantIds) {
+        return quantities(tenantId, variantIds, false);
+    }
+
+    public Map<UUID, Long> publishedQuantities(UUID tenantId, Collection<UUID> variantIds) {
+        return quantities(tenantId, variantIds, true);
+    }
+
+    private Map<UUID, Long> quantities(UUID tenantId, Collection<UUID> variantIds, boolean publishedOnly) {
         if (variantIds.isEmpty()) {
             return Map.of();
         }
@@ -63,7 +71,12 @@ public class InventoryStockRepository {
                 LEFT JOIN inventory_stock_balances b ON b.warehouse_id = w.id AND b.tenant_id = v.tenant_id
                     AND b.variant_id = v.id
                 WHERE v.tenant_id = :tenantId AND v.id = ANY (:variantIds)
-                """).param("tenantId", tenantId)
+                """ + (publishedOnly ? """
+                AND EXISTS (
+                    SELECT 1 FROM products p
+                    WHERE p.tenant_id = v.tenant_id AND p.id = v.product_id AND p.status = 'PUBLISHED'
+                )
+                """ : "")).param("tenantId", tenantId)
                 .param("variantIds", new SqlArrayValue("uuid", variantIds.toArray())).query(rows -> {
                     Map<UUID, Long> quantities = new HashMap<>();
                     while (rows.next()) {

@@ -1,0 +1,28 @@
+meta {
+  name: CART-AT-02 Penambahan yang sah di Toko B menerbitkan penanda baru yang independen
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000004
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-toko-b={{gayoToken}}
+}
+
+body:json {
+  {"quantity": 1}
+}
+
+tests {
+  test("Penambahan yang sah di Toko B menerbitkan penanda baru yang independen", function () {
+    const { expectCart, item, captureCookie } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("teh", 1, "AVAILABLE", 7)]);
+    captureCookie(expect, res, bru, "/cart-toko-b", "bToken");
+    expect(bru.getVar("bToken") !== bru.getVar("gayoToken")).to.equal(true);
+  });
+}

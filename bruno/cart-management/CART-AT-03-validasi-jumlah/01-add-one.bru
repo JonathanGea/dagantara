@@ -1,0 +1,27 @@
+meta {
+  name: CART-AT-03 Satu bungkus tersimpan ketika stok dua
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 1}
+}
+
+script:pre-request {
+  require("./cart-management/fixture.js").setPublished(bru, true);
+  require("./cart-management/fixture.js").setStock(bru, 2);
+}
+
+tests {
+  test("Satu bungkus tersimpan ketika stok dua", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 1, "AVAILABLE", 2)]);
+  });
+}

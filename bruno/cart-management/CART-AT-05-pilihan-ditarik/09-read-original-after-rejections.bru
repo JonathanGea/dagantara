@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-05 Kedua item asli tetap tersimpan setelah penolakan
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-gayo={{gayoToken}}
+}
+
+tests {
+  test("Kedua item asli tetap tersimpan setelah penolakan", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 2, "UNAVAILABLE"), item("robusta", 2, "UNAVAILABLE")]);
+  });
+}

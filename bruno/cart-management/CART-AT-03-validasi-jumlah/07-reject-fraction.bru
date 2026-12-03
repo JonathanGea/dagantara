@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-03 Bilangan pecahan ditolak
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+body:json {
+  {"quantity": 1.5}
+}
+
+tests {
+  test("Bilangan pecahan ditolak", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 400, "INVALID_REQUEST_BODY");
+  });
+}

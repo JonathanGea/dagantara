@@ -1,0 +1,19 @@
+meta {
+  name: CART-AT-05 Kedua penolakan tidak membuat item atau menerbitkan cookie
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Kedua penolakan tidak membuat item atau menerbitkan cookie", function () {
+    const { expectCart } = require("./cart-management/expected.js");
+    expectCart(expect, res, []);
+    expect(res.getHeader("set-cookie") == null).to.equal(true);
+  });
+}

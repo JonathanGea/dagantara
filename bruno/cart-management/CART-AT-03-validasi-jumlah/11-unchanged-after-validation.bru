@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-03 Semua penolakan input mempertahankan jumlah dua
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Semua penolakan input mempertahankan jumlah dua", function () {
+    const { expectCart, item } = require("./cart-management/expected.js");
+    expectCart(expect, res, [item("arabika", 2, "AVAILABLE", 2)]);
+  });
+}

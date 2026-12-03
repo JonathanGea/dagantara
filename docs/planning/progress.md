@@ -10,7 +10,6 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
 ## Siap dikerjakan
 
-- [Cart Management](#cart-management) — Bangun API keranjang tamu.
 - [Checkout Management](#checkout-management) — Bahas data wajib untuk mengirim pesanan.
 - [Fondasi frontend](#fondasi-angular-dan-tailwind) — Verifikasi koneksi ketiga aplikasi Angular ke Spring Boot dan siapkan endpoint izin efektif.
 
@@ -109,7 +108,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 ### Cart Management
 
 - [x] Spec selesai — [Keranjang tamu dan ketersediaan stok](../specs/cart-management.md)
-- [ ] Kode selesai — **Siap dikerjakan** · [CART-AT-01 sampai CART-AT-05](../specs/cart-management.md#testing-decisions)
+- [x] Kode selesai — `CART-API` · [Verifikasi CART-AT-01 sampai CART-AT-05](../../bruno/cart-management/README.md#hasil-verifikasi)
 
   <details>
   <summary>Prompt CART-API · Bangun API keranjang tamu</summary>

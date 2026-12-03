@@ -1,0 +1,18 @@
+meta {
+  name: CART-AT-01 Alamat toko yang tidak terpetakan mengembalikan 404
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/cart-unmapped/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+tests {
+  test("Alamat toko yang tidak terpetakan mengembalikan 404", function () {
+    const { expectProblem } = require("./cart-management/expected.js");
+    expectProblem(expect, res, 404, "NOT_FOUND");
+  });
+}

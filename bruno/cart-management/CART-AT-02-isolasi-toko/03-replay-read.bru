@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-02 Nilai penanda asal dengan nama cookie Toko B tetap membaca keranjang kosong
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-toko-b={{gayoToken}}
+}
+
+tests {
+  test("Nilai penanda asal dengan nama cookie Toko B tetap membaca keranjang kosong", function () {
+    const { expectCart } = require("./cart-management/expected.js");
+    expectCart(expect, res, []);
+  });
+}

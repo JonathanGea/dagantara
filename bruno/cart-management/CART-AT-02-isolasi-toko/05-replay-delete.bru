@@ -1,0 +1,22 @@
+meta {
+  name: CART-AT-02 Toko B tidak dapat menghapus item dari keranjang asal
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: dagantara_cart_cart-toko-b={{gayoToken}}
+}
+
+tests {
+  test("Toko B tidak dapat menghapus item dari keranjang asal", function () {
+    const { expectCart } = require("./cart-management/expected.js");
+    expectCart(expect, res, []);
+  });
+}
