@@ -59,8 +59,8 @@ Rencana proyek menempatkan fase fitur frontend setelah backend MVP pada cakupan 
 | UI-TA-ACCOUNTS | UI-TA-ACCESS dan kontrak akun serta role tenant dari tiket User Management. |
 | UI-ONBOARD | UI-PA-ACCESS dan User 02. Gunakan konteks domain Dagantara untuk pengajuan publik. |
 | UI-TENANTS | UI-PA-ACCESS dan backend Tenant Management. |
-| UI-SKU-PATTERN | 1B dan kontrak produk, varian, serta SKU dari Product Management dan Inventory. |
-| UI-CATALOG, UI-INVENTORY | UI-TA-ACCESS dan UI-SKU-PATTERN. Integrasi katalog dan stok dapat berjalan paralel terhadap API masing-masing. |
+| UI-SKU-PATTERN | 1B dan kontrak produk, varian, serta SKU dari Product Management dan Inventory. [Catatan Desain UI — Pemilihan produk, varian, dan SKU](../design-notes/tenant-admin-sku-selection.md). |
+| UI-CATALOG, UI-INVENTORY | UI-TA-ACCESS dan UI-SKU-PATTERN. Gunakan [catatan pola pemilihan SKU](../design-notes/tenant-admin-sku-selection.md). Integrasi katalog dan stok dapat berjalan paralel terhadap API masing-masing. |
 | UI-IDENTITY | UI-TA-ACCESS dan backend Store Settings. Gunakan halaman publik yang tersedia untuk memeriksa hasil. |
 | SF-DATA | SF-SPEC serta backend Store Settings, Product Management, dan Inventory. Siapkan sumber data identitas dan ketersediaan sesuai kontrak yang disetujui. |
 | SF-UI | 1C, FE-SMOKE, SF-DATA, dan kontrak daftar serta detail produk publik. |

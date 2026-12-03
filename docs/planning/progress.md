@@ -605,7 +605,7 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
 ### Tenant Admin
 
-- [ ] Spec selesai — **1B selesai** · Pola pemilihan varian menunggu `UI-SKU-PATTERN`.
+- [x] Spec selesai — **1B dan UI-SKU-PATTERN selesai** · Pola pemilihan varian tercatat untuk integrasi katalog dan inventaris.
 
   - [x] `1B` · Review layout Tenant Admin yang sudah diprototipekan
 
@@ -627,7 +627,9 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     </details>
 
 
-  - [ ] `UI-SKU-PATTERN` · Review pola pemilihan produk, varian, dan SKU
+  - [x] `UI-SKU-PATTERN` · Review pola pemilihan produk, varian, dan SKU
+
+    [Catatan Desain UI — Pemilihan produk, varian, dan SKU](../design-notes/tenant-admin-sku-selection.md) · [Skenario browser kondisi → aksi → hasil](../design-notes/tenant-admin-sku-selection.md#skenario-browser-kondisi--aksi--hasil)
 
     <details>
     <summary>Prompt UI-SKU-PATTERN</summary>
