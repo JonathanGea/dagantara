@@ -324,6 +324,8 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
   - [ ] `0C` · Review pola form dan tabel admin
 
+    [Catatan Desain UI — Login dan Tabel Akun](../design-notes/user-management-ui-patterns.md) · [Skenario login](../design-notes/user-management-ui-patterns.md#skenario-login-kondisi--aksi--hasil) · [Skenario tabel akun](../design-notes/user-management-ui-patterns.md#skenario-tabel-akun-kondisi--aksi--hasil)
+
     <details>
     <summary>Prompt 0C</summary>
 
