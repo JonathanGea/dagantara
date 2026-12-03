@@ -606,9 +606,11 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
 ### Tenant Admin
 
-- [ ] Spec selesai — Review layout dan pemilihan varian menunggu fondasi frontend.
+- [ ] Spec selesai — **1B selesai** · Pola pemilihan varian menunggu `UI-SKU-PATTERN`.
 
-  - [ ] `1B` · Review layout Tenant Admin yang sudah diprototipekan
+  - [x] `1B` · Review layout Tenant Admin yang sudah diprototipekan
+
+    [Catatan Desain UI — Layout Tenant Admin](../design-notes/tenant-admin-layout.md) · [Skenario browser kondisi → aksi → hasil](../design-notes/tenant-admin-layout.md#skenario-browser-kondisi--aksi--hasil)
 
     <details>
     <summary>Prompt 1B</summary>
