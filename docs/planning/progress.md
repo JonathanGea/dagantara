@@ -685,7 +685,7 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     </details>
 
 
-  - [ ] `UI-TA-ACCOUNTS` · Integrasikan pengelolaan staf dan role tenant
+  - [ ] <a id="ui-ta-accounts"></a>`UI-TA-ACCOUNTS` · Integrasikan pengelolaan staf dan role tenant · [Desain UI tiket 04](../tickets/user-management/04-akun-dan-role-tenant.md#desain-ui) · [Skenario browser](../design-notes/tenant-admin-accounts.md#skenario-browser)
 
     <details>
     <summary>Prompt UI-TA-ACCOUNTS</summary>

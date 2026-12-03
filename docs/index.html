@@ -278,6 +278,11 @@
         "draft":  false
     },
     {
+        "path":  "design-notes/tenant-admin-accounts.md",
+        "title":  "Desain UI — Staf dan Role Tenant Admin",
+        "draft":  false
+    },
+    {
         "path":  "design-notes/tenant-admin-layout.md",
         "title":  "Desain UI — Layout Tenant Admin (1B)",
         "draft":  false
@@ -694,6 +699,101 @@ Desktop memakai shell sidebar 1B. Pada viewport sempit, gunakan tombol menu dan 
 ## Cara meninjau
 
 Setelah rute/API tersedia, uji semua skenario di desktop dan viewport sempit, light dan dark, memakai dua tenant dengan username sama serta role yang berbeda. Titik masuk: `https://<url-toko>/admin` (atau URL Dagantara dengan prefiks toko). Catat hasil integrasi dan URL lokal saat UI-TA-ACCESS dijalankan.
+</script>
+<script type="text/markdown" data-doc="design-notes/tenant-admin-accounts.md">
+# Desain UI — Staf dan Role Tenant Admin
+
+Rancangan `UI-TA-ACCOUNTS` untuk Pemilik Tenant, Admin Tenant, dan staf yang diberi izin mengelola tim. Cakupan mengikuti tiket 04 untuk UM-01 sampai UM-04, UM-06, UM-10, dan UM-11. Login dan ganti password mengikuti `UI-TA-ACCESS`. [Tiket 04](../tickets/user-management/04-akun-dan-role-tenant.md#desain-ui) · [Todo UI-TA-ACCOUNTS](../planning/progress.md#ui-ta-accounts)
+
+## Navigasi dan susunan layar
+
+- Gunakan shell Tenant Admin, identitas toko aktif, dan breadcrumb **Tim & Akses → Staf** atau **Tim & Akses → Role**. Pertahankan rute daftar `/admin/tim-akses/staf` dan `/admin/tim-akses/role`. Rancangan memakai subrute `/tambah` untuk form pembuatan, `/:id` untuk detail, dan `/:id/izin` untuk editor izin di bagian Role. Pada host bersama, semua rute dan tautan mempertahankan prefiks `/{shopSlug}`. Request memakai sesi dan konteks URL toko. [Navigasi Tenant Admin](../../frontend/apps/tenant-admin/src/app/layout/navigation.ts) · [Kontrak akses](../specs/admin-effective-access.md#implementation-decisions)
+- **Daftar Staf** menempatkan **Tambah staf** di header bila tersedia. Tabel berisi **Username**, **Role aktif**, **Status**, dan tautan **Detail**. Gunakan `roleCode` dari respons akun, dengan label **Admin Tenant** untuk `TENANT_ADMIN`. Gunakan `owner` untuk penanda **Pemilik Tenant**. Status `ACTIVE`, `INACTIVE`, dan `ARCHIVED` ditulis **Aktif**, **Nonaktif**, dan **Diarsipkan**. Daftar memuat akun aktif dan nonaktif. Pencarian, filter, sortir pilihan pengguna, nama lengkap, dan nomor HP pada daftar memerlukan data atau kontrak tambahan. [DTO akun](../../backend/src/main/java/com/dagantara/backend/modules/tenants/dto/TenantAccountResponse.java) · [Pola tabel 0C](user-management-ui-patterns.md)
+- **Detail Staf** menampilkan username sebagai judul, toko aktif, role, status, dan penanda pemilik. Letakkan **Ubah role** sebagai aksi utama bila tersedia. Tempatkan reset, perubahan status, dan pengarsipan dalam menu **Tindakan** dengan **Arsipkan** paling akhir. Sembunyikan menu bila tak ada aksi. Detail akun yang sudah diarsipkan tetap dapat dibuka dari tautan yang diketahui dengan izin baca dan tampil hanya baca. **Kembali ke Staf** memulihkan halaman daftar sebelumnya.
+- **Daftar Role** menampilkan **Nama role**, **Kode**, **Jumlah izin** dari `permissions`, penanda **Bawaan** untuk `TENANT_ADMIN`, dan tautan **Detail**. Header menyediakan **Tambah role** bila diizinkan. **Detail Role** menampilkan nama, kode, dan izin saat ini yang dikelompokkan menurut modul. Sediakan **Ubah izin** sesuai aturan delegasi. Role bawaan tampil hanya baca.
+- Kedua daftar memakai `GET /api/v1/tenant/users` atau `GET /api/v1/tenant/roles` dengan `page` berbasis nol dan `size`, mengikuti daftar Staf yang memakai 20 per halaman. Gunakan `meta.totalElements`, `totalPages`, `first`, dan `last` untuk hitungan dan tombol **Sebelumnya** serta **Berikutnya**. Ikuti urutan bawaan server. Setelah mutasi, muat ulang halaman daftar terkait. Jika pengarsipan mengosongkan halaman terakhir, buka halaman valid sebelumnya. [Kontrak API akun dan role](../../backend/README.md#pengelolaan-akun-dan-role-um-01um-05-um-10-um-11) · [Metadata paginasi](../../backend/src/main/java/com/dagantara/backend/common/api/PageResponse.java)
+
+## Izin, delegasi, dan perlindungan akun
+
+Tahan halaman dan kontrol berizin sampai `GET /api/v1/auth/access` memberi izin untuk sesi aktif pada URL toko. Perbarui izin saat berpindah halaman, tab kembali aktif, atau operasi menerima `403`. Backend memeriksa setiap request. Izin pengelolaan umum dan role `TENANT_ADMIN` tidak membuktikan kepemilikan. [Aturan domain](../specs/user-management.md#role-permission-dan-akun-yang-dilindungi) · [Kontrak izin efektif](../specs/admin-effective-access.md#pemakaian-di-aplikasi-admin)
+
+| Halaman atau tindakan | Izin dan kondisi | Request |
+| --- | --- | --- |
+| Daftar dan detail Staf | `users.read`. Jika hanya memiliki izin membuat sekaligus menetapkan role, tampilkan titik masuk **Tambah staf** di area Staf tanpa memanggil daftar atau detail. | `GET /users`, `GET /users/{id}` |
+| Tambah staf | `users.create` dan `users.role.assign`. Izin role tujuan harus tercakup dalam izin efektif aktor, dan hanya pemilik boleh memilih `TENANT_ADMIN`. | `POST /users` |
+| Ubah role | `users.role.assign`. Akun belum diarsipkan dan bukan pemilik. Aktor harus dapat mendelegasikan seluruh izin role lama dan baru. Hanya pemilik boleh memberi atau mencabut `TENANT_ADMIN` pada akun lain. | `PUT /users/{id}/role` |
+| Reset password | `users.password.reset` untuk staf aktif atau nonaktif. Izin role target harus tercakup dalam izin efektif aktor. Pemulihan untuk Pemilik Tenant dan Admin Tenant melalui Help Center. | `POST /users/{id}/reset-password` |
+| Nonaktifkan / Aktifkan kembali | `users.deactivate` untuk staf aktif dan `users.activate` untuk staf nonaktif. Akun pemilik, admin, dan arsip tidak mendapat kedua aksi ini. | `POST /users/{id}/deactivate`, `POST /users/{id}/activate` |
+| Arsipkan | `users.archive` untuk staf aktif atau nonaktif. Akun pemilik dan admin dilindungi. | `DELETE /users/{id}` |
+| Daftar dan detail Role | Salah satu dari `users.role.assign`, `roles.create`, atau `roles.permissions.update`. | `GET /roles`, `GET /roles/{id}` |
+| Tambah role | `roles.create`. Role baru mulai tanpa izin. | `POST /roles` |
+| Ubah izin role | `roles.permissions.update`. Seluruh izin lama dan baru harus berada dalam kewenangan aktor. Izin `TENANT_ADMIN` dilindungi. | `PUT /roles/{id}/permissions` |
+
+Path pada tabel relatif terhadap `/api/v1/tenant` di URL toko. Untuk memeriksa kepemilikan aktor dengan kontrak saat ini, rancangan mengusulkan memakai ID sesi dari `sub` token untuk membaca detail akun sendiri dengan `users.read`, lalu memakai `owner` dari respons. Tahan opsi memberi atau mencabut `TENANT_ADMIN` sampai data ini tersedia. Gunakan klaim tersebut untuk lookup UI saja. Untuk pengelola yang punya izin reset dan baca akun tetapi tidak punya izin baca role, tampilkan aksi reset pada target staf yang memenuhi syarat yang terlihat. Server menentukan batas delegasi saat submit dan UI menampilkan penolakannya. [Respons sesi](../../backend/src/main/java/com/dagantara/backend/modules/auth/service/AuthService.java) · [Aturan layanan akun tenant](../../backend/src/main/java/com/dagantara/backend/modules/tenants/service/TenantAccountManagementService.java) · [Pemulihan Help Center](../tickets/user-management/05-pemulihan-help-center.md)
+
+## Form dan hasil tindakan
+
+### Tambah staf dan ubah role
+
+1. **Tambah staf** memakai halaman form satu kolom. Urutannya **Username**, **Role**, lalu **Nomor HP untuk pemulihan** saat pemilik memilih **Admin Tenant**. Username wajib, maksimal 128 karakter, dan unik per tenant. Role wajib, tepat satu, dan tidak dipilih otomatis. Nomor HP wajib untuk penunjukan admin dan maksimal 32 karakter. Gunakan input telepon tanpa validasi format tambahan. Sistem membuat password sementara setelah simpan. [DTO pembuatan akun](../../backend/src/main/java/com/dagantara/backend/modules/tenants/dto/TenantAccountRequest.java)
+2. Pemilih **Role** memuat opsi dari daftar role tenant, termasuk halaman berikutnya bila ada. Tampilkan nama dan kode role. Selama pemuatan, tahan submit dengan status **Memuat role…**. Bila gagal, sediakan **Coba lagi** dan pertahankan username. Bila seluruh halaman yang tersedia tidak menyediakan pilihan sah, tampilkan **Tidak ada role yang dapat Anda tetapkan**. Jika role tujuan sudah tak tersedia saat submit, muat ulang pilihan dan minta pengguna memilih lagi.
+3. **Simpan staf** mengirim `{username, roleId}` dan `phoneNumber` untuk penunjukan admin. **Batal** kembali ke daftar atau ke area Staf bagi aktor tanpa izin baca. Setelah sukses, tampilkan dialog **Akun berhasil dibuat** dengan kredensial sementara. Setelah **Selesai**, buka detail akun jika `users.read` tersedia. Jika izin baca tidak tersedia, kembali ke titik masuk Tambah staf.
+4. **Ubah role** membuka dialog dari detail akun dengan role saat ini dan pemilih **Role baru**. Aktifkan **Simpan role** saat pilihan berubah dan valid. Saat pemilik menunjuk admin tambahan, minta nomor HP pemulihan. Saat mencabut role admin, jelaskan penggantian ke role yang dipilih. **Batal** mengembalikan fokus dan mempertahankan role. Sukses memperbarui detail dan daftar lalu mengumumkan **Role diperbarui**. Izin baru berlaku untuk operasi berikutnya. [DTO penetapan role](../../backend/src/main/java/com/dagantara/backend/modules/tenants/dto/TenantRoleAssignmentRequest.java)
+
+### Password sementara dan siklus staf
+
+- Konfirmasi **Reset password**, **Nonaktifkan akun**, **Aktifkan kembali**, dan **Arsipkan akun** pada dialog yang menyebut username, dampak, serta tombol **Batal** dan tombol aksi dengan kata kerja yang sama. Reset mengganti password dan mencabut sesi lama. Penonaktifan mencabut sesi dan memblokir login. Aktivasi kembali mengizinkan login baru dan sesi lama tetap dicabut. Pengarsipan mencabut sesi, mengeluarkan akun dari daftar, dan menyimpan riwayat. Jelaskan bahwa akun arsip tak dapat diaktifkan kembali. [Siklus akun](../specs/user-management.md#siklus-akun-dan-pemulihan-password)
+- Reset yang berhasil membuka dialog **Password berhasil direset**. Pembuatan akun dan reset memakai dialog hasil yang menampilkan URL login toko, username, dan password sementara dari respons sukses. Masking password terbuka lewat **Tampilkan password**, dengan aksi **Salin password** dan umpan balik bila penyalinan berhasil atau gagal. Instruksikan pengelola menyampaikan kredensial kepada pemilik akun. Login dengan password sementara hanya membuka alur ganti password. Password sementara berhenti berlaku setelah diganti.
+- Simpan nilai password hanya di memori untuk dialog hasil. Hapus nilainya saat dialog ditutup, halaman ditinggalkan, atau sesi/toko berubah. Hilangkan nilai dari daftar, detail, URL, penyimpanan persisten, log, audit, dan telemetri. Tampilkan pesan **Salin password sebelum menutup dialog. Setelah ditutup, password ini tidak dapat dilihat lagi.** Jika hasil reset hilang karena koneksi, jangan ulangi reset otomatis. Backend hanya memberikan password pada respons buat atau reset. [Kontrak respons kredensial](../../backend/src/main/java/com/dagantara/backend/modules/tenants/dto/TenantAccountResponse.java)
+- Setelah nonaktif atau aktif kembali, perbarui detail dan data daftar lalu umumkan status baru. Setelah arsip, kembali ke daftar, perbarui hitungan, fokuskan judul halaman, dan umumkan **Akun diarsipkan**. Batalkan dialog tanpa mutasi bila pengguna memilih **Batal** sebelum submit.
+
+### Tambah role dan ubah izin
+
+- Halaman **Tambah role** meminta **Nama role** (wajib, maksimal 255 karakter) dan **Kode role** (wajib, maksimal 128 karakter dan unik di tenant). `TENANT_ADMIN` dicadangkan. **Simpan role** membuat role kosong dan membuka detail role baru dengan pesan **Role berhasil dibuat**. **Batal** kembali ke daftar Role. Pengisian izin dilakukan melalui tindakan terpisah bila diizinkan. [DTO role](../../backend/src/main/java/com/dagantara/backend/modules/tenants/dto/TenantRoleRequest.java)
+- **Ubah izin** menampilkan halaman edit dengan pilihan centang yang dikelompokkan per modul dan diisi dari izin role saat ini. Tawarkan kode katalog tenant yang juga terdapat pada izin efektif aktor. Jika salah satu izin saat ini di luar kewenangannya, tampilkan detail hanya baca bagi aktor tersebut. `Simpan izin` mengirim himpunan lengkap pilihan, termasuk himpunan kosong bila seluruh izin dicabut. Sebelum simpan, tampilkan ringkasan izin yang ditambah atau dicabut dan jelaskan dampaknya bagi semua pemegang role. **Batal** kembali ke detail tanpa menyimpan. Sukses kembali ke detail dan mengumumkan **Izin role diperbarui**. [Katalog izin tenant](../../backend/src/main/java/com/dagantara/backend/modules/tenants/TenantPermission.java) · [DTO izin role](../../backend/src/main/java/com/dagantara/backend/modules/tenants/dto/TenantRolePermissionsRequest.java)
+
+## Kondisi respons dan aksesibilitas
+
+| Kondisi | Respons yang terlihat |
+| --- | --- |
+| Izin atau data memuat | Umumkan **Memeriksa akses…** atau **Memuat staf/role…**, dengan skeleton daftar atau detail. Saat berganti halaman dalam sesi dan toko yang sama, pertahankan tata letak dan tandai **Memperbarui daftar…**. Saat toko atau sesi berubah, segera kosongkan data sebelumnya dan abaikan respons lama. |
+| Daftar kosong / baca gagal | Setelah sukses tanpa hasil, tampilkan **Belum ada akun staf** atau **Belum ada role** dan aksi tambah bila tersedia. Jika data gagal dimuat, tampilkan penyebab umum dan **Coba lagi** untuk request baca. |
+| Menyimpan / berhasil | Pertahankan input dan konteks. Tampilkan **Menyimpan…** atau kata kerja aksi yang sedang berlangsung, kunci submit dan konfirmasi ulang sampai respons, lalu umumkan keberhasilan melalui `role="status"` atau tampilkan dialog hasil yang sesuai. UI mengubah data setelah respons sukses. |
+| Validasi / konflik | Untuk input kosong atau melebihi batas, tampilkan pesan di field dan pindahkan fokus ke field pertama yang gagal. Petakan `400 VALIDATION_ERROR` dari `violations`, `PHONE_NUMBER_REQUIRED` ke nomor HP, dan `RESERVED_ROLE` ke kode role. Untuk `409 DATA_CONFLICT`, minta pengguna memeriksa apakah username/kode sudah digunakan. Untuk `INVALID_PERMISSIONS`, muat ulang pilihan izin dan minta pengguna meninjau ulang. Pertahankan isian yang masih sah dan hindari menampilkan pesan mentah server. |
+| Izin ditolak | Bila izin baca diketahui tidak tersedia, tampilkan penolakan akses pada rute langsung. Pada `403` mutasi, tampilkan **Anda tidak memiliki izin untuk tindakan ini** atau penjelasan perlindungan akun/role sesuai kode. Ambil ulang izin satu kali dan muat ulang target bila masih berhak membaca. Jangan ulangi mutasi. Hapus konten terlindungi jika izin baca hilang. |
+| Sesi atau target berubah | Pada `401`, bersihkan keadaan sesi dan arahkan ke login toko. Pada `PASSWORD_CHANGE_REQUIRED`, arahkan ke ganti password. Pada `404` detail, tampilkan **Akun tidak ditemukan** atau **Role tidak ditemukan** tanpa memperlihatkan toko lain. `404` role pilihan pada form meminta pemilihan ulang. Untuk `409 ACCOUNT_ARCHIVED`, tampilkan status arsip dan hilangkan aksi mutasi. |
+| Submit putus atau hasil belum pasti | Tampilkan **Hasil tindakan belum dapat dikonfirmasi**. Pertahankan form, muat ulang daftar/detail yang diizinkan agar pengelola bisa memeriksa hasil sebelum mencoba lagi, dan hindari retry otomatis. Jika izin baca tidak tersedia, tampilkan bahwa hasil tidak dapat diperiksa dari layar tersebut. |
+
+Gunakan panel, tabel, breadcrumb, dan token tema Tenant Admin. Di desktop, letakkan aksi utama di header. Di seluler, susun header dan form satu kolom serta tempatkan overflow horizontal di region tabel bernama dan dapat difokuskan. Status selalu punya label teks. Tab mencapai tautan, field, toggles, dan tindakan dengan fokus terlihat (`--color-focus`). Setelah navigasi, fokuskan heading. Dialog menahan fokus, mendukung Escape sebelum submit, dan mengembalikan fokus ke pemicu atau heading tujuan jika pemicu hilang. Hubungkan kesalahan ke field dengan `aria-describedby` dan `aria-invalid`. [Prototipe tabel](../../frontend/apps/tenant-admin/src/app/features/product-management/product-preview.html) · [Token tema](../../frontend/apps/tenant-admin/src/theme.css)
+
+## Skenario browser
+
+Jalankan setelah frontend `UI-TA-ACCESS` dan `UI-TA-ACCOUNTS` tersedia. Gunakan dua tenant uji (A dan B), pemilik di masing-masing toko, satu admin tambahan di A, staf aktif dan nonaktif, pengelola dengan izin terbatas, serta role dengan izin di luar kewenangan pengelola. Siapkan lebih dari satu halaman akun dan role di A. Buka aktor dan target pada profil browser terpisah saat menguji perubahan izin dan pencabutan sesi. Pertahankan fixture arsip atau buat akun uji terpisah untuk skenario yang mengubah status. Rujukan ID berasal dari [suite Bruno tiket 04](../../bruno/user-management/04-tenant-accounts-and-roles).
+
+Format pengujian **kondisi → aksi → hasil**. Untuk simulasi koneksi atau respons tertunda, gunakan panel Network browser. Periksa tampilan dan respons request yang terkait tanpa menyalin kredensial ke bukti uji.
+
+| Kondisi | Aksi | Hasil |
+| --- | --- | --- |
+| **UM-AT-04** · Pemilik A, lebih dari satu halaman, dan data di B | Buka Staf dan Role di A, pindah halaman, buka detail baris, lalu kembali | Daftar dan total hanya menghitung data A. Detail mengikuti baris yang dipilih dan daftar kembali ke halaman sebelumnya. |
+| **UM-AT-04** · Sesi A dan ID valid milik B | Buka URL detail akun dan role berisi ID B pada toko A. Ulangi dengan URL toko B saat memakai sesi A | ID B pada toko A memberi `404` dengan pesan generik. URL toko B menolak sesi A dan UI membersihkan konten sebelumnya. |
+| **UM-AT-01** · Pemilik A, role staf sah | Buat akun dengan username baru dan satu role. Salin password sementara, tutup dialog, lalu login dari profil target dan ganti password | Dialog sukses memberi kredensial untuk URL A. Detail memuat role yang benar. Login sementara hanya membuka ganti password. Login berikutnya memakai password baru dan password sementara ditolak. |
+| **UM-AT-02** · Staf hanya bisa baca, pengelola punya `users.create` tanpa `users.role.assign`, dan browser tanpa sesi | Buka Staf dan coba buka rute Tambah staf dengan tiap sesi | Tombol tambah tidak tersedia pada akun yang kurang izin dan rute menampilkan penolakan. Browser tanpa sesi menuju login. Daftar akun tetap sama. |
+| **UM-AT-05** · Opsi role usang atau respons uji berisi ID role dari B/platform | Kirim form buat staf atau ubah role dengan pilihan tersebut dalam fixture browser | Backend menolak lookup. Form menunjukkan pilihan tak tersedia, meminta pilih ulang, dan mempertahankan isian sah. Akun tidak dibuat atau role lama tetap tercatat. |
+| **UM-AT-03/08** · Pengelola punya izin role dan kewenangan cukup | Buat role, cek izin awal kosong, ubah izin, lalu tetapkan role ke staf. Dari sesi staf, kembali ke tab atau lakukan aksi berikutnya | Tiap simpan punya hasil sendiri. Detail role menunjukkan himpunan pilihan yang disimpan. Operasi berikutnya dan kontrol staf mengikuti izin efektif terbaru. |
+| **UM-AT-08** · Pengelola terbatas, role lama atau baru memuat izin di luar kewenangannya | Buka editor izin, pemilih role, dan detail target reset. Ulangi saat izin dicabut setelah dialog dibuka | Opsi di luar kewenangan tidak dapat dipilih saat datanya diketahui. `403` pada aksi yang telanjur dikirim menampilkan penolakan, menyegarkan izin satu kali, dan mempertahankan data sebelumnya. |
+| **UM-AT-12** · Pemilik membuat atau mempromosikan Admin Tenant tambahan | Pilih Admin Tenant, coba simpan tanpa HP, isi HP, simpan, lalu cabut role admin dengan role staf | Field HP menampilkan pesan wajib. Penunjukan yang lengkap berhasil. Pencabutan memperbarui penanda admin dan role target. |
+| **UM-AT-12** · Staf pengelola dan admin tambahan dengan izin operasi umum | Buka detail pemilik, admin tambahan, dan role bawaan. Periksa pilihan role ketika membuat staf | Aktor nonpemilik tidak melihat opsi memberi atau mencabut `TENANT_ADMIN`. Pemilik tidak bisa diubah rolenya. Pemilik dan admin tidak mendapat reset, aktivasi, penonaktifan, atau arsip melalui detail staf. Role bawaan tampil hanya baca. |
+| **UM-AT-11** · Staf aktif memiliki sesi di browser kedua | Reset password dari browser pengelola, coba operasi di sesi lama, lalu login memakai password sementara | Dialog memberikan password baru sekali. Sesi lama dan password lama ditolak. Login sementara hanya membuka ganti password. |
+| **UM-AT-11** · Staf aktif memiliki sesi di browser kedua | Nonaktifkan akun, coba akses dari sesi lama dan login, lalu aktifkan kembali | Status berubah menjadi Nonaktif dan login ditolak. Setelah aktivasi, status Aktif dan login baru berhasil. Sesi lama tetap ditolak. |
+| **UM-AT-11** · Staf berada pada baris terakhir halaman akhir | Arsipkan, periksa daftar dan total, lalu buka tautan detail yang telah dicatat | Daftar pindah ke halaman valid bila perlu dan total berkurang. Detail menampilkan Diarsipkan, mempertahankan username dan role, serta tidak menawarkan aktivasi. |
+| **Validasi dan batal** · Form siap dengan pengguna/kode yang sudah ada | Kirim field wajib kosong, lalu kirim username atau kode duplikat. Ubah isian lalu pilih Batal | Kesalahan field atau konflik tampil, isian sah bertahan, dan fokus menuju kesalahan. Batal mengembalikan pengguna tanpa perubahan. |
+| **Pemuatan dan kegagalan** · Jaringan diperlambat atau diputus | Buka daftar dan detail, coba ulang baca setelah koneksi pulih, lalu submit form dengan klik berulang | Indikator muat dan pemulihan baca terlihat. Klik berulang menghasilkan satu request mutasi. Sukses diumumkan setelah respons. Jika koneksi putus saat submit, hasil ditandai belum pasti dan request tidak diulang otomatis. |
+| **Keyboard dan tema** · Viewport desktop dan seluler, tema terang dan gelap | Tab ke region tabel, buka detail dan dialog, tekan Escape, lalu picu validasi | Fokus selalu terlihat, tabel bisa digulir, Escape memulihkan fokus, dan pembaca layar dapat mengaitkan pesan dengan field. |
+
+## Dependensi desain
+
+- `UI-TA-ACCESS` menyediakan login, konteks toko, sesi, dan daftar Staf. Kembangkan daftar yang sama untuk detail dan tindakan staf. `ADMIN-ACCESS-DATA` menyediakan kode izin efektif. Subrute, form halaman penuh, dan dialog di catatan ini adalah keputusan desain frontend. [Desain akses Tenant Admin](tenant-admin-access-ui.md) · [Prasyarat frontend](../planning/development-dependencies.md#fondasi-dan-integrasi-frontend)
+- Tiket 04 belum menyediakan endpoint katalog izin tenant tersendiri. Gunakan kode izin efektif yang termasuk katalog tenant versi backend yang terintegrasi untuk pilihan editor. Label dan pengelompokan modul adalah presentasi UI. Jika UI belum mengenali label sebuah kode katalog yang sah, tampilkan kodenya. [Katalog backend](../../backend/src/main/java/com/dagantara/backend/modules/tenants/TenantPermission.java)
 </script>
 <script type="text/markdown" data-doc="design-notes/tenant-admin-layout.md">
 # Desain UI — Layout Tenant Admin (1B)
@@ -2161,7 +2261,7 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     </details>
 
 
-  - [ ] `UI-TA-ACCOUNTS` · Integrasikan pengelolaan staf dan role tenant
+  - [ ] <a id="ui-ta-accounts"></a>`UI-TA-ACCOUNTS` · Integrasikan pengelolaan staf dan role tenant · [Desain UI tiket 04](../tickets/user-management/04-akun-dan-role-tenant.md#desain-ui) · [Skenario browser](../design-notes/tenant-admin-accounts.md#skenario-browser)
 
     <details>
     <summary>Prompt UI-TA-ACCOUNTS</summary>
@@ -4700,6 +4800,8 @@ bru run user-management/04-tenant-accounts-and-roles --env Local --env-var baseU
 ## Desain UI
 
 Desain login tenant, penggantian password sementara, shell berdasarkan izin, dan akses baca daftar staf untuk UI-TA-ACCESS dicatat di [Desain UI — Akses Tenant Admin](../../design-notes/tenant-admin-access-ui.md). Rancangan memakai kontrak akun tiket ini dan tidak memperluas izin atau aturan perlindungan akun.
+
+[Rancangan Staf dan Role](../../design-notes/tenant-admin-accounts.md) merinci daftar, detail, pembuatan akun, password sementara, siklus staf, dan pengelolaan role sesuai kontrak tiket 04. [Skenario browser](../../design-notes/tenant-admin-accounts.md#skenario-browser) dipakai untuk penerimaan frontend pada todo [UI-TA-ACCOUNTS](../../planning/progress.md#ui-ta-accounts).
 </script>
 <script type="text/markdown" data-doc="tickets/user-management/05-pemulihan-help-center.md">
 # 05 — Pemulihan admin tenant melalui Help Center
