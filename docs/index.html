@@ -273,13 +273,8 @@
   <script id="document-index" type="application/json">
 [
     {
-        "path":  "design-notes/tenant-admin-layout.md",
-        "title":  "Desain UI — Layout Tenant Admin (1B)",
-        "draft":  false
-    },
-    {
-        "path":  "design-notes/tenant-admin-sku-selection.md",
-        "title":  "Desain UI — Pemilihan produk, varian, dan SKU (UI-SKU-PATTERN)",
+        "path":  "design-notes/tenant-admin-access-ui.md",
+        "title":  "Desain UI — Akses Tenant Admin (UI-TA-ACCESS)",
         "draft":  false
     },
     {
@@ -585,194 +580,115 @@
 ]
 </script>
   <!-- BEGIN OFFLINE DOCUMENTS -->
-<script type="text/markdown" data-doc="design-notes/tenant-admin-layout.md">
-# Desain UI — Layout Tenant Admin (1B)
+<script type="text/markdown" data-doc="design-notes/tenant-admin-access-ui.md">
+# Desain UI — Akses Tenant Admin (UI-TA-ACCESS)
 
-Review untuk pemilik dan staf tenant yang membuka daftar **Tim & Akses → Staf**. Pengguna perlu mengenali toko yang sedang dikelola, menemukan halaman sesuai izin, dan membaca daftar dari desktop maupun seluler.
+Status: rancangan untuk integrasi UI-TA-ACCESS. Rancangan ini menghubungkan login Tenant Admin dengan konteks URL toko, penggantian password sementara, dan pembacaan daftar staf. Rancangan tidak menambah izin, endpoint, atau aturan akun.
 
-Review ini mengikuti [rute 0B dan pola 0C](../planning/progress.md#fondasi-angular-dan-tailwind), [login dan konteks tenant](../specs/user-management.md#login-dan-konteks-tenant), [role, permission, dan akun yang dilindungi](../specs/user-management.md#role-permission-dan-akun-yang-dilindungi), [izin efektif](../specs/admin-effective-access.md#implementation-decisions), dan [kontrak akun tenant](../tickets/user-management/04-akun-dan-role-tenant.md).
+## Rujukan dan batas
 
-## Hasil review prototipe
+- [User Management — Login dan konteks tenant](../specs/user-management.md#login-dan-konteks-tenant), [Siklus akun dan pemulihan password](../specs/user-management.md#siklus-akun-dan-pemulihan-password), UM-AT-01, UM-AT-04, UM-AT-09.
+- [Tiket 04 — Akun dan role tenant](../tickets/user-management/04-akun-dan-role-tenant.md): satu role aktif per akun, akun dan role tenant harus dalam tenant yang sama, baca daftar/detail dibatasi tenant, serta pemilik dan Admin Tenant dilindungi.
+- [Pola UI 0C](user-management-ui-patterns.md): form login, tabel akun, kondisi gagal/kosong, aksesibilitas, dan perilaku perlindungan.
+- [Izin efektif](../specs/admin-effective-access.md): aplikasi membaca `permissionCodes` dari sesi aktif; izin yang belum diketahui tidak membuka kontrol; server tetap menjadi otoritas. Integrasi endpoint dilacak pada `ADMIN-ACCESS-DATA`.
+- [Layout Tenant Admin 1B](../../frontend/apps/tenant-admin/src/app/layout/app-layout.html): sidebar identitas toko dan navigasi, header breadcrumb/tema, konten utama; pada layar kecil navigasi berpindah ke drawer.
+- Titik pelacakan: [UI-TA-ACCESS](../planning/progress.md#tenant-admin).
 
-| Area | Yang terlihat di browser Orca | Keputusan untuk integrasi |
-| --- | --- | --- |
-| Rute dan area kerja | `/admin/tim-akses/staf` dan `/{shopSlug}/admin/tim-akses/staf` membuka judul **Staf**. Muat ulang mempertahankan tautan langsung berprefiks. Memilih **Role** dari drawer mempertahankan prefiks dan menutup drawer. Isi Staf hanya menampilkan “Belum ada data contoh di halaman ini.” | Pertahankan jalur 0B, penanda halaman aktif, breadcrumb **Tim & Akses → Staf**, dan satu `h1`. Isi area kerja dengan pola tabel 0C. |
-| Identitas toko | Kopi Gayo dan akun contoh Rani muncul juga pada prefiks uji `toko-contoh`. Mode ringkas dan header seluler menyembunyikan nama toko saat pengguna membaca halaman. | Tampilkan identitas toko yang telah dikonfirmasi server selama pengguna berada di area kerja, termasuk saat navigasi tertutup. |
-| Izin navigasi | Menu berasal dari daftar statis. Mencari **Role** menampilkan tautannya dan halaman placeholder bisa dibuka tanpa login di prototipe. | Gunakan snapshot izin efektif yang sama untuk sidebar, drawer, flyout, pencarian, dan pemeriksaan rute. |
-| Desktop dan seluler | Sidebar lebar menyorot Staf. Sidebar ringkas membuka flyout **Tim & Akses** yang dapat ditutup dengan Escape. Pada 390 × 844, drawer memfokuskan **Tutup menu** saat dibuka. Escape mengembalikan fokus ke **Buka menu**. Memilih Role juga meninggalkan fokus di tombol menu. | Pertahankan kedua pola. Saat navigasi berhasil, arahkan fokus ke konten tujuan. Saat drawer atau flyout dibatalkan, kembalikan fokus ke pemicunya. |
-| Keyboard | Fokuskan **Ke konten utama**, lalu tekan Enter dari Staf. Browser berpindah ke `/admin/katalog/produk#app-main`. Tautan fragmen saat ini mengarah dari root. | Pindahkan fokus ke `main` pada halaman saat ini dan pertahankan path toko serta halaman. |
+## Alur dan keputusan
 
-Lihat [prototipe Angular](../../frontend/apps/tenant-admin), [rute](../../frontend/apps/tenant-admin/src/app/app.routes.ts), [layout](../../frontend/apps/tenant-admin/src/app/layout/app-layout.html), dan [navigasi](../../frontend/apps/tenant-admin/src/app/layout/navigation.ts).
+### Masuk melalui `/admin`
 
-## Keputusan desain
+1. Pengguna membuka `/admin` pada URL toko yang telah dipetakan, baik domain toko maupun host Dagantara dengan prefiks toko. Rute admin memeriksa sesi yang tersimpan untuk konteks URL ini.
+2. Jika belum ada sesi, tampilkan halaman login mandiri dari pola 0C, tanpa sidebar operasional. Identitas toko diambil dari konfigurasi tenant yang disajikan aplikasi untuk URL tersebut; bila nama toko belum tersedia, gunakan judul netral **Masuk ke Admin Toko**. Jangan membuat pemilih toko atau menerima `tenant_id` dari form.
+3. Form hanya berisi `Username`, `Password`, tombol tampil/sembunyikan, **Masuk**, dan tautan **Butuh bantuan? Hubungi Help Center**. Login mengirim pasangan username/password ke kontrak autentikasi; URL browser yang aktif menentukan konteks tenant. Username sama di tenant lain tidak memberi akses lintas URL.
+4. Kredensial salah atau tidak cocok dengan URL menggunakan pesan generik dari pola 0C. Tenant tidak aktif memakai penolakan aman tanpa rincian yang membocorkan status. Gangguan jaringan mempertahankan nilai form dan menyediakan coba lagi.
 
-### Identitas toko dan rute (UM-06, UM-AT-09)
+### Password sementara dan ganti password
 
-- Titik masuk 0B tetap `/admin` pada domain toko dan `/{shopSlug}/admin` pada host bersama. Tautan Staf memakai `tim-akses/staf` setelah segmen `/admin`. Pertahankan path toko pada navigasi internal, muat ulang, dan tujuan sesudah login. Saat tujuan tidak diizinkan, tampilkan penolakan. Untuk titik masuk tanpa tujuan khusus, pilih halaman yang memang bisa dibuka oleh sesi tersebut. Jika tidak ada, tampilkan keadaan tanpa akses.
-- Gunakan pasangan hostname dan prefiks untuk meminta konteks toko ke server. Setelah login, URL harus cocok dengan tenant sesi. Tampilkan nama toko di kepala sidebar lebar dan di header area kerja saat sidebar ringkas atau drawer tertutup. Jika ruang sempit, singkat tampilan nama secara visual dan pertahankan nama lengkap bagi pembaca layar. Gunakan label netral **Tenant Admin** saat identitas dari server belum tersedia. Identitas toko dan akun mengikuti sesi dan konteks aktif. Bersihkan konteks sebelumnya saat sesi atau URL toko berubah.
-- Gunakan pola login mandiri dari 0C ketika sesi belum aktif. Form memakai username dan password pada URL toko, tanpa pemilih toko. Login dengan password sementara hanya membuka alur wajib ganti password. Tenant nonaktif atau sesi yang gagal divalidasi tidak membuka area kerja yang dilindungi.
+- Jika respons login menetapkan `passwordChangeRequired`, arahkan langsung ke halaman penuh **Buat password baru**. Jangan tampilkan shell, navigasi, daftar staf, atau isi halaman yang sebelumnya diminta.
+- Form menampilkan `Password sementara`, `Password baru`, dan `Ulangi password baru`, tombol tampil/sembunyikan per field, serta tombol **Simpan password baru**. Validasi aturan password mengikuti kontrak server; UI hanya menampilkan aturan yang benar-benar dikembalikan/didokumentasikan backend, tanpa mengarang panjang atau kompleksitas.
+- Sediakan tautan keluar menuju login untuk membatalkan sesi password sementara. Jangan sediakan reset mandiri di halaman ini; pemilik/admin yang lupa password diarahkan ke Help Center.
+- Saat simpan berjalan, cegah submit ganda dan umumkan status. Jika berhasil, ganti keadaan sesi menjadi sesi biasa lalu ambil izin efektif untuk URL toko yang sama. Buka halaman awal admin bila izin berhasil dimuat. Kredensial sementara yang lama harus ditolak pada login berikutnya.
+- Jika password sementara salah/kedaluwarsa, server menolak; tampilkan pesan yang aman dan tautan kembali ke login/Help Center. Jika sesi dicabut atau konteks URL berubah, bersihkan sesi dan arahkan ke login.
 
-### Navigasi dan daftar staf (UM-03, UM-04, UM-06, UM-10, UM-11, AA-01–AA-03)
+### Area Tenant Admin dan daftar staf
 
-| Tujuan | Syarat tampilan dan rute |
-| --- | --- |
-| **Staf** | `users.read` untuk daftar dan detail dari `GET /api/v1/tenant/users` dan `GET /api/v1/tenant/users/{id}` dalam konteks toko. |
-| **Role** | Salah satu dari `users.role.assign`, `roles.create`, atau `roles.permissions.update`, sesuai pemeriksaan baca role tenant. Izin mutasi tetap diperiksa per aksi. |
-| **Tim & Akses** dan **Cari menu** | Tampilkan grup jika minimal satu tujuan di dalamnya tersedia. Hasil pencarian hanya memakai tujuan yang sudah lolos pemeriksaan izin, seperti sidebar dan drawer. |
+- Setelah login biasa, baca izin melalui `GET /api/v1/auth/access` dalam konteks URL toko yang sama. Selama pemuatan atau kegagalan, tahan navigasi dan tombol yang membutuhkan izin. Jangan menggunakan hasil izin dari tenant/sesi sebelumnya.
+- Setelah izin diterima, render shell 1B dengan nama toko aktif di sidebar, identitas pengguna/role pada menu akun, breadcrumb, tema, dan navigasi sesuai permission yang tersedia. Menu **Akun** hanya ditampilkan ketika `users.read` ada; navigasi lainnya mengikuti izin fitur terkait.
+- Rute daftar staf berjudul **Akun** dengan deskripsi **Akun di [nama toko]**. Hanya panggil daftar jika `users.read` tersedia. Daftar, pencarian, jumlah, dan pagination harus berasal dari API dengan scope tenant aktif; klien tidak mengirim tenant sebagai penentu otorisasi.
+- Gunakan pola tabel 0C: kolom **Nama**, **Username**, **Role aktif**, **Status**, **Perlindungan**, dan **Aksi**. Tampilkan label **Pemilik Tenant** / **Admin Tenant** pada akun terkait. `Buat akun` maupun aksi perubahan akun berada di luar UI-TA-ACCESS kecuali kontrol yang telah ditetapkan pola dapat ditampilkan oleh izin terkait; pembuatan/pengelolaan staf menjadi cakupan UI-TA-ACCOUNTS.
+- Tanpa `users.read`, rute langsung menampilkan keadaan akses ditolak dan tidak meminta daftar. Setelah `403` dari operasi, tampilkan penolakan, muat ulang izin satu kali tanpa mengulang operasi, lalu sembunyikan konten/kontrol yang tidak lagi diizinkan. `401` membersihkan izin dan sesi lalu kembali ke login. Perubahan role/permission baru terlihat pada navigasi ulang, kembali ke tab, pemuatan ulang, atau penolakan sesuai kontrak ADMIN-ACCESS-DATA.
+- Keadaan daftar: skeleton berlabel saat memuat; kosong awal **Belum ada akun di toko ini**; kosong pencarian **Tidak ada akun yang cocok**; gagal dengan **Coba lagi**. Saat konteks sesi/toko berubah, hilangkan data lama segera.
 
-- Ambil `data.permissionCodes` dari `GET /api/v1/auth/access` pada domain toko atau `/{shopSlug}/api/v1/auth/access` pada host bersama. Ambil ulang saat pindah halaman admin, tab kembali terlihat, atau operasi menerima `403` biasa. Saat izin belum diketahui atau gagal dimuat, tahan menu, tombol, dan konten terkait. Tampilkan status dan **Coba lagi** untuk gangguan yang bisa dipulihkan. `401` membersihkan keadaan sesi dan mengarahkan ke login. `403` karena konteks URL tidak cocok menampilkan penolakan tanpa memakai data sesi sebelumnya. Setelah `403` biasa dari operasi, ambil ulang izin sekali tanpa mengulang operasi. Server tetap memeriksa izin dan cakupan setiap request.
-- Gunakan area kerja 0C dengan toolbar di atas tabel semantik. Kolom inti berisi nama, username, role aktif, status, penanda akun terlindungi, dan tindakan yang tersedia. Bedakan **Pemilik Tenant** dari **Admin Tenant** tambahan berdasarkan informasi target. `users.create` mengatur **Buat staf** ketika fitur pengelolaan tersedia. Aksi baris mengikuti izin per tindakan, batas delegasi, dan perlindungan target. Hanya pemilik yang dapat memberi atau mencabut `TENANT_ADMIN` pada akun lain, dengan nomor HP saat menunjuk admin tambahan. Pengelolaan staf biasa tidak mengubah, mereset, menonaktifkan, atau mengarsipkan Admin Tenant. Role, status aktif, dan arsip pemilik dilindungi. Reset admin mengikuti Help Center.
-- Bedakan memuat izin, memuat daftar, kosong, hasil filter kosong, gagal, dan ditolak. Saat daftar dalam scope yang sama dimuat, gunakan skeleton awal atau indikator pembaruan pada daftar yang sudah terlihat. Kegagalan daftar menampilkan **Coba lagi** dan menjaga filter aktif. Saat `users.read` dicabut atau tidak tersedia, sembunyikan data dan tampilkan **Anda tidak memiliki akses untuk melihat daftar staf**. Jangan meminta daftar saat izin belum diketahui. Kontrol filter nama atau username, role, dan status mengikuti kontrak API untuk seluruh daftar. Filter satu halaman tidak mewakili hasil seluruh tenant.
+## Susunan layar
 
-### Desktop, seluler, dan fokus
+```text
+URL toko /admin
+┌─────────────────────────────────────────────┐
+│ Dagantara · [Nama Toko]                     │
+│ Masuk ke Admin Toko                         │
+│ Username                                    │
+│ Password                         [Tampilkan]│
+│ [Masuk]                                     │
+│ Butuh bantuan? Hubungi Help Center          │
+└─────────────────────────────────────────────┘
 
-- Desktop di atas 760 px memakai sidebar lebar atau ringkas sesuai preferensi perangkat. Lebarkan grup halaman aktif saat sidebar terbuka. Gunakan flyout berlabel di mode ringkas. Pertahankan breadcrumb dan nama toko ketika pengguna membuka panel akun atau menu lain.
-- Pada 760 px ke bawah, pertahankan nama toko, tombol **Buka menu**, dan kontrol tema di header. Drawer menampilkan menu dengan urutan yang sama seperti desktop. Fokus awal menuju **Tutup menu**, Tab tetap di drawer selama terbuka, dan Escape, tombol tutup, atau backdrop mengembalikan fokus ke **Buka menu** jika pengguna batal berpindah. Memilih tautan menutup drawer dan memindahkan fokus ke area kerja tujuan.
-- Gunakan gutter seluler 16 px dan toolbar yang dapat membungkus. Jika tabel lebih lebar dari layar, gulir di region bernama **Daftar staf** yang dapat difokuskan dengan keyboard. Gunakan token `--color-focus`, `--color-nav-active`, `--color-surface`, dan `--color-border` dari [tema Tenant Admin](../../frontend/apps/tenant-admin/src/theme.css). Tunjukkan status dan perlindungan lewat label teks. Umumkan pemuatan dan jumlah hasil melalui status aksesibel. Gunakan `aria-current` untuk tautan aktif dan pertahankan fokus di filter saat daftar diperbarui.
+Login sementara → halaman penuh ganti password
 
-## Skenario browser kondisi → aksi → hasil
+Sesi biasa + permissionCodes
+┌ Sidebar 1B: [Toko] [menu berizin] ┐ Header: breadcrumb, tema
+│                                   │ Akun
+│                                   │ Akun di [Nama Toko]
+│                                   │ Nama | Username | Role | Status | ...
+└───────────────────────────────────┴────────────────────────────
+```
 
-### Ulangi pada prototipe
+Desktop memakai shell sidebar 1B. Pada viewport sempit, gunakan tombol menu dan drawer yang sudah ada; form login/ganti password memakai gutter 16 px dan kartu satu kolom. Tabel mempertahankan semantik tabel dan boleh overflow horizontal dalam region bernama yang dapat difokuskan. Urutan Tab mengikuti urutan visual, semua fokus memakai `--color-focus`, pesan submit memakai live region, dan kegagalan validasi mengarahkan fokus ke field pertama/ringkasan.
 
-Jalankan `npm ci`, lalu `npm run dev:tenant-admin` dari `frontend/`. Buka [rute langsung](http://localhost:4201/admin/tim-akses/staf) atau [rute dengan prefiks](http://localhost:4201/kopi-gayo/admin/tim-akses/staf). Untuk seluler, atur browser ke 390 × 844. Ulangi pengaturan viewport bila alat browser meresetnya setelah navigasi.
-
-| Kondisi | Aksi | Hasil yang teramati |
-| --- | --- | --- |
-| Desktop, rute Staf langsung atau berprefiks | Buka dari address bar. Pada rute berprefiks, muat ulang. | Judul **Staf** dan placeholder tampil. URL Staf berprefiks bertahan setelah muat ulang. |
-| Desktop, sidebar lebar pada Staf | Cari `Role`, ringkas sidebar, buka **Tim & Akses**, lalu tekan Escape. | Pencarian menampilkan Role. Flyout ringkas berisi Staf dan Role dan tertutup setelah Escape. |
-| Seluler, Staf berprefiks | Buka drawer, pilih Role. Buka drawer dan tekan Escape untuk menguji pembatalan. | Pemilihan menutup drawer, membuka Role, dan mempertahankan prefiks. Escape menutup drawer tanpa perpindahan halaman. |
-| Prefiks berubah dari `kopi-gayo` ke `toko-contoh` | Buka tautan Staf untuk `toko-contoh` dan lebarkan sidebar. | Sidebar tetap memakai Kopi Gayo dan Rani dari fixture prototipe. |
-| Staf dibuka langsung dan skip link mendapat fokus | Tekan Enter pada **Ke konten utama**. | Browser berpindah ke Produk. Ini temuan yang perlu diperbaiki agar fokus tetap di Staf. |
-
-Pemeriksaan dilakukan di Orca melalui dev server 0B pada `localhost:4301`, dengan pohon `frontend/` yang identik dengan worktree review. Data, izin sesi, dan tabel Staf belum terhubung dalam prototipe.
-
-### Penerimaan setelah integrasi
-
-Siapkan dua tenant uji dengan nama yang berbeda, URL yang telah dipetakan, dan akun dengan kombinasi izin berikut. Ulangi jalur utama pada desktop dan seluler serta periksa fokus pada tema terang dan gelap.
-
-| Kondisi | Aksi | Hasil yang diharapkan |
-| --- | --- | --- |
-| Sesi biasa dengan `users.read` saja pada toko A | Buka Staf melalui menu, muat ulang tautan langsung, dan cari `Role` di **Cari menu**. Ulangi pada domain toko dan host berprefiks yang dipetakan. | Identitas A terlihat saat menu tertutup. **Staf** aktif, daftar dan total hanya berisi A. **Role** tidak muncul di grup, pencarian, atau drawer. |
-| Sesi hanya punya `users.role.assign`, tanpa `users.read` | Buka **Tim & Akses**, cari `Staf`, lalu buka URL Staf langsung. | Grup menampilkan Role. Pencarian tidak menemukan Staf. URL Staf menampilkan penolakan dan tidak meminta data daftar. |
-| Sesi punya `[]` atau permintaan izin tertunda atau gagal | Muat ulang Staf. Untuk gangguan jaringan, pulihkan koneksi dan tekan **Coba lagi**. | Menu berizin dan daftar ditahan. Respons izin kosong menampilkan keadaan tanpa akses. Percobaan ulang yang berhasil mengikuti izin dari respons baru. |
-| Staf sedang terbuka saat `users.read` dicabut dari sesi pengelola lain | Pindah tab lalu kembali, atau pindah halaman admin. Ulangi dengan melakukan aksi yang mendapat `403` saat tampilan lama masih terlihat. | Tautan Staf hilang dari semua bentuk navigasi. Jika Staf masih terbuka, data dan total dihapus serta penolakan tampil. Setelah `403` dari aksi, izin dimuat ulang sekali dan aksi tidak dikirim ulang. |
-| Sesi toko A dibawa ke URL toko B, sesi kedaluwarsa, atau password masih sementara | Buka tautan langsung Staf. Ulangi untuk setiap jenis sesi. | Konteks B yang tidak cocok ditolak tanpa menampilkan data A atau B. Sesi kedaluwarsa kembali ke login. Sesi sementara hanya membuka ganti password. |
-| Daftar berisi pemilik, admin tambahan, dan staf biasa | Buka daftar dan menu baris sebagai pengelola staf. Ulangi sebagai pemilik saat pengelolaan akun tersedia. | Penanda pemilik dan admin tetap terbaca. Aksi terlarang tidak muncul. Hanya pemilik melihat opsi memberi atau mencabut role admin pada akun lain sesuai kontrak. |
-| Tabel sedang memuat, kosong, tidak cocok dengan filter, atau gagal | Buka daftar, terapkan filter yang sudah didukung, lalu uji pemulihan jaringan. | Status sesuai kondisi. **Reset filter** memulihkan hasil tanpa filter. **Coba lagi** memakai filter yang sama. Fokus tetap pada konteks aksi. |
-| Viewport 390 × 844 dengan tabel lebar dan pengguna memakai keyboard | Tab ke **Ke konten utama**, tekan Enter, lalu gulir region daftar. Buka drawer, batalkan dengan Escape, lalu buka lagi dan pilih halaman lain. | URL toko tetap saat melompati menu. Halaman tidak ikut bergulir horizontal. Escape mengembalikan fokus ke tombol menu, sedangkan perpindahan halaman memfokuskan area kerja tujuan dan mempertahankan prefiks. |
-
-## Dependensi implementasi
-
-- `UI-TA-ACCESS` menangani sesi dan daftar staf. `UI-TA-ACCOUNTS` menangani tindakan perubahan akun dan role. Skenario penerimaan di atas menunggu irisan terkait. `ADMIN-ACCESS-DATA` menyediakan kode izin dan respons login tidak membawa nama toko atau nama akun.
-- Pastikan sumber identitas yang terverifikasi dapat diakses staf dengan izin baca yang sempit. `GET /api/v1/store-settings` membutuhkan `store_settings.manage`, sedangkan endpoint izin hanya mengembalikan `permissionCodes`. Gunakan label netral sampai sumber nama toko untuk area admin dipastikan. Label akun contoh juga menunggu sumber identitas akun aktif. [Kontrak Store Settings](../specs/store-settings.md#kontrak-http)
-- Daftar akun tenant saat ini menerima `Pageable`. Parameter pencarian dan filter daftar perlu kontrak sebelum kontrol terkait ditawarkan. Membaca katalog role untuk filter tunduk pada izin baca Role. `users.read` saja tetap memberi akses daftar staf.
-</script>
-<script type="text/markdown" data-doc="design-notes/tenant-admin-sku-selection.md">
-# Desain UI — Pemilihan produk, varian, dan SKU (UI-SKU-PATTERN)
-
-Catatan pola bersama untuk UI-CATALOG dan UI-INVENTORY. Pengguna adalah pengelola katalog yang mendaftarkan kombinasi varian dan petugas gudang yang memilih SKU saat menerima barang. Hasil yang dicari adalah pemilihan yang tetap mudah dibaca melalui nama produk, nilai opsi, serta SKU, sambil mempertahankan UUID varian sebagai identitas transaksi.
-
-Rujukan utama: [Product Management — Opsi, varian, dan SKU](../specs/product-management.md#opsi-varian-dan-sku), [Inventory Management — Penerimaan barang](../specs/inventory-management.md#penerimaan-barang), [Inventory Management — Gudang, tenant, dan permission](../specs/inventory-management.md#gudang-tenant-dan-permission), dan [prototipe Produk Tenant Admin](../../frontend/apps/tenant-admin/src/app/features/product-management/product-preview.html). Persyaratan relevan: PM-05, PM-06, PM-AT-05, PM-AT-06, IM-01, IM-02, IM-AT-01, IM-AT-02.
-
-## Temuan prototipe
-
-Halaman Produk prototipe menyediakan pencarian nama atau SKU, tabel produk dengan satu SKU, kategori, status, dan harga, serta ringkasan detail produk. Belum ada tampilan opsi, kombinasi, daftar varian, atau pemilih SKU untuk penerimaan. Pola tabel yang ada cocok untuk menemukan produk; detail perlu berkembang menjadi ringkasan produk dan tabel varian yang menampilkan satu baris per kombinasi.
-
-## Keputusan desain
-
-### Pola bersama
-
-- Tampilkan SKU sebagai label referensi yang selalu berdampingan dengan nama produk dan nilai opsi lengkap. Jangan meminta pengguna mengingat atau memilih UUID; aksi UI membawa UUID varian yang diterima API. SKU ditampilkan dalam huruf kapital sesuai normalisasi server.
-- Pencarian dapat menerima nama produk atau SKU dan mengabaikan kapitalisasi. Untuk penerimaan, input SKU menampilkan saran yang menggabungkan nama produk, seluruh nilai opsi dalam urutan opsi, SKU, serta status Draft/Terbit. Hasil hanya berasal dari tenant sesi aktif. Jangan tampilkan opsi tenant lain atau mengungkap apakah SKU tenant lain ada.
-- Pilihan yang belum lengkap bukan varian. UI katalog hanya mendaftarkan varian setelah pengguna memilih tepat satu nilai dari setiap opsi. UI tidak membuat semua kemungkinan kombinasi otomatis; toko mendaftarkan kombinasi yang benar-benar disediakan.
-- Urutan dimensi mengikuti urutan opsi produk yang sudah ditetapkan, misalnya Warna lalu Ukuran. Saat pilihan berubah, hapus pilihan yang tak lagi valid pada dimensi berikutnya dan hitung ulang pratinjau SKU AUTO.
-- Produk tanpa opsi mempunyai satu varian bawaan dan satu SKU, yaitu kode produk dalam mode AUTO. Tampilkan sebagai `Varian bawaan` agar tidak tampak seperti pilihan yang hilang.
-- Pola AUTO hanya untuk pratinjau: kode produk + kode nilai pilihan menurut urutan opsi, dipisahkan `-`, dinormalisasi huruf besar setelah trim. Contoh `KBS` + `HTM` + `M` → `KBS-HTM-M`. SKU final berasal dari respons simpan server. Mode MANUAL menampilkan kolom SKU; aturan karakter mengikuti spec.
-- Konflik SKU atau kombinasi (409) mempertahankan input pengguna, menyorot baris/kontrol terkait, dan memberi tindakan untuk memperbaiki kode atau memilih MANUAL. Jangan mendaftarkan varian duplikat.
-- Setelah penerimaan pertama, SKU dan kombinasinya terkunci permanen, sekalipun saldo kembali nol. UI katalog menampilkan SKU dan nilai opsi dalam keadaan baca-saja, menjelaskan bahwa varian sudah memiliki riwayat stok. Nama label nilai opsi tetap bisa diperbarui sesuai kontrak; identitas nilai tidak berubah.
-- Untuk penerimaan, gunakan satu pemilih produk/SKU per baris. Beberapa baris boleh berasal dari satu atau beberapa produk. SKU yang sama berulang dijumlahkan menurut UUID varian sebelum dikirim; UI sebaiknya menggabungkan baris berulang secara langsung dan menampilkan kuantitas gabungan agar ringkasan sesuai penerimaan.
-- Satu gudang bawaan per tenant tidak ditampilkan sebagai pilihan. Konteks tenant terlihat pada chrome Tenant Admin; tidak ada kontrol ganti tenant atau gudang dalam form ini.
-
-### Contoh katalog: mendaftarkan kombinasi
-
-Produk Draft **Kaos Basic**, kode produk `KBS`, opsi berurutan **Warna** lalu **Ukuran**. Nilai warna **Hitam** (`HTM`) dan **Putih** (`PTH`); ukuran **M** (`M`) dan **L** (`L`). Toko hanya menyediakan tiga kombinasi berikut.
-
-| Pilihan | Mode | Pratinjau / SKU tersimpan |
-| --- | --- | --- |
-| Hitam / M | AUTO | `KBS-HTM-M` |
-| Hitam / L | AUTO | `KBS-HTM-L` |
-| Putih / L | MANUAL | `KAOS-PUTIH-L` |
-
-Pada detail Produk, bagian **Varian dan SKU** berisi tabel dengan kolom **Warna**, **Ukuran**, **SKU**, **Metode**, dan **Aksi**. Tombol **Tambah varian** membuka panel **Daftarkan varian**. Panel berisi pilihan nilai opsi dalam urutan produk, mode AUTO/MANUAL, pratinjau SKU langsung untuk AUTO atau input SKU untuk MANUAL, lalu **Simpan varian** dan **Batal**. Pratinjau diberi keterangan “Pratinjau; SKU final dikonfirmasi saat disimpan”. Setelah berhasil, baris muncul dengan SKU respons server.
-
-Jangan menampilkan gabungan Putih/M sebagai varian yang telah tersedia. Jika pengguna mencoba mendaftarkan kombinasi yang sudah ada, tampilkan konflik di panel dan tautkan ke baris yang sudah terdaftar. Edit SKU menggunakan aksi baris dan kontrol mode yang sama; nonaktifkan bila penerimaan telah terjadi, dengan alasan yang terlihat dan bukan tooltip saja.
-
-### Contoh penerimaan stok: memilih beberapa SKU
-
-Petugas toko mencatat satu kiriman: 8 unit **Kaos Basic — Hitam / M — `KBS-HTM-M`**, 5 unit **Kaos Basic — Putih / L — `KAOS-PUTIH-L`**, dan 3 unit **Filter Kertas — Varian bawaan — `AK-FLT`**. Tabel penerimaan menampilkan **Produk dan varian**, **SKU**, **Jumlah (unit)**, dan **Hapus**. Pencarian baris berikutnya menerima SKU atau nama produk dan setiap saran menampilkan konteks lengkap; setelah dipilih, fokus pindah ke jumlah. Pengguna bisa menambah baris, menghapus baris, atau mengubah jumlah sebelum mengonfirmasi.
-
-Ringkasan sebelum konfirmasi menunjukkan tiga baris dan total 16 unit. Aksi **Konfirmasi penerimaan** menegaskan bahwa seluruh baris akan dicatat sekaligus. Jika validasi salah satu SKU/jumlah gagal, seluruh penerimaan ditolak, form mempertahankan baris yang dimasukkan dan menandai baris bermasalah; saldo tidak berubah. Setelah sukses, tampilkan nomor/ID penerimaan yang tersedia, waktu, daftar baris, SKU saat transaksi, jumlah, dan tautan untuk membuka detail. Form kosong berikutnya tidak mengubah catatan yang sudah dikonfirmasi.
-
-### Hierarki layar dan responsif
-
-- Pertahankan judul halaman dan breadcrumb Tenant Admin. Form katalog menggunakan panel detail produk dan tabel varian; penerimaan menggunakan form berorientasi baris dengan pencarian SKU di atas/di baris baru dan ringkasan konfirmasi yang tetap terlihat.
-- Desktop: tabel varian dan penerimaan memakai kolom terpisah untuk opsi/SKU/jumlah. Seluler: tiap baris menjadi kartu berlabel dengan SKU tetap terlihat dan kuantitas sebagai kontrol mudah disentuh; konfirmasi tetap tersedia setelah ringkasan, tanpa gulir horizontal seluruh halaman.
-- Gunakan token permukaan, border, fokus, dan status tema Tenant Admin yang sudah dipakai prototipe. Status konflik, terkunci, Draft, dan stok tidak hanya dibedakan warna.
-- Semua kontrol memiliki label aksesibel. Picker dapat dicari dengan keyboard; panah memilih saran, Enter mengonfirmasi, Escape menutup daftar tanpa menghapus kueri. Setelah pemilihan, fokus menuju jumlah. Setelah tambah/hapus baris atau hasil simpan, umumkan perubahan melalui status aksesibel dan pertahankan fokus pada konteks yang masuk akal.
-
-## Kondisi yang perlu ditangani
-
-| Kondisi | Respons UI |
-| --- | --- |
-| Opsi belum lengkap | Tahan pembuatan varian dan pratinjau final; tunjukkan dimensi yang masih perlu dipilih. |
-| Kombinasi belum didaftarkan | Di katalog, tawarkan pendaftaran kombinasi tersebut. Di penerimaan, jangan tawarkan sebagai SKU yang bisa dipilih. |
-| Produk tanpa opsi | Tampilkan satu pilihan `Varian bawaan` beserta SKU produk. |
-| Konflik SKU/kombinasi 409 | Pertahankan nilai, tandai kontrol, izinkan perbaikan/manual, dan jangan menghapus isian lain. |
-| SKU tak ditemukan atau jumlah bukan bilangan bulat positif | Tandai baris; cegah konfirmasi bila terdeteksi lokal. Jika server menolak, pertahankan seluruh penerimaan dan tandai kesalahan. |
-| SKU berulang pada beberapa baris | Gabungkan kuantitas per varian atau tampilkan satu baris gabungan sebelum konfirmasi; cegah pengiriman yang menampilkan total berbeda dari hasil pencatatan. |
-| SKU terkunci karena pernah diterima | Tampilkan nilai baca-saja dengan alasan “SKU terkunci setelah penerimaan pertama”; jangan izinkan perubahan SKU/kombinasi. |
-| Tidak ada hasil pencarian | Tampilkan “SKU atau produk tidak ditemukan di toko ini” dan opsi coba kata lain; jangan mengungkap tenant lain. |
-| Submit gagal atau jaringan terputus | Pertahankan draft form dan jelaskan status; untuk retry setelah hasil belum diketahui, gunakan mekanisme idempotensi yang ditangani integrasi sesuai kontrak API. Jangan mengirim ulang sebagai transaksi baru secara diam-diam. |
-
-## Skenario browser kondisi → aksi → hasil
-
-### Dapat dicoba pada prototipe saat ini
-
-Jalankan `npm ci` lalu `npm run dev:tenant-admin` dari `frontend/`. Buka `/admin/katalog/produk` atau `/kopi-gayo/admin/katalog/produk`. Prototipe saat ini hanya membuktikan pencarian produk/SKU dan navigasi detail; alur di bawah yang menyangkut varian dan penerimaan menjadi acceptance untuk UI-CATALOG/UI-INVENTORY.
+## Skenario browser: kondisi → aksi → hasil
 
 | Kondisi | Aksi | Hasil |
 | --- | --- | --- |
-| Daftar Produk terbuka | Cari `KG-250`, lalu ubah ke `kopi gayo` | Daftar tersaring berdasarkan SKU maupun nama, jumlah hasil diumumkan, dan tanpa kecocokan menampilkan “Produk tidak ditemukan.” |
-| Detail produk prototipe terbuka | Ikuti tautan produk dari daftar | Detail menampilkan fakta produk termasuk SKU; prototipe belum memiliki daftar opsi/varian. |
+| URL domain toko terpetakan dibuka pada `/admin`, tanpa sesi | Buka halaman | Form login menampilkan konteks toko dan field username/password; tidak ada pemilih tenant atau sidebar operasional. |
+| URL Dagantara dengan prefiks toko terpetakan dibuka pada `/admin`, tanpa sesi | Masukkan kredensial akun tenant tersebut dan pilih **Masuk** | Login memakai konteks hostname dan prefiks; sesi membuka Tenant Admin toko itu. |
+| Username yang sama ada di dua tenant | Masuk ke URL toko A dengan password akun toko B | Login gagal dengan pesan generik; tidak terbentuk sesi toko A atau B. Login ke URL toko B hanya berhasil untuk kredensial B. |
+| Satu field wajib kosong | Submit login | Field invalid diberi penjelasan, fokus ke field pertama, dan request tidak dikirim. |
+| Kredensial tidak valid atau tidak cocok dengan URL | Submit login | Pesan generik tampil tanpa membocorkan keberadaan username atau tenant pemiliknya; form tetap bisa dikoreksi. |
+| Permintaan login berjalan | Tekan Enter/klik berulang | Tombol menunjukkan status memeriksa, request tidak dikirim ganda, dan status diumumkan. |
+| Koneksi gagal saat login | Kirim kredensial | Pesan koneksi gagal tampil, nilai tetap ada, dan pengguna dapat mencoba lagi. |
+| Tenant nonaktif | Coba login dari URL toko | Akses ditolak secara aman; tidak ada shell atau sesi operasional. |
+| Login berhasil dengan password sementara | Selesaikan login | Pengguna hanya melihat halaman ganti password; menu dan konten operasional tidak tersedia. |
+| Sesi password sementara aktif | Buka URL admin lain atau muat ulang | Tetap di alur ganti password; endpoint/halaman operasional tidak dapat diakses. |
+| Password baru dan ulangi tidak cocok atau server menolak aturan password | Submit perubahan | Pesan validasi dekat field; password tidak berubah dan fokus ke kesalahan. |
+| Password sementara benar dan password baru valid | Simpan password baru | Sesi password sementara ditukar menjadi akses biasa; izin diambil untuk URL toko yang sama dan shell hanya terbuka setelah izin berhasil. Password sementara lama gagal untuk login berikutnya. |
+| Pengguna keluar dari halaman ganti password | Pilih kembali ke login | Sesi password sementara dibersihkan dan form login toko aktif tampil. |
+| Sesi biasa aktif; `users.read` tersedia | Buka **Akun** | Daftar hanya memuat akun toko aktif; identitas toko, role, status, dan penanda akun terlindungi terlihat. |
+| Sesi biasa tidak memiliki `users.read` | Buka URL daftar akun langsung | UI menampilkan akses ditolak tanpa request daftar atau data lama; server tetap menegakkan larangan. |
+| Izin sedang dimuat setelah login atau reload | Muat halaman admin | Menu/tombol berizin belum tersedia; setelah respons akses diterima, navigasi mengikuti `permissionCodes`. |
+| `users.read` dicabut pada sesi pengelola lain | Pindah halaman admin, kembali dari tab, atau reload | Izin dibaca ulang; menu Akun dan konten daftar hilang bila dicabut. |
+| Izin dicabut setelah daftar tampil, kontrol lama masih terlihat | Buka/refresh daftar dan server mengembalikan `403` | Pesan akses ditolak tampil, izin diambil ulang sekali tanpa mengulang request, lalu daftar dan navigasi yang dilindungi disembunyikan. |
+| Sesi kedaluwarsa/dicabut | Buka halaman atau terima `401` | Izin dan data sesi dibersihkan, lalu pengguna diarahkan ke `/admin` untuk masuk kembali. |
+| Sesi toko A dibuka pada URL tenant B | Muat halaman atau gunakan sesi yang sama di URL B | Akses ditolak sesuai kontrak konteks; data A tidak muncul di B dan sesi diarahkan untuk login pada konteks yang sesuai. |
+| Daftar sedang dimuat | Buka halaman Akun | Skeleton aksesibel tampil tanpa menampilkan count/data lama. |
+| Daftar toko kosong | Muat daftar tanpa filter | Pesan kosong awal tampil; kontrol pembuatan akun tidak menjadi bagian alur UI-TA-ACCESS. |
+| API daftar gagal | Pilih **Coba lagi** | Pesan gagal dan retry tampil; setelah berhasil, daftar dan pagination scope yang sama ditampilkan. |
+| Keyboard-only, desktop atau seluler | Tab melalui login, ganti password, navigasi drawer, lalu tabel | Fokus terlihat dan berurutan; submit Enter bekerja; drawer dapat dibuka/ditutup; tabel bisa digulir dan tetap semantik. |
 
-### Acceptance UI-CATALOG dan UI-INVENTORY
+## Dependensi dan batas yang belum diputuskan
 
-| Kondisi | Aksi | Hasil |
-| --- | --- | --- |
-| Kaos Basic mempunyai opsi Warna lalu Ukuran dan kode `KBS`, `HTM`, `PTH`, `M`, `L` | Pilih Hitam/M, mode AUTO, lalu simpan | Pratinjau `KBS-HTM-M`; server mengembalikan SKU final pada UUID varian baru dan satu baris Hitam/M tampil. |
-| Kombinasi Hitam/M sudah terdaftar | Coba daftarkan Hitam/M lagi | UI menolak atau menampilkan konflik 409 tanpa baris duplikat; input tetap ada dan baris lama dapat dikenali. |
-| Kombinasi Putih/M belum didaftarkan | Cari/pilih kombinasi itu di pemilih penerimaan | Tidak ada hasil SKU untuk kombinasi itu; UI menyatakan varian tidak didaftarkan dan tidak membolehkan penerimaan dengan kombinasi rekaan. |
-| Produk tanpa opsi dan kode `AK-FLT` | Buka pilihan SKU penerimaan dan pilih produk tersebut | Satu pilihan `Varian bawaan — AK-FLT` tersedia dan mengikat UUID varian bawaan. |
-| SKU `KAOS-PUTIH-L` diberikan secara manual | Pilih MANUAL, isi SKU, lalu simpan | SKU dinormalisasi server dan dikembalikan pada varian; nilai tampil di tabel. Konflik mempertahankan input dan mengarahkan perbaikan. |
-| SKU belum pernah menerima stok | Ubah SKU pada varian | Perubahan berhasil dan baris memakai SKU baru pada pemuatan berikutnya. |
-| Varian sudah memiliki penerimaan, termasuk saldo kini nol | Buka aksi ubah SKU | Kontrol perubahan nonaktif/baca-saja dan alasan kunci terlihat. |
-| Form penerimaan berisi tiga varian contoh dengan kuantitas 8, 5, 3 | Tinjau ringkasan lalu konfirmasi | Satu penerimaan berisi tiga SKU dan 16 unit tercatat atomik pada gudang tenant; hasil menampilkan baris dan SKU saat transaksi. |
-| Satu baris valid dan satu SKU tak ditemukan atau kuantitas nol | Konfirmasi penerimaan | Seluruh submit ditolak, kesalahan terkait baris ditampilkan, form tetap terisi, dan pembacaan saldo tidak berubah. |
-| SKU sama ditambahkan dua kali dengan jumlah 2 dan 3 | Tinjau sebelum konfirmasi | UI menggabungkan jadi satu baris berjumlah 5 (atau menampilkan total gabungan eksplisit); penerimaan mengacu pada satu UUID varian. |
-| Picker aktif dengan keyboard | Ketik SKU parsial, navigasi saran dengan panah, Enter; tekan Escape pada percobaan berikutnya | Saran memperlihatkan produk, semua nilai opsi, dan SKU. Enter memilih satu hasil dan memindahkan fokus ke jumlah; Escape menutup saran tanpa memilih atau menghapus kueri. |
-| Dua tenant mempunyai SKU berbeda dengan awalan yang sama | Cari pada sesi tenant A | Hanya hasil tenant A tampil; tidak ada label atau umpan balik yang mengungkap keberadaan SKU tenant B. |
+- `ADMIN-ACCESS-DATA` harus menyediakan `GET /api/v1/auth/access` dengan `data.permissionCodes`; integrasi memakai hasil terkini dan perilaku AA-AT-05 sampai AA-AT-08.
+- Implementasi sesi, token, endpoint ganti password, aturan validasi password, serta label status berasal dari kontrak backend. Jangan menambah kebijakan UI yang tidak didukung kontrak.
+- UI-TA-ACCESS hanya mencakup login, sesi password sementara, shell berdasarkan izin, dan pembacaan daftar staf. Membuat akun, detail, perubahan role, reset, aktivasi, dan arsip mengikuti UI-TA-ACCOUNTS serta izin tindakan masing-masing.
+- Nama toko untuk login harus tersedia dari konfigurasi yang terkait URL tenant; jika belum disediakan, judul netral dapat dipakai sampai kontrak identitas toko siap.
 
-## Dependensi dan batas cakupan
+## Cara meninjau
 
-- UI-CATALOG dan UI-INVENTORY menggunakan pola label, pencarian, urutan opsi, identitas varian, status konflik, serta SKU terkunci dari catatan ini; masing-masing tetap mengikuti permission dan kontrak endpoint di spec modulnya.
-- UI-CATALOG memerlukan `catalog.read` untuk membaca dan `catalog.manage` untuk mutasi. UI-INVENTORY memerlukan `inventory.receive` untuk pencatatan dan `inventory.read` untuk membaca saldo/riwayat. Server tetap menjadi otoritas tenant, permission, keunikan, dan SKU final.
-- SKU boleh diubah hanya sebelum penerimaan pertama. Form UI harus menangani 409 dari pemeriksaan bersamaan sebagai kemungkinan setelah pratinjau.
-- Desain ini tidak menambah aturan bisnis, gudang, endpoint, pencarian lintas tenant, ataupun transaksi parsial.
+Setelah rute/API tersedia, uji semua skenario di desktop dan viewport sempit, light dan dark, memakai dua tenant dengan username sama serta role yang berbeda. Titik masuk: `https://<url-toko>/admin` (atau URL Dagantara dengan prefiks toko). Catat hasil integrasi dan URL lokal saat UI-TA-ACCESS dijalankan.
 </script>
 <script type="text/markdown" data-doc="design-notes/user-management-ui-patterns.md">
 # Desain UI — Pola Login dan Tabel Akun (0C)
 
-Status: selesai untuk cakupan review 0C. Implementasi dan verifikasi browser dilacak pada UI-PA-ACCESS dan UI-TA-ACCESS. Dokumen ini menetapkan pola UI yang dapat dipakai Platform Admin dan Tenant Admin; ia tidak menambah izin, endpoint, atau aturan domain.
+Status: rancangan untuk review 0C. Dokumen ini menetapkan pola UI yang dapat dipakai Platform Admin dan Tenant Admin; ia tidak menambah izin, endpoint, atau aturan domain.
 
 ## Rujukan dan batas
 
@@ -1097,8 +1013,8 @@ Rencana proyek menempatkan fase fitur frontend setelah backend MVP pada cakupan 
 | UI-TA-ACCOUNTS | UI-TA-ACCESS dan kontrak akun serta role tenant dari tiket User Management. |
 | UI-ONBOARD | UI-PA-ACCESS dan User 02. Gunakan konteks domain Dagantara untuk pengajuan publik. |
 | UI-TENANTS | UI-PA-ACCESS dan backend Tenant Management. |
-| UI-SKU-PATTERN | 1B dan kontrak produk, varian, serta SKU dari Product Management dan Inventory. [Catatan Desain UI — Pemilihan produk, varian, dan SKU](../design-notes/tenant-admin-sku-selection.md). |
-| UI-CATALOG, UI-INVENTORY | UI-TA-ACCESS dan UI-SKU-PATTERN. Gunakan [catatan pola pemilihan SKU](../design-notes/tenant-admin-sku-selection.md). Integrasi katalog dan stok dapat berjalan paralel terhadap API masing-masing. |
+| UI-SKU-PATTERN | 1B dan kontrak produk, varian, serta SKU dari Product Management dan Inventory. |
+| UI-CATALOG, UI-INVENTORY | UI-TA-ACCESS dan UI-SKU-PATTERN. Integrasi katalog dan stok dapat berjalan paralel terhadap API masing-masing. |
 | UI-IDENTITY | UI-TA-ACCESS dan backend Store Settings. Gunakan halaman publik yang tersedia untuk memeriksa hasil. |
 | SF-DATA | SF-SPEC serta backend Store Settings, Product Management, dan Inventory. Siapkan sumber data identitas dan ketersediaan sesuai kontrak yang disetujui. |
 | SF-UI | 1C, FE-SMOKE, SF-DATA, dan kontrak daftar serta detail produk publik. |
@@ -1376,6 +1292,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 
 ## Siap dikerjakan
 
+- [Cart Management](#cart-management) — Bangun API keranjang tamu.
 - [Checkout Management](#checkout-management) — Bahas data wajib untuk mengirim pesanan.
 - [Fondasi frontend](#fondasi-angular-dan-tailwind) — Verifikasi koneksi ketiga aplikasi Angular ke Spring Boot dan siapkan endpoint izin efektif.
 
@@ -1474,7 +1391,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
 ### Cart Management
 
 - [x] Spec selesai — [Keranjang tamu dan ketersediaan stok](../specs/cart-management.md)
-- [x] Kode selesai — `CART-API` · [Verifikasi CART-AT-01 sampai CART-AT-05](../../bruno/cart-management/README.md#hasil-verifikasi)
+- [ ] Kode selesai — **Siap dikerjakan** · [CART-AT-01 sampai CART-AT-05](../specs/cart-management.md#testing-decisions)
 
   <details>
   <summary>Prompt CART-API · Bangun API keranjang tamu</summary>
@@ -1724,7 +1641,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     ```
 
     </details>
-- [x] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE selesai** · Rute tiga aplikasi selesai di `0B` · Pola UI bersama selesai di `0C`.
+- [ ] Kode selesai — **0A selesai** · [Bukti bootstrap](../../frontend/README.md#verifikasi-0a) · **FE-SMOKE selesai** · Rute tiga aplikasi selesai di `0B` · Pola UI bersama menunggu `0C`.
 
   - [x] `FE-SMOKE` · Verifikasi proxy Angular dengan Spring Boot lokal
 
@@ -1732,7 +1649,7 @@ Belum ada pekerjaan yang tercatat sedang dikerjakan.
     - Platform Admin — `http://localhost:4200/actuator/health`: HTTP 200, `UP`.
     - Tenant Admin — `http://localhost:4201/actuator/health`: HTTP 200, `UP`.
     - Storefront — `http://localhost:4202/actuator/health`: HTTP 200, `UP`.
-    - Bruno — `npm exec --yes --package=@usebruno/cli -- bru run smoke --env Local --reporter-html $reportPath --reporter-json $jsonPath --reporter-skip-all-headers --reporter-skip-body`: PASS, 1 request dan 2 tes lulus. HTML bawaan Bruno CLI 4.4.0 hanya berisi template tanpa data run; [ringkasan HTML hasil smoke](http://127.0.0.1:9323/smoke-20261203-final.html) dibuat dari JSON reporter yang sama.
+    - Bruno — `npm exec --yes --package=@usebruno/cli -- bru run smoke --env Local --reporter-html $reportPath --reporter-json $jsonPath --reporter-skip-all-headers --reporter-skip-body`: PASS, 1 request and 2 tests passed. Bruno CLI 4.4.0 built-in HTML had a blank template without run data; [HTML smoke summary](http://127.0.0.1:9323/smoke-20261203-final.html) was built from same JSON reporter output.
 
     <details>
     <summary>Prompt FE-SMOKE</summary>
@@ -1971,11 +1888,9 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
 
 ### Tenant Admin
 
-- [x] Spec selesai — **1B dan UI-SKU-PATTERN selesai** · Pola pemilihan varian tercatat untuk integrasi katalog dan inventaris.
+- [ ] Spec selesai — Review layout dan pemilihan varian menunggu fondasi frontend.
 
-  - [x] `1B` · Review layout Tenant Admin yang sudah diprototipekan
-
-    [Catatan Desain UI — Layout Tenant Admin](../design-notes/tenant-admin-layout.md) · [Skenario browser kondisi → aksi → hasil](../design-notes/tenant-admin-layout.md#skenario-browser-kondisi--aksi--hasil)
+  - [ ] `1B` · Review layout Tenant Admin yang sudah diprototipekan
 
     <details>
     <summary>Prompt 1B</summary>
@@ -1993,9 +1908,7 @@ Gunakan [fondasi Angular dan Tailwind](#fondasi-angular-dan-tailwind) untuk peke
     </details>
 
 
-  - [x] `UI-SKU-PATTERN` · Review pola pemilihan produk, varian, dan SKU
-
-    [Catatan Desain UI — Pemilihan produk, varian, dan SKU](../design-notes/tenant-admin-sku-selection.md) · [Skenario browser kondisi → aksi → hasil](../design-notes/tenant-admin-sku-selection.md#skenario-browser-kondisi--aksi--hasil)
+  - [ ] `UI-SKU-PATTERN` · Review pola pemilihan produk, varian, dan SKU
 
     <details>
     <summary>Prompt UI-SKU-PATTERN</summary>

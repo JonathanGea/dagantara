@@ -1,4 +1,4 @@
-# Desain UI — Akses Tenant Admin (UI-TA-ACCESS)
+﻿# Desain UI — Akses Tenant Admin (UI-TA-ACCESS)
 
 Status: rancangan untuk integrasi UI-TA-ACCESS. Rancangan ini menghubungkan login Tenant Admin dengan konteks URL toko, penggantian password sementara, dan pembacaan daftar staf. Rancangan tidak menambah izin, endpoint, atau aturan akun.
 
