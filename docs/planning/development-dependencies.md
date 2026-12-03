@@ -8,7 +8,7 @@ This plan records interface contracts, integration gates, and workstream ownersh
 
 ## Prasyarat untuk todo
 
-ID di bagian ini mengikuti [Progres Modul](progress.md) dan [Penerimaan MVP di development](mvp-acceptance.md). Pekerjaan dapat diambil setelah semua prasyarat mulai pada barisnya terpenuhi. Pekerjaan yang membutuhkan kontrak dapat dimulai setelah kontraknya selesai disepakati. Untuk penerimaan terintegrasi, gunakan implementasi upstream yang sudah tersedia di branch kerja. Detail keputusan bisnis tetap dicatat di spec terkait.
+ID di bagian ini mengikuti [Progres Modul](progress.md). Pekerjaan dapat diambil setelah semua prasyarat mulai pada barisnya terpenuhi. Baris Implementasi juga memakai hasil dari baris Dokumen yang terkait. Pekerjaan yang membutuhkan kontrak dapat dimulai setelah kontraknya selesai disepakati. Untuk penerimaan terintegrasi, gunakan implementasi upstream yang sudah tersedia di branch kerja. Detail keputusan bisnis tetap dicatat di spec terkait.
 
 ### Pekerjaan awal MVP
 

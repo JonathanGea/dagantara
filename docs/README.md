@@ -29,12 +29,11 @@ Draf spec ditautkan dari todo pembahasannya di [Progres Modul](planning/progress
 
 ## Memperbarui progres
 
-- Catat **Spec selesai** dan **Kode selesai** pada entri tiap modul. Pertahankan ID pekerjaan, tautkan spec atau tiket terkait, dan sertakan prompt yang bisa disalin ke sesi baru.
-- Catat prasyarat di [Development Dependencies](planning/development-dependencies.md#prasyarat-untuk-todo). Tautkan pekerjaan yang bisa dimulai dari bagian **Siap dikerjakan**.
-- Saat pekerjaan benar-benar dimulai, beri tanda **Sedang dikerjakan** pada checklist tahap yang terkait dan tambahkan tautan ke modul di ringkasan atas. Lepas tanda dan tautan saat pekerjaan selesai atau berhenti. Entri modul tetap di bagian asalnya.
-- Centang **Spec selesai** setelah spec disetujui dan dicatat. Centang **Kode selesai** setelah implementasi dan penerimaan dalam cakupan yang dilacak terverifikasi. Tautkan buktinya, lalu cek pekerjaan berikutnya yang bisa dimulai. Untuk penerimaan API HTTP, jalankan `bru run --env Local` dari `bruno/`.
-- Catat status dan bukti `MVP-AT` serta `MVP-DEV-AT` di [Penerimaan MVP di development](planning/mvp-acceptance.md).
-- Pertahankan tautan dari draf spec ke prompt pembahasan yang masih terbuka. Regenerasi viewer setelah memperbarui tracker atau dokumen planning.
+- Simpan status tiap tahap di [Progres Modul](planning/progress.md). Pisahkan **Dokumen** dan **Implementasi** bila keduanya diperlukan. Pertahankan ID pekerjaan dan tautkan prompt dari setiap baris.
+- Saat pengguna bilang **lanjutkan**, ambil baris pertama yang belum dicentang. Ikuti [panduan skill](guides/skill-guide.md#mulai-dari-checklist) dan [prasyarat](planning/development-dependencies.md#prasyarat-untuk-todo). Catat penghalang pada baris terkait dan tempatkan pekerjaan yang bisa membukanya lebih dulu jika masih berada dalam cakupan.
+- Centang **Dokumen** setelah keputusan dalam cakupannya disepakati dan hasilnya ditautkan. Centang **Implementasi** atau **Verifikasi** setelah kriteria penerimaan terpenuhi dan buktinya ditautkan. Untuk penerimaan API HTTP, jalankan `bru run --env Local` dari `bruno/`.
+- Catat bukti `MVP-AT` serta `MVP-DEV-AT` di [Penerimaan MVP di development](planning/mvp-acceptance.md) dan centang statusnya di Progres Modul.
+- Pertahankan tautan dari draf spec ke pekerjaan pembahasannya. Regenerasi viewer setelah memperbarui checklist, prompt, atau dokumen planning.
 
 ## Penggunaan dalam Pengembangan
 
