@@ -18,3 +18,7 @@ Admin Platform mengelola akun dan role operator. Pisahkan izin provisioning dari
 ## Blocked By
 
 [Tiket 01](01-bootstrap-platform-admin.md) untuk Admin Platform pertama.
+
+## Desain UI
+
+Rancangan login, daftar, detail operator, penanganan sesi/izin, dan skenario browser UI-PA-ACCESS ada di [Desain UI Platform Admin](../../design-notes/platform-admin-access-ui.md). Rancangan memakai izin efektif ADMIN-ACCESS-DATA dan mempertahankan perlindungan Admin Platform pertama.
