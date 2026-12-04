@@ -46,8 +46,8 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 
 ## Platform Admin
 
-- [ ] `1A` · Dokumen · Desain layout Platform Admin · [Prompt](progress-prompts.md#1a)
-- [ ] `UI-PA-ACCESS` · Dokumen · Desain login dan daftar operator · [Prompt](progress-prompts.md#ui-pa-access-dokumen)
+- [x] `1A` · Dokumen · Desain layout Platform Admin · [Prompt](progress-prompts.md#1a) · [Desain UI](../design-notes/platform-admin-layout.md)
+- [x] `UI-PA-ACCESS` · Dokumen · Desain login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-dokumen) · [Desain UI](../design-notes/platform-admin-access-ui.md)
 - [ ] `UI-PA-ACCESS` · Implementasi · Login dan daftar operator · [Prompt](progress-prompts.md#ui-pa-access-implementasi)
 - [ ] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen)
 - [ ] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi)
