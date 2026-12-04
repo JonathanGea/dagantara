@@ -4,6 +4,10 @@ Spec induk: [Inventory Management](../../specs/inventory-management.md)
 
 Status: done
 
+## Desain UI
+
+Rancangan pemilihan SKU, penerimaan atomik, dan pembacaan saldo/riwayat untuk Tenant Admin: [Desain UI-INVENTORY](../../design-notes/tenant-admin-inventory-ui.md). Skenario browser UI-01 mencakup penerimaan beberapa SKU, penolakan atomik, retry idempoten, picker keyboard, isolasi tenant, dan agregat saldo.
+
 ## What to Build
 
 Implementasikan IM-01, IM-02, riwayat dan saldo per SKU dari IM-04, serta kontrak baca IM-05. Buat gudang bawaan saat penerimaan pertama berhasil. Penerimaan menulis riwayat dan saldo secara atomik serta mempertahankan penguncian SKU. Inventory 02 melengkapi koreksi dan agregat.

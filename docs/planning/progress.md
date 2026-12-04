@@ -39,7 +39,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 
 - [x] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Desain UI](../design-notes/tenant-admin-product-catalog-ui.md) · [Prompt](progress-prompts.md#ui-catalog-dokumen)
 - [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
-- [ ] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-dokumen)
+- [x] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Desain UI](../design-notes/tenant-admin-inventory-ui.md) · [Tiket 01–02](../specs/inventory-management.md#implementation-tickets) · [Prompt](progress-prompts.md#ui-inventory-dokumen)
 - [ ] `UI-INVENTORY` · Implementasi · Penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-implementasi)
 - [ ] `UI-IDENTITY` · Dokumen · Desain formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-dokumen)
 - [ ] `UI-IDENTITY` · Implementasi · Formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-implementasi)

@@ -4,6 +4,10 @@ Spec induk: [Inventory Management](../../specs/inventory-management.md)
 
 Status: done
 
+## Desain UI
+
+Rancangan koreksi berbasis jumlah efektif, alasan, delta, serta pembacaan riwayat dan total per opsi untuk Tenant Admin: [Desain UI-INVENTORY](../../design-notes/tenant-admin-inventory-ui.md). Skenario browser UI-02 mencakup koreksi berurutan, validasi, konflik saldo negatif, izin, dan saldo hasil koreksi.
+
 ## What to Build
 
 Implementasikan IM-03 dan lengkapi IM-04. Catat koreksi sebagai transaksi yang mengacu pada penerimaan dan baris awal. Tampilkan jumlah efektif, riwayat koreksi, total produk, dan total per nilai opsi dari saldo varian.
