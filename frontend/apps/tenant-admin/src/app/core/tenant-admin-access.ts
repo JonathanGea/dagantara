@@ -12,8 +12,8 @@ interface ApiEnvelope<T> {
 }
 
 export class AccessRequestFailure extends Error {
-  constructor(readonly status: number) {
-    super(`HTTP ${status}`);
+  constructor(readonly status: number, readonly detail = '') {
+    super(detail || `HTTP ${status}`);
   }
 }
 
@@ -92,7 +92,14 @@ export class TenantAdminAccess {
       this.unauthorized.next();
       throw new AccessRequestFailure(401);
     }
-    if (!response.ok) throw new AccessRequestFailure(response.status);
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const problem = await response.json() as { detail?: string; title?: string };
+        detail = problem.detail?.trim() || problem.title?.trim() || '';
+      } catch { /* The status still identifies the expected failure. */ }
+      throw new AccessRequestFailure(response.status, detail);
+    }
     const envelope = await response.json() as ApiEnvelope<T>;
     return { data: envelope.data, meta: envelope.meta };
   }
