@@ -288,6 +288,11 @@
         "draft":  false
     },
     {
+        "path":  "design-notes/tenant-admin-product-catalog-ui.md",
+        "title":  "Desain UI — Katalog Produk Tenant Admin (UI-CATALOG)",
+        "draft":  false
+    },
+    {
         "path":  "design-notes/tenant-admin-sku-selection.md",
         "title":  "Desain UI — Pemilihan produk, varian, dan SKU (UI-SKU-PATTERN)",
         "draft":  false
@@ -300,6 +305,11 @@
     {
         "path":  "development/local-tenant-demo-credentials.md",
         "title":  "Data tenant lokal untuk development",
+        "draft":  false
+    },
+    {
+        "path":  "guides/railway-deployment.md",
+        "title":  "Deploy Dagantara ke Railway",
         "draft":  false
     },
     {
@@ -887,6 +897,115 @@ Siapkan dua tenant uji dengan nama yang berbeda, URL yang telah dipetakan, dan a
 - Pastikan sumber identitas yang terverifikasi dapat diakses staf dengan izin baca yang sempit. `GET /api/v1/store-settings` membutuhkan `store_settings.manage`, sedangkan endpoint izin hanya mengembalikan `permissionCodes`. Gunakan label netral sampai sumber nama toko untuk area admin dipastikan. Label akun contoh juga menunggu sumber identitas akun aktif. [Kontrak Store Settings](../specs/store-settings.md#kontrak-http)
 - Daftar akun tenant saat ini menerima `Pageable`. Parameter pencarian dan filter daftar perlu kontrak sebelum kontrol terkait ditawarkan. Membaca katalog role untuk filter tunduk pada izin baca Role. `users.read` saja tetap memberi akses daftar staf.
 </script>
+<script type="text/markdown" data-doc="design-notes/tenant-admin-product-catalog-ui.md">
+# Desain UI — Katalog Produk Tenant Admin (UI-CATALOG)
+
+Rancangan ini merinci pengelolaan kategori dan produk tenant dari Draft sampai Terbit, termasuk opsi, varian, SKU, dan media. Implementasi frontend berikutnya mengikuti [Product Management](../specs/product-management.md) dan tiket [Product 01](../tickets/product-management/01-katalog-draft-dan-sku.md), [Product 02](../tickets/product-management/02-media-dan-tautan-opsi.md), serta [Product 03](../tickets/product-management/03-publikasi-dan-storefront.md).
+
+Requirement utama: PM-01–PM-08 dan PM-AT-01–PM-AT-09. Prototipe yang ditinjau: [Produk Tenant Admin](../../frontend/apps/tenant-admin/src/app/features/product-management/product-preview.html). Pola SKU bersama: [UI-SKU-PATTERN](tenant-admin-sku-selection.md).
+
+## Pengguna dan hasil
+
+Pengelola katalog tenant membuat kategori dan produk, mendaftarkan kombinasi yang benar-benar disediakan, menyiapkan SKU serta foto, lalu menerbitkan produk. Pengelola katalog dengan `catalog.read` dapat mencari dan membaca; perubahan kategori, detail produk, opsi, varian, media, dan status memerlukan `catalog.manage`. Konteks tenant berasal dari sesi dan route toko yang aktif. UI tidak menyediakan pemilih tenant dan tidak mengirim tenant ID sebagai otorisasi.
+
+## Struktur dan titik masuk
+
+- Pertahankan chrome Tenant Admin, breadcrumb, token tema, dan prefix route tenant yang sudah aktif. Navigasi **Catalog → Products** membuka daftar produk; **Catalog → Categories** membuka pengelolaan kategori.
+- Pertahankan pola prototipe untuk daftar: kolom Produk, SKU contoh/utama, Kategori utama, Status, dan Harga; pencarian nama atau SKU mengabaikan kapitalisasi, status jumlah hasil diumumkan, dan hasil kosong menyatakan **Produk tidak ditemukan**. Detail produk menjadi halaman tersendiri agar perubahan dan tautannya dapat dibuka kembali.
+- Detail menampilkan breadcrumb **Produk / {nama}**, status Draft/Terbit, aksi utama sesuai status, ringkasan produk, lalu bagian **Kategori**, **Opsi dan varian**, dan **Media**. Pada layar sempit tiap baris tabel berubah menjadi kartu berlabel, tanpa gulir horizontal seluruh halaman.
+- Tampilkan status memuat, gagal memuat dengan **Coba lagi**, dan akses ditolak sesuai kontrak. `401` meminta login; `403` menjelaskan akun tidak memiliki izin; `404` untuk target yang tak tersedia dalam tenant menampilkan halaman tidak ditemukan tanpa mengungkap tenant lain.
+
+## Alur kategori
+
+Daftar kategori tenant menampilkan nama dan produk yang memakai kategori bila data tersedia pada kontrak; jangan menambah agregat API untuk angka yang belum tersedia. Aksi **Tambah kategori** membuka dialog ringan berisi nama, **Simpan**, dan **Batal**. Trim nama di UI; hasil `201` menambahkan kategori ke daftar dan kategori dapat langsung dipilih saat mengedit produk. Kesalahan `400` menempel pada input tanpa mengosongkannya. Batal menutup dialog tanpa mutasi.
+
+Pada form produk, pilih satu atau lebih kategori dari daftar tenant dan tetapkan tepat satu sebagai **Kategori utama** melalui radio yang berada dalam setiap pilihan terpilih. Primary hanya dapat dipilih dari kategori yang dicentang. Bila kategori utama dilepas, minta pilihan baru sebelum simpan; jangan mengirim keadaan parsial. Simpan `categoryIds` dan `primaryCategoryId` bersama dalam satu `PUT .../categories`. Kegagalan `400` mempertahankan pilihan dan kategori tersimpan sebelumnya. Produk harus selalu memiliki minimal satu kategori dan Primary Category sejak dibuat (PM-02).
+
+## Alur membuat dan menyunting Draft
+
+1. Dari daftar, **Tambah produk** membuka halaman form penuh dengan status **Draft**. Jika pengguna `catalog.read` saja, tombol mutasi tidak tampil; jika tidak ada kategori, tampilkan langkah **Tambah kategori** tanpa menghilangkan isian produk.
+2. Bagian **Informasi produk** berisi nama (wajib), deskripsi (opsional), harga dalam rupiah (boleh kosong atau nol selama Draft), dan kode produk untuk generator SKU. Harga diformat IDR tanpa desimal; kirim bilangan rupiah bulat `priceIdr`, bukan string format lokal. URL foto dan deskripsi tidak wajib untuk publikasi.
+3. Bagian **Kategori** menetapkan kategori tenant dan Primary Category. Bagian **Opsi** menentukan dimensi dan urutannya ketika produk dibuat, misalnya Warna lalu Ukuran. Tiap opsi berisi label dan nilai awal; kode nilai opsional hanya diperlukan untuk AUTO. Jelaskan bahwa urutan dimensi dipakai saat merangkai SKU. Daftar dimensi terkunci setelah produk dibuat; nilai baru dapat ditambahkan kemudian.
+4. **Simpan Draft** memanggil `POST /api/v1/catalog/products` dengan data awal, kategori, kode produk, opsi, dan detail SKU manual jika produk tanpa opsi. Selama submit tombol dinonaktifkan dan indikator **Menyimpan…** tampil. Respons `201` membuka detail Draft memakai ID dari server. `400` mempertahankan semua isian dan fokus ke error pertama; `409` menjelaskan konflik yang dikembalikan server. Navigasi pergi saat form kotor meminta konfirmasi untuk meninggalkan perubahan.
+5. Pada detail gunakan **Edit detail** untuk nama, deskripsi, harga, dan kode produk melalui `PUT .../details`. Perubahan kategori memakai aksi terpisah `PUT .../categories`. Status Terbit tetap terlihat saat edit; perubahan yang akan membuat produk Terbit tidak memenuhi syarat harga/varian ditolak dengan `409` dan nilai tersimpan tetap ditampilkan.
+
+Produk Draft dapat memiliki harga kosong, media kosong, dan menerima stok menurut aturan domain. Simpan draft tidak menerbitkan produk. Jangan membuat wizard yang mengharuskan harga/foto sebelum bisa menyimpan Draft.
+
+## Alur varian dan SKU
+
+- Panel **Opsi dan varian** merangkum dimensi sesuai urutan yang dibuat. Tambahkan nilai melalui opsi terkait; label dapat diedit dengan ID nilai tetap, kode singkat mengatur hasil AUTO berikutnya, dan perubahan label tidak mengganti SKU tersimpan.
+- Tabel varian menampilkan satu baris per kombinasi yang didaftarkan, kolom nilai opsi, SKU, metode AUTO/MANUAL, dan aksi. Produk tanpa opsi menampilkan satu baris **Varian bawaan**. Jangan membuat kombinasi Cartesian secara otomatis.
+- **Tambah varian** membuka panel/dialog **Daftarkan varian** dengan satu pilihan dari setiap dimensi, mode AUTO/MANUAL, dan pratinjau. AUTO menggabungkan kode produk dan kode nilai menurut urutan opsi, dipisahkan `-`, setelah trim dan huruf besar; contoh `KBS` + `HTM` + `M` menghasilkan `KBS-HTM-M`. MANUAL meminta SKU. Tampilkan teks **Pratinjau; SKU final dikonfirmasi saat disimpan**. `POST .../variants` mengembalikan UUID serta SKU final yang ditampilkan.
+- Jika kombinasi atau SKU bentrok (`409`), pertahankan pilihan, tandai konflik, dan tawarkan edit input atau MANUAL. Jangan tampilkan baris duplikat. SKU unik dalam tenant, pencarian tak peka kapitalisasi; tenant lain tidak boleh terungkap.
+- Aksi **Ubah SKU** memakai `PUT .../variants/{variantId}/sku`. Jika pernah tercatat penerimaan stok, tampilkan SKU dan kombinasi baca-saja dengan alasan **SKU terkunci setelah penerimaan pertama**. Jangan membuka edit saat saldo nol apabila varian memiliki riwayat.
+- Semua mutasi mengikat aksi ke ID produk/varian dari respons server. UI tidak menggunakan SKU sebagai pengganti UUID varian untuk relasi atau transaksi.
+
+## Alur media
+
+Bagian **Media** menerima URL absolut HTTP/HTTPS lewat **Tambah media**; unggah file tidak termasuk kontrak atau cakupan. Form memvalidasi URL lokal, tetapi server tetap sumber validasi. Tambah memanggil `POST .../media`, lalu tampilkan kartu thumbnail/tautan URL, urutan, serta opsi tertaut. Kegagalan mempertahankan input URL.
+
+Kartu media mengikuti urutan `created_at, id`; media paling awal menjadi foto kartu storefront. Aksi **Tautkan ke nilai opsi** membuka pemilih nilai opsi dari produk saat ini dan mencentang himpunan yang tersimpan. Simpan mengganti seluruh `optionValueIds` media melalui `PUT .../option-values`; daftar kosong berarti lepas semua tautan pada media itu saja. Satu media boleh dikaitkan ke beberapa nilai, dan satu nilai ke beberapa media. Nilai dari produk lain tidak pernah ditawarkan. Respons `400` mempertahankan pilihan awal, menampilkan kesalahan pada panel, dan tidak mengubah galeri yang tersimpan. Media tetap milik produk saat tautan opsi diganti.
+
+## Penerbitan dan penarikan
+
+- Detail Draft menampilkan badge **Draft**, tombol utama **Terbitkan**, serta penjelasan bahwa produk Draft tidak tampil di storefront. Aksi membuka dialog ringkasan syarat: harga rupiah sudah diisi dan setidaknya satu varian tersedia. Foto/deskripsi opsional. Jika belum siap, tombol/aksi tidak melanjutkan dan menautkan ke bagian yang perlu diperbaiki; server tetap memvalidasi.
+- Konfirmasi memanggil `PUT .../publication` dengan `PUBLISHED`. Saat menunggu tampilkan status proses dan cegah submit ganda. Sukses mengganti badge menjadi **Terbit**, menampilkan toast, dan memberi tautan **Lihat di toko** bila konteks URL publik tersedia. Pengiriman status yang sama bersifat idempoten.
+- Produk Terbit menampilkan aksi **Tarik ke Draft** dalam dialog konfirmasi yang menjelaskan produk tidak lagi tampil di daftar maupun detail publik. Konfirmasi mengirim `DRAFT`; sukses mengganti badge dan aksi utama. Penarikan tidak menghapus produk, kategori, varian, SKU, media, atau tautan. Draft dapat diterbitkan lagi setelah memenuhi syarat.
+- `409` pada publikasi mempertahankan status dan rincian form, mengarahkan ke harga atau varian yang kurang; `403` tidak mengubah data. Jangan menyatakan perubahan berhasil sebelum respons server sukses. Storefront mengembalikan hasil setara `404` untuk Draft.
+
+## Kontrak dan keadaan layar
+
+| Bagian UI | Kontrak | Izin |
+| --- | --- | --- |
+| Daftar kategori/produk | `GET /api/v1/catalog/categories`, `GET /api/v1/catalog/products` | `catalog.read` |
+| Buat kategori/produk | `POST /api/v1/catalog/categories`, `POST /api/v1/catalog/products` | `catalog.manage` |
+| Detail dan edit | `GET /api/v1/catalog/products/{productId}`, `PUT .../details`, `PUT .../categories` | `catalog.read` / `catalog.manage` |
+| Nilai, varian, SKU | endpoint `options/.../values`, `variants`, `variants/{variantId}/sku` pada kontrak Product Management | `catalog.manage` untuk mutasi |
+| Media | `POST .../media`, `PUT .../media/{mediaId}/option-values` | `catalog.manage` |
+| Terbit/tarik | `PUT .../publication` | `catalog.manage` |
+
+Gunakan `ApiResponse`, pagination daftar, dan pesan `ProblemDetail` dari server. Saat memuat detail, tampilkan skeleton per bagian atau indikator pada halaman; gagal pada bagian detail menawarkan retry tanpa mengirim mutasi. Setelah sukses, ganti data dengan respons terbaru, umumkan status lewat live region, dan kembalikan fokus ke tombol pemicu. Jika jaringan putus, beri tahu hasil belum dipastikan dan sediakan muat ulang; jangan mengulang mutasi secara diam-diam.
+
+## Aksesibilitas dan responsif
+
+- Semua input memiliki label terlihat, field wajib ditandai teks, dan validasi dihubungkan dengan `aria-describedby`; error ringkasan dapat difokuskan setelah submit gagal.
+- Dialog memiliki judul aksesibel, fokus awal yang masuk akal, perangkap fokus, Escape untuk batal, serta mengembalikan fokus ke pemicu setelah tutup. Tombol simpan punya nama yang unik dan state sibuk diumumkan.
+- Tabel memakai header kolom, region scroll lokal yang berlabel bila diperlukan, dan aksi dapat dicapai keyboard. Radio Primary Category dan pilihan nilai opsi dapat dioperasikan tanpa pointer.
+- Badge Draft/Terbit dan keadaan terkunci menyertakan teks, bukan warna saja. Kontras, fokus terlihat, serta token warna/surface mengikuti tema Tenant Admin.
+- Desktop menggunakan kolom kategori, varian, dan media yang jelas. Di ponsel, tabel menjadi kartu/daftar bertumpuk dengan label kolom; tombol simpan/terbit tetap mudah dijangkau dan tidak menutupi error.
+
+## Skenario browser — kondisi → aksi → hasil
+
+Gunakan UI Tenant Admin pada sesi tenant aktif dengan data katalog terisolasi. URL route mempertahankan prefix toko bila tenant memakai URL berjalur. Skenario berikut adalah acceptance UI untuk UI-CATALOG, bukan klaim bahwa prototipe statis saat ini sudah mendukung semua alur.
+
+| Kondisi | Aksi | Hasil |
+| --- | --- | --- |
+| Daftar Produk terbuka pada tenant A | Cari `KG-250`, lalu ganti kueri menjadi `kopi gayo` | Hasil cocok dengan SKU atau nama tanpa membedakan kapitalisasi; jumlah hasil diumumkan; tanpa hasil, tampil **Produk tidak ditemukan**. |
+| Pengelola memiliki `catalog.manage` dan belum ada kategori | Tambah kategori `Kaos`, lalu pilih **Simpan** | Kategori tercipta, muncul pada daftar kategori tenant A, dan tersedia di form produk. |
+| Form produk Draft terbuka dan memiliki dua kategori tenant A | Pilih keduanya, tetapkan kategori kedua sebagai Primary, lalu simpan kategori | Detail menampilkan dua kategori dan tepat satu Primary Category yang merupakan anggotanya. |
+| Form produk Draft terbuka; satu kategori dicentang sebagai utama | Hapus centang kategori utama tanpa memilih pengganti | UI meminta pilihan Primary Category sebelum simpan; tidak mengirim daftar kategori yang invalid. |
+| Pengelola membuat Draft dengan Warna lalu Ukuran, harga kosong, dua kategori, dan kombinasi awal | Simpan Draft | Respons sukses membuka detail berstatus Draft; produk tetap dapat disunting dan belum tampil pada storefront. |
+| Draft Kaos Basic memiliki kode `KBS`, pilihan Hitam (`HTM`) dan M (`M`) | Daftarkan Hitam/M dalam mode AUTO | Pratinjau `KBS-HTM-M` terlihat; setelah simpan baris memakai SKU final server dan UUID varian stabil. |
+| Hitam/M telah terdaftar | Coba mendaftarkan Hitam/M sekali lagi | Konflik 409 terlihat, isian dipertahankan, baris lama dapat dikenali, dan tidak ada baris duplikat. |
+| Varian belum pernah menerima stok | Ganti SKU melalui aksi baris | SKU tersimpan berubah setelah server merespons; pemuatan detail berikutnya menampilkan nilai baru pada UUID varian yang sama. |
+| Varian pernah menerima stok lalu saldonya menjadi nol | Buka aksi SKU | SKU dan kombinasi tampil baca-saja dengan alasan kunci; tidak ada aksi perubahan yang dapat dikirim. |
+| Detail produk menampilkan tiga opsi nilai produk yang sama dan URL media valid | Tambah media lalu tautkan ke dua nilai opsi | Media tersimpan sebagai milik produk; detail menampilkan kedua tautan dan urutan media tetap menurut waktu/ID. |
+| Media pertama tertaut ke dua nilai; media kedua tertaut pada satu nilai yang sama | Kosongkan seluruh pilihan media kedua dan simpan | Tautan media kedua dilepas saja; relasi media pertama tetap ada dan media tetap milik produk. |
+| Pengelola memasukkan URL yang bukan HTTP/HTTPS atau nilai opsi bukan milik produk | Simpan media/tautan | UI memberi error pada kontrol terkait atau menampilkan `400`; input/tautan sebelumnya tetap terlihat dan tidak terjadi perubahan parsial. |
+| Draft memiliki varian tetapi harga belum diisi | Pilih **Terbitkan** | UI menjelaskan harga masih diperlukan; status tetap Draft dan produk tidak muncul di storefront. |
+| Draft memiliki harga rupiah dan setidaknya satu varian | Konfirmasi **Terbitkan** | Status menjadi Terbit setelah respons sukses; produk muncul pada daftar dan URL detail toko yang dipetakan. |
+| Produk Terbit terlihat di storefront | Konfirmasi **Tarik ke Draft**, lalu muat ulang daftar dan URL detail publik | Status admin menjadi Draft; produk hilang dari daftar dan detail publik memberi hasil setara 404; data admin tetap ada. |
+| Produk berstatus Draft dan memenuhi syarat | Terbitkan kembali | Status menjadi Terbit dan storefront menampilkan produk yang sama dengan ID produk/varian tetap. |
+| Akun hanya memiliki `catalog.read` | Buka detail lalu coba mencari aksi ubah/terbit | Detail dapat dibaca, kontrol mutasi tidak tersedia; pemanggilan mutasi yang ditolak `403` tidak mengubah data. |
+| Akun tenant B membuka ID produk tenant A atau kategori/nilai opsi lintas tenant | Buka detail atau coba menyimpan referensi | Target tak tersedia menampilkan 404 atau referensi body mendapat 400 sesuai kontrak; UI tidak mengungkap data tenant A dan data tetap utuh. |
+
+## Dependensi dan batas
+
+- Primary Category sudah ditetapkan pada `products.primary_category_id` dan relasinya. UI selalu mengirim kategori beserta primary dalam satu operasi; jangan membuka produk tanpa kategori utama.
+- URL foto disimpan langsung; unggah file, Brands, Collections, Option Library, harga per varian, dan pencarian/filter katalog lanjutan di luar cakupan.
+- API adalah sumber kebenaran untuk tenant, permission, SKU final, konflik serentak, dan kesiapan publikasi. UI mengikuti status dan pesan server, tidak menambah aturan bisnis atau endpoint.
+- Prototype Produk saat ini baru menunjukkan pencarian nama/SKU, tabel statis, navigasi detail, dan fakta produk dasar. Bagian opsi/varian/media serta publikasi di atas adalah rancangan implementasi yang belum tersedia pada prototipe.
+</script>
 <script type="text/markdown" data-doc="design-notes/tenant-admin-sku-selection.md">
 # Desain UI — Pemilihan produk, varian, dan SKU (UI-SKU-PATTERN)
 
@@ -1141,6 +1260,241 @@ Dg!Platform-c46efef032a244149ef123d3dacae735
 | Roti Rumah Demo | Roti | Roti Sourdough | `RTR001` | IDR 42.000 | 18 |
 
 Setiap tenant memiliki satu akun pemilik, satu akun staf operasional, satu produk terbit, dan satu penerimaan stok awal. Login pemilik/staf memakai URL tenant masing-masing.
+</script>
+<script type="text/markdown" data-doc="guides/railway-deployment.md">
+# Deploy Dagantara ke Railway
+
+Mulai dari environment Railway `staging` yang mengikuti branch GitHub `dev`. Panduan ini menjalankan Spring Boot, PostgreSQL, dan tiga aplikasi Angular melalui satu domain HTTPS. Setelah smoke test lulus, ulangi setup di environment produksi dengan branch rilis, database, volume, domain, dan secret tersendiri.
+
+| Service | Sumber | Akses |
+| --- | --- | --- |
+| `Postgres` | Template PostgreSQL Railway | Jaringan privat |
+| `Backend` | Repo pada root `/backend`, Dockerfile Java 25 yang sudah tersedia | Jaringan privat, port `8080` |
+| `Web` | Repo pada root `/frontend`, Dockerfile dan Caddyfile dari panduan ini | Domain publik HTTPS, port internal `8080` |
+
+`Web` melayani Platform Admin di `/login`, Tenant Admin di `/{shopSlug}/admin`, serta Storefront di `/{shopSlug}/products`. Browser mengakses API melalui domain yang sama. Caddy meneruskan hostname dan path lengkap agar backend bisa membedakan platform dari tenant.
+
+## 1. Siapkan build frontend
+
+Siapkan akses GitHub ke repository, project Railway, PostgreSQL client `psql`, Railway CLI terbaru, dan OpenSSL. Pasang CLI dengan `npm install -g @railway/cli@latest` bila menggunakan npm. Pastikan `railway connect --help` menampilkan opsi `--ssh`. Untuk mengisi hash password Admin Platform pertama, gunakan `htpasswd`, misalnya dari paket `apache2-utils` pada Debian, Ubuntu, atau WSL. [Railway CLI](https://docs.railway.com/cli) · [Koneksi PostgreSQL lewat Railway CLI](https://docs.railway.com/cli/connect)
+
+Dari root repository, buat `frontend/Dockerfile` dengan isi berikut. Opsi `--deploy-url` memisahkan aset tiap aplikasi, sementara Angular tetap menangani rute pada domain yang sama.
+
+```dockerfile
+FROM node:24.15.0-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm install --global npm@11.12.1 && npm ci
+COPY angular.json tsconfig.json .postcssrc.json ./
+COPY apps ./apps
+RUN npm run build:platform-admin -- --deploy-url /_assets/platform-admin/ \
+    && npm run build:tenant-admin -- --deploy-url /_assets/tenant-admin/ \
+    && npm run build:storefront -- --deploy-url /_assets/storefront/
+
+FROM caddy:2.11-alpine
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist/platform-admin/browser/ /srv/platform-admin/
+COPY --from=build /app/dist/tenant-admin/browser/ /srv/tenant-admin/
+COPY --from=build /app/dist/storefront/browser/ /srv/storefront/
+EXPOSE 8080
+```
+
+Buat `frontend/Caddyfile` berikut. Railway menangani TLS publik. Caddy meneruskan permintaan ke backend privat dengan skema publik HTTPS dan port 443. Blok API diletakkan sebelum fallback Angular supaya respons API, termasuk error, tetap berasal dari Spring Boot.
+
+```caddyfile
+http://:{$PORT:8080} {
+    @backend path_regexp backend ^/(?:[^/]+/)?(?:api(?:/|$)|admin/store-settings$)|^/actuator/health$
+    @tenantAdmin path_regexp tenantAdmin ^/[^/]+/admin(?:/|$)
+    @platformAdmin path / /login /login/
+
+    route {
+        handle @backend {
+            reverse_proxy {$BACKEND_ADDR:127.0.0.1:8081} {
+                header_up -Forwarded
+                header_up -X-Forwarded-Host
+                header_up X-Forwarded-Proto https
+                header_up X-Forwarded-Port 443
+            }
+        }
+
+        handle_path /_assets/* {
+            root * /srv
+            file_server
+        }
+
+        handle @tenantAdmin {
+            root * /srv/tenant-admin
+            rewrite * /index.html
+            file_server
+        }
+
+        handle @platformAdmin {
+            root * /srv/platform-admin
+            rewrite * /index.html
+            file_server
+        }
+
+        handle {
+            root * /srv/storefront
+            rewrite * /index.html
+            file_server
+        }
+    }
+}
+```
+
+Commit kedua file dan push atau merge ke branch yang akan dipilih Railway, misalnya `dev`. Cek di GitHub bahwa branch tersebut memuat keduanya. [Build Angular](https://angular.dev/cli/build) · [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+## 2. Buat environment dan service Railway
+
+1. Buka dashboard Railway, buat project, lalu pilih atau buat environment `staging`.
+2. Dari canvas environment tersebut pilih **New → Database → PostgreSQL**. Gunakan nama service `Postgres` dan tunggu deployment database aktif. Pakai jaringan privat untuk koneksi backend dan SSH untuk migrasi.
+3. Tambahkan dua service dari repository GitHub yang sama dan beri nama `Backend` serta `Web`. Di **Settings → Source**, pilih branch `dev` di kedua service. Isi **Root Directory** mengikuti tabel di bawah. Biarkan **Build Command** dan **Start Command** kosong agar Railway memakai Dockerfile dan perintah bawaan image.
+4. Pada `Web`, buka **Settings → Networking → Public Networking → Generate Domain**. Jika diminta, pilih target port `8080`. Salin hostname yang muncul untuk konfigurasi `Backend`. Aktifkan domain publik hanya pada `Web`.
+5. Di pengaturan deploy kedua service, isi **Healthcheck Path** dengan `/actuator/health`. Health check `Web` diteruskan ke backend. Deployment awal dapat gagal sampai variabel dan skema database siap. Selesaikan tiga bagian berikutnya sebelum memeriksa hasil deployment.
+
+| Service | Root Directory | Watch Paths |
+| --- | --- | --- |
+| `Backend` | `/backend` | `/backend/**` |
+| `Web` | `/frontend` | `/frontend/**` |
+
+Nama environment Railway, branch Git, dan profil Spring diatur secara terpisah. Pola **Watch Paths** dimulai dari root repository. [Monorepo Railway](https://docs.railway.com/deployments/monorepo) · [Dockerfile Railway](https://docs.railway.com/builds/dockerfiles) · [Domain publik](https://docs.railway.com/networking/public-networking) · [Health check](https://docs.railway.com/deployments/healthchecks)
+
+## 3. Terapkan migrasi PostgreSQL sebelum startup
+
+Jalankan perintah berikut dari root checkout yang sama dengan kode yang akan dideploy. Siapkan file pengarah sementara untuk database kosong. Setelah `railway link`, pilih project yang baru dibuat.
+
+```powershell
+railway login
+railway link
+Set-Location backend
+
+$migrationScript = New-TemporaryFile
+$migrationLines = @('\set ON_ERROR_STOP on', '\conninfo')
+$migrationLines += Get-ChildItem src/main/resources/db -Filter '*.sql' |
+    Where-Object { $_.Name -match '^\d{2}-' } |
+    Sort-Object Name |
+    ForEach-Object { "\i 'src/main/resources/db/$($_.Name)'" }
+Set-Content -LiteralPath $migrationScript.FullName -Value $migrationLines -Encoding Ascii
+$migrationPath = $migrationScript.FullName.Replace('\', '/')
+Write-Output "\i '$migrationPath'"
+
+railway connect Postgres --environment staging --ssh
+```
+
+Di prompt `psql`, jalankan `\conninfo` untuk memastikan koneksi menuju database staging. Salin perintah `\i '...'` yang dicetak PowerShell. Skrip menerapkan file bernomor `01-platform-accounts.sql` sampai `13-cart-management.sql` secara berurutan dan berhenti pada error pertama. Periksa bahwa migrasi terakhir mencapai `COMMIT`, lalu keluar dengan `\q`. Hapus file pengarah sementara dengan `Remove-Item -LiteralPath $migrationScript.FullName`.
+
+Untuk database yang sudah berisi skema, buat backup, cocokkan riwayat perubahan, dan jalankan hanya file bernomor yang belum diterapkan. Jika eksekusi berhenti, cek migrasi terakhir yang sudah `COMMIT`, perbaiki masalahnya, dan lanjutkan dari file yang gagal. Aplikasi memakai `ddl-auto: none` dan skema dikelola lewat SQL manual. [Urutan migrasi backend](../../backend/README.md#setup-admin-platform-pertama-um-07) · [Backup volume Railway](https://docs.railway.com/volumes/backups)
+
+## 4. Konfigurasi service dan bootstrap Admin Platform
+
+Di **Variables** service `Backend`, masukkan nilai berikut. Referensi `${{Postgres.*}}` memakai nama service yang dibuat sebelumnya. Ganti hostname contoh dengan domain `Web` dari langkah 2, tanpa `https://`, port, atau path.
+
+| Variabel | Nilai staging |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `staging` |
+| `PORT` | `8080` |
+| `DB_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` |
+| `DB_USERNAME` | `${{Postgres.PGUSER}}` |
+| `DB_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
+| `APP_PLATFORM_HOST` | `dagantara-staging.up.railway.app` sebagai contoh |
+| `APP_JWT_SECRET_BASE64` | Hasil `openssl rand -base64 48`. Buat nilai baru untuk setiap environment. |
+| `SERVER_FORWARD_HEADERS_STRATEGY` | `native` |
+| `SERVER_TOMCAT_REMOTEIP_PROTOCOL_HEADER` | `X-Forwarded-Proto` |
+| `APP_STORE_SETTINGS_LOGO_DIRECTORY` | `/data/store-logos` |
+| `APP_BOOTSTRAP_USERNAME` | Username Admin Platform pertama yang dipilih |
+| `APP_BOOTSTRAP_PASSWORD_HASH` | Hash BCrypt cost 12 dari perintah di bawah |
+
+```sh
+htpasswd -nBC 12 bootstrap
+```
+
+Masukkan password admin ketika diminta lalu salin bagian sesudah `bootstrap:` ke Railway. Pertahankan semua karakter `$` pada hash. Simpan secret dan hash di Variables Railway. Pada deploy pertama setelah migrasi, backend membuat akun `SUPERADMIN`. Setelah login berhasil, hapus kedua variabel `APP_BOOTSTRAP_*` dan deploy ulang. [Bootstrap UM-07](../../backend/README.md#setup-admin-platform-pertama-um-07)
+
+Di **Variables** service `Web`, isi `PORT=8080` dan `BACKEND_ADDR=${{Backend.RAILWAY_PRIVATE_DOMAIN}}:${{Backend.PORT}}`. Biarkan `APP_CORS_ALLOWED_ORIGINS` kosong di backend karena browser memakai origin `Web` untuk semua aplikasi dan API. Tomcat menggunakan header skema dan port dari Caddy melalui jaringan privat, agar pengecekan origin dan atribut `Secure` pada cookie keranjang bekerja. Caddy mempertahankan header `Host` asli. [Referensi variabel Railway](https://docs.railway.com/variables/reference) · [Forwarded headers Spring Boot](https://docs.spring.io/spring-boot/3.5/how-to/webserver.html) · [Kontrak keranjang](../specs/cart-management.md#kontrak-http-cart)
+
+## 5. Pasang volume logo dan deploy
+
+1. Tambahkan volume ke service `Backend` dengan mount path `/data`. Gunakan satu replika backend untuk susunan dengan volume lokal ini. Aktifkan backup pada volume PostgreSQL dan volume logo bila tersedia di plan yang dipakai.
+2. Image backend menjalankan Java sebagai user `app`. Untuk volume baru yang dimiliki root, isi sementara `RAILWAY_RUN_UID=0` pada `Backend`. Terapkan konfigurasi dan trigger deploy setelah migrasi database selesai.
+3. Setelah `Backend` aktif, jalankan `railway ssh --service Backend --environment staging`. Railway CLI dapat meminta registrasi SSH key. Di shell container, jalankan perintah berikut.
+
+```sh
+id
+mkdir -p /data/store-logos
+chown app:app /data/store-logos
+chmod 750 /data/store-logos
+exit
+```
+
+4. Hapus `RAILWAY_RUN_UID` dan deploy ulang `Backend`. Sambungkan lagi ke container dan jalankan `id` serta `test -w /data/store-logos`. Proses harus kembali berjalan sebagai user `app` dan cek akses tulis harus berhasil. Terapkan perubahan pada `Web` dan deploy ulang jika deployment sebelumnya gagal saat backend belum siap.
+
+Volume mempertahankan logo saat container diganti. Redeploy service dengan volume dapat menyebabkan jeda layanan singkat. Metadata logo tersimpan di PostgreSQL, jadi sertakan kedua volume dalam rencana backup dan pemulihan. [Volume Railway](https://docs.railway.com/volumes) · [Railway SSH](https://docs.railway.com/cli/ssh)
+
+## 6. Verifikasi deployment
+
+Sesuaikan domain pada contoh PowerShell dengan domain `Web`. Cek bahwa health adalah HTTP 200 dengan `status: UP` dan halaman platform bisa dibuka.
+
+```powershell
+$baseUrl = 'https://dagantara-staging.up.railway.app'
+Invoke-RestMethod "$baseUrl/actuator/health"
+Invoke-WebRequest -UseBasicParsing "$baseUrl/login" | Select-Object StatusCode
+```
+
+Platform Admin pada checkout ini masih berupa halaman pembuka. Verifikasi akun bootstrap dan buat tenant uji melalui API. Contoh ini memakai kredensial yang dimasukkan lewat prompt dan menyimpan respons di variabel PowerShell sesi tersebut.
+
+```powershell
+$credential = Get-Credential -Message 'Admin Platform Railway staging'
+$loginBody = @{
+    username = $credential.UserName
+    password = $credential.GetNetworkCredential().Password
+} | ConvertTo-Json
+$login = Invoke-RestMethod "$baseUrl/api/v1/auth/login" -Method Post `
+    -ContentType 'application/json' -Body $loginBody
+Remove-Variable loginBody, credential
+
+$shopSlug = 'kopi-staging'
+$tenantBody = @{
+    storeName = 'Kopi Staging'
+    phoneNumber = (Read-Host 'Nomor telepon toko uji')
+    ownerUsername = 'pemilik-kopi-staging'
+    loginUrl = "$baseUrl/$shopSlug"
+    loginUrlReady = $true
+} | ConvertTo-Json
+$tenant = Invoke-RestMethod "$baseUrl/api/v1/tenants" -Method Post `
+    -Headers @{ Authorization = "Bearer $($login.data.accessToken)" } `
+    -ContentType 'application/json' -Body $tenantBody
+Remove-Variable login, tenantBody
+$tenant.data | Select-Object tenantId, ownerUsername, loginUrl
+```
+
+Pilih slug unik untuk setiap tenant dan hindari nama jalur publik seperti `login` dan `api`. `loginUrl` berisi URL dasar toko, misalnya `https://dagantara-staging.up.railway.app/kopi-staging`. Password sementara tersedia di `$tenant.data.temporaryPassword`. Gunakan secara privat untuk login pertama lalu ganti password dan login ulang. Hapus variabel `tenant` dari sesi setelah selesai. [Kontrak provisioning dan login tenant](../../backend/README.md#pengajuan-dan-onboarding-tenant-um-02-um-06-um-08-um-11)
+
+| Yang diperiksa | Hasil yang diharapkan |
+| --- | --- |
+| `/{shopSlug}/admin/tim-akses/staf` dibuka langsung dan di-refresh | Tenant Admin dimuat, login pemilik berhasil, dan daftar Staf memakai konteks tenant yang benar. |
+| `/{shopSlug}/products` lalu `/{shopSlug}/api/v1/storefront/products` | Halaman katalog dan respons JSON tampil untuk slug yang sudah diprovisikan. Tenant baru dapat memiliki katalog kosong. |
+| `/slug-tidak-terdaftar/api/v1/storefront/products` | Backend mengembalikan HTTP 404. Ulangi dengan tenant uji kedua untuk memeriksa isolasi akun dan data. |
+| `PUT /{shopSlug}/api/v1/storefront/cart/items/{variantId}` dengan `{"quantity":1}`, varian terbit dan berstok, serta sesi browser baru | Pada HTTPS, respons pertama memuat `Set-Cookie` dengan `Secure`, `HttpOnly`, `SameSite=Lax`, dan `Path=/{shopSlug}`. Pembacaan berikutnya melalui `GET /{shopSlug}/api/v1/storefront/cart` menampilkan item yang sama. |
+| Upload logo melalui `/{shopSlug}/admin/store-settings`, lalu redeploy `Backend` | Halaman Spring Boot dapat dibuka dari URL toko dan logo tetap tersedia melalui URL `/{shopSlug}/api/v1/storefront/logo/{logoId}` yang dikembalikan API pengaturan toko. |
+
+Untuk skenario API bertoken dan skenario lintas tenant, gunakan database uji terisolasi dan ikuti penyiapan fixture yang sesuai. [Skenario penerimaan aplikasi](../planning/mvp-acceptance.md) · [Skenario keranjang](../specs/cart-management.md#testing-decisions) · [Skenario Store Settings](../specs/store-settings.md#testing-decisions)
+
+## 7. Rilis berikutnya dan penanganan masalah
+
+- Sebelum rilis yang mengubah skema, buat backup PostgreSQL dan volume logo. Jalankan migrasi baru sesuai urutan dan kompatibilitasnya dengan versi aplikasi yang masih aktif. Rencanakan jendela pemeliharaan jika migrasi dan pergantian versi harus berurutan.
+- Railway dapat membangun ulang service ketika branch terhubung menerima commit yang cocok dengan **Watch Paths**. Untuk produksi, promosikan commit yang lolos staging dan cek SHA di **Deployments**. Jika harus rollback, pilih deployment sebelumnya yang kompatibel dengan skema saat ini dan cek kembali variabelnya karena Railway juga memulihkan nilai variabel deployment tersebut. Migrasi PostgreSQL dan perubahan file volume memerlukan pemulihan tersendiri.
+- Untuk custom domain, tambahkan domain pada `Web` dan ikuti instruksi DNS Railway. Jika hostname platform berubah, perbarui `APP_PLATFORM_HOST` dan rencanakan pemindahan pemetaan URL tenant yang sudah tersimpan sebelum mengganti alamat publik. [GitHub autodeploy](https://docs.railway.com/deployments/github-autodeploys) · [Aksi deployment](https://docs.railway.com/deployments/deployment-actions) · [Domain Railway](https://docs.railway.com/networking/domains)
+
+| Gejala | Pemeriksaan |
+| --- | --- |
+| Build mendeteksi runtime yang salah | Cocokkan branch, **Root Directory**, dan keberadaan `Dockerfile`. Periksa pesan deteksi Dockerfile pada build log. |
+| Health timeout, HTTP 502, atau `Application failed to respond` | Cek deploy log `Backend`, nilai `PORT`, target port domain `Web`, dan referensi `BACKEND_ADDR`. Pastikan service berada dalam environment yang sama. |
+| `relation does not exist` atau login bootstrap gagal | Cocokkan database target di `DB_URL` dengan `\conninfo`. Periksa hasil migrasi, format BCrypt, dan bahwa kedua variabel bootstrap terisi saat startup pertama. |
+| API mendapat HTML atau refresh halaman gagal | Cek urutan blok Caddy, path API dengan prefiks tenant, dan bahwa ketiga build memakai `--deploy-url` sesuai direktori aset pada Dockerfile. |
+| Tenant aktif mendapat 404 atau login masuk konteks yang salah | Cocokkan `Host`, `APP_PLATFORM_HOST`, dan `loginUrl` hasil provisioning. Pastikan Caddy meneruskan path dan hostname asli. |
+| Mutasi cart 403 atau cookie tanpa `Secure` | Gunakan HTTPS di domain `Web`. Cek header skema dan port yang dikirim Caddy, konfigurasi Tomcat, dan origin request di browser. |
+| Upload logo gagal atau logo hilang setelah redeploy | Periksa mount `/data`, `APP_STORE_SETTINGS_LOGO_DIRECTORY`, dan akses tulis user `app`. |
 </script>
 <script type="text/markdown" data-doc="guides/skill-guide.md">
 # Panduan Penggunaan Skill
@@ -1645,7 +1999,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Tenant Admin
 
-- [ ] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-dokumen)
+- [x] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Desain UI](../design-notes/tenant-admin-product-catalog-ui.md) · [Prompt](progress-prompts.md#ui-catalog-dokumen)
 - [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
 - [ ] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-dokumen)
 - [ ] `UI-INVENTORY` · Implementasi · Penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-implementasi)
@@ -2287,6 +2641,8 @@ Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo
 Tuliskan skenario browser dalam format kondisi → aksi → hasil.
 Tautkan hasil ke baris Dokumen UI-CATALOG di @docs/planning/progress.md.
 ```
+
+Hasil: [Desain UI Katalog Produk Tenant Admin](../design-notes/tenant-admin-product-catalog-ui.md), dengan rincian per tiket pada [Product 01](../tickets/product-management/01-katalog-draft-dan-sku.md#desain-ui), [Product 02](../tickets/product-management/02-media-dan-tautan-opsi.md#desain-ui), dan [Product 03](../tickets/product-management/03-publikasi-dan-storefront.md#desain-ui).
 
 ### UI-CATALOG-IMPLEMENTASI
 
@@ -2971,6 +3327,7 @@ Draf spec ditautkan dari todo pembahasannya di [Progres Modul](planning/progress
 
 - [Aturan kerja repository](../AGENTS.md) memuat sumber requirement, invarian domain, dan alur verifikasi.
 - [Panduan Penggunaan Skill](guides/skill-guide.md) memuat alur pembahasan, desain, implementasi, dan contoh prompt.
+- [Deploy Dagantara ke Railway](guides/railway-deployment.md) mencakup PostgreSQL, backend, tiga aplikasi frontend, dan verifikasi deployment.
 
 ## Regenerasi viewer
 
@@ -4470,6 +4827,10 @@ Maven lulus 23 tes PostgreSQL, termasuk 14 tes Inventory dan 9 tes katalog. Brun
 
 Spec induk: [Product Management](../../specs/product-management.md)
 
+## Desain UI
+
+[Katalog Produk Tenant Admin — Draft, kategori, opsi, varian, dan SKU](../../design-notes/tenant-admin-product-catalog-ui.md#alur-membuat-dan-menyunting-draft) (PM-01, PM-02, PM-05, PM-06; PM-AT-01, PM-AT-02, PM-AT-05, PM-AT-06, PM-AT-09).
+
 Status: done
 
 ## What to Build
@@ -4527,6 +4888,10 @@ Maven menjalankan enam tes PostgreSQL. Bruno CLI 4.3.0 menjalankan Product 01 de
 
 Spec induk: [Product Management](../../specs/product-management.md)
 
+## Desain UI
+
+[Katalog Produk Tenant Admin — Media](../../design-notes/tenant-admin-product-catalog-ui.md#alur-media) (PM-03, PM-04; PM-AT-01, PM-AT-03, PM-AT-04).
+
 Status: done
 
 ## What to Build
@@ -4572,6 +4937,10 @@ bru run product-management/02-media-dan-tautan-opsi --env Local --env-var baseUr
 # Product 03 — Publikasi dan storefront tenant
 
 Spec induk: [Product Management](../../specs/product-management.md)
+
+## Desain UI
+
+[Katalog Produk Tenant Admin — Penerbitan dan penarikan](../../design-notes/tenant-admin-product-catalog-ui.md#penerbitan-dan-penarikan) (PM-07, PM-08; PM-AT-07, PM-AT-08, PM-AT-09).
 
 Status: done
 

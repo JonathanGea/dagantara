@@ -39,6 +39,7 @@ Draf spec ditautkan dari todo pembahasannya di [Progres Modul](planning/progress
 
 - [Aturan kerja repository](../AGENTS.md) memuat sumber requirement, invarian domain, dan alur verifikasi.
 - [Panduan Penggunaan Skill](guides/skill-guide.md) memuat alur pembahasan, desain, implementasi, dan contoh prompt.
+- [Deploy Dagantara ke Railway](guides/railway-deployment.md) mencakup PostgreSQL, backend, tiga aplikasi frontend, dan verifikasi deployment.
 
 ## Regenerasi viewer
 

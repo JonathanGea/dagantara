@@ -42,6 +42,8 @@ For Docker, `DB_URL` must point to a PostgreSQL host reachable from the containe
 
 ## Deploy backend ke Railway
 
+Untuk deployment Backend dan ketiga aplikasi Angular melalui satu hostname, ikuti [Deploy Dagantara ke Railway](../docs/guides/railway-deployment.md).
+
 ### Pilih environment dan profil Spring
 
 Pilih environment dari dropdown proyek Railway sebelum membuka service backend. Environment tersebut menentukan kumpulan service dan variabel yang digunakan, termasuk database. Pilih branch Git yang dideploy pada **Settings → Source** untuk service di environment tersebut. [Environment Railway](https://docs.railway.com/environments) · [Service source](https://docs.railway.com/services#service-source)
@@ -77,7 +79,7 @@ Salin [railway.env.example.json](railway.env.example.json) ke **Variables → Ra
 - Isi `APP_JWT_SECRET_BASE64` dengan hasil `openssl rand -base64 48`. Simpan nilainya di Railway.
 - Buat domain publik untuk service backend agar `RAILWAY_PUBLIC_DOMAIN` tersedia. `APP_PLATFORM_HOST` berisi hostname yang dipakai untuk akses platform. Isi `APP_CORS_ALLOWED_ORIGINS` dengan origin frontend jika berbeda dari origin backend. Spring Boot membaca `PORT` yang disediakan Railway. [Referensi variabel Railway](https://docs.railway.com/variables/reference) · [Port dan health check](https://docs.railway.com/deployments/healthchecks)
 - Isi kedua variabel `APP_BOOTSTRAP_*` saat membuat Admin Platform pertama. Gunakan username dan hash BCrypt cost 12. Setelah akun dibuat, hapus kedua variabel dari Railway. Ikuti [panduan setup admin](#setup-admin-platform-pertama-um-07).
-- Sebelum startup, terapkan migrasi PostgreSQL yang belum dijalankan dari [User Management](#setup-admin-platform-pertama-um-07), [Product dan Inventory Management](#migrasi-product-dan-inventory-management), [Store Settings](#migrasi-store-settings), [Tenant Management](#migrasi-tenant-management), dan [Cart Management](#migrasi-cart-management). Jika menggunakan `backend/Dockerfile`, sesuaikan tahap build dan runtime ke Java 25. Proyek menargetkan Java 25 dan Dockerfile saat ini masih menggunakan Java 21.
+- Sebelum startup, terapkan migrasi PostgreSQL yang belum dijalankan dari [User Management](#setup-admin-platform-pertama-um-07), [Product dan Inventory Management](#migrasi-product-dan-inventory-management), [Store Settings](#migrasi-store-settings), [Tenant Management](#migrasi-tenant-management), dan [Cart Management](#migrasi-cart-management). `backend/Dockerfile` memakai Java 25 pada tahap build dan runtime.
 
 ## Setup Admin Platform pertama (UM-07)
 
