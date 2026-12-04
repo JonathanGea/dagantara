@@ -1966,7 +1966,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 ## Tenant Admin
 
 - [x] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Desain UI](../design-notes/tenant-admin-product-catalog-ui.md) · [Prompt](progress-prompts.md#ui-catalog-dokumen)
-- [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
+- [x] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi) <a id="ui-catalog"></a> · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-catalog)
 - [ ] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-dokumen)
 - [ ] `UI-INVENTORY` · Implementasi · Penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-implementasi)
 - [ ] `UI-IDENTITY` · Dokumen · Desain formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-dokumen)
@@ -3250,6 +3250,21 @@ Laporan HTML: [smoke](http://127.0.0.1:9323/smoke-final-20261203-111742-580.html
 - **Cara mencoba ulang.** Siapkan database disposable mengikuti perintah di atas, apply seluruh migrasi, muat fixture, lalu tambahkan 25 akun staf tenant A. Jalankan backend pada `8081` dan Tenant Admin pada `4303`; buka `http://localhost:4303/tenant-a/admin/tim-akses/staf` dan `http://localhost:4303/tenant-b/admin/tim-akses/staf`. Gunakan password acak fixture untuk pemilik/staf; ganti password akun `aa-temporary` ketika diminta. Untuk AA-AT-06, login sebagai pemilik dan cabut/pulihkan `users.read` pada role `AA_MANAGER` melalui layar Role/API, kemudian navigasi dari Produk kembali ke Staf atau pindah kembali ke tab sesi manager. Jangan gunakan database lokal persisten untuk fixture uji.
 - **Hasil.** Build dan skenario UI wajib lulus. Bukti ini memenuhi login pemilik dan staf, ganti password sementara, pagination, reload, perubahan izin saat navigasi dan refresh akses ketika dokumen aktif, serta penolakan sesi pada URL toko lain. Tidak ada kegagalan skenario yang tersisa.
 - **Catatan kontrak.** `POST /api/v1/auth/password` menerima `newPassword`; sesi sementara harus masuk ulang dengan password baru untuk memperoleh sesi biasa. Respons akun tiket 04 hanya menyediakan `username`, bukan nama tampilan.
+
+### Bukti UI-CATALOG
+
+[Spec Product Management](../specs/product-management.md) · [Desain UI katalog](../design-notes/tenant-admin-product-catalog-ui.md) · [Pola UI-SKU-PATTERN](../design-notes/tenant-admin-sku-selection.md)
+
+- **Tanggal dan branch.** 2026-12-04; `jonathan/feat-tenant-catalog-ui`, fast-forward dari `origin/dev` ke `dd8e1b2` sebelum implementasi.
+- **Build.** Dari `frontend/`, `npm ci --no-audit --no-fund` memasang 257 paket dan `npm run build:tenant-admin` selesai sukses. `git diff --check` bersih.
+- **Backend dan database.** Backend lokal sehat pada `http://localhost:8081`; PostgreSQL 16 fixture terisolasi `Dagantara-UICatalog` pada port `15433`, migrasi 01-13 diterapkan, fixture Product 03 dimuat. Tenant Admin berjalan pada `http://localhost:4303` melalui proxy sementara ke backend.
+- **PM-01/PM-02/PM-05/PM-06.** Browser membuat kategori `Kaos` dan produk Draft tanpa harga. Produk beropsi Warna menyimpan varian AUTO; produk kedua menyimpan dua dimensi sesuai urutan Warna lalu Ukuran. Pratinjau `KMS-HTM-M` dan SKU final server tampil pada daftar. Pencarian `kms-htm-m` menemukan satu hasil tanpa membedakan kapitalisasi.
+- **PM-03/PM-04.** Browser menyimpan URL HTTPS sebagai media produk, menautkannya ke nilai `Hitam`, lalu membaca kembali tautan pada kartu media. Media dan relasi tetap terlihat setelah navigasi detail.
+- **PM-07/PM-AT-07.** Percobaan terbit tanpa harga ditolak HTTP 409 dan status tetap Draft. Setelah harga Rp85.000 disimpan, produk terbit dan muncul pada `GET /pm03/api/v1/storefront/products`. Penarikan mengubah status admin ke Draft dan detail publik mengembalikan HTTP 404; data admin, kategori, varian, dan media tetap ada. Produk diterbitkan kembali dan kembali terlihat pada daftar publik.
+- **PM-AT-09.** `pm03-reader` dapat membaca detail. Pembuatan kategori ditolak HTTP 403, request katalog tanpa login ditolak HTTP 401, dan pembacaan ulang menunjukkan status, kategori, serta varian tidak berubah.
+- **Tampilan responsif.** Daftar dicoba pada viewport 390 x 844 px. Console browser tidak menunjukkan error runtime aplikasi.
+- **Cara mencoba.** Buka [Tenant Admin UI-CATALOG](http://localhost:4303/pm03/admin/katalog/produk). Masuk dengan akun fixture `pm03-manager` yang dibuat pada database uji lokal. Pilih `Tambah produk`, pilih kategori, isi nama dan opsi, lalu `Simpan Draft`. Pada detail, daftarkan varian, simpan media dan tautan nilainya, isi harga pada `Edit detail`, lalu pilih `Terbitkan`. Storefront API fixture berada pada `http://localhost:8081/pm03/api/v1/storefront/products`. Password uji tidak disimpan di repository.
+- **Batas bukti.** Penerimaan UI di atas membuktikan alur inti dan penolakan permission; seluruh kasus lintas tenant, konflik SKU bersamaan, kunci SKU setelah penerimaan, dan galeri storefront mengikuti pilihan telah diverifikasi pada tiket API/backend terkait, bukan diulang dalam sesi UI ini.
 </script>
 <script type="text/markdown" data-doc="README.md">
 # Dagantara
