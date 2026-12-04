@@ -7,7 +7,16 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 ## Lanjutkan
 
 - [ ] `CHK-DATA` · Dokumen · Data wajib checkout tamu · [Prompt](progress-prompts.md#chk-data) <a id="checkout-management"></a>
-- Prasyarat mulai terpenuhi: CM-01–CM-03 disetujui dan CART-06 disepakati. CHK-DATA dapat dibahas paralel dengan API Cart; lihat [peta dependensi](development-dependencies.md#pekerjaan-awal-mvp).
+- Prasyarat terpenuhi: CM-01–CM-03 dan CART-06 sudah disepakati. Implementasi API Cart juga sudah selesai. Lihat [peta dependensi](development-dependencies.md#pekerjaan-awal-mvp).
+
+Jalur berikut juga siap dimulai secara terpisah berdasarkan prasyarat di [peta dependensi](development-dependencies.md#prasyarat-untuk-todo):
+
+- `1A` — desain layout Platform Admin. Prasyarat 0B dan 0C sudah selesai.
+- `UI-CATALOG` — implementasi pengelolaan produk. Desain UI, akses Tenant Admin, pola SKU, dan API Product sudah tersedia.
+- `UI-INVENTORY` dan `UI-IDENTITY` — desain alur stok dan identitas toko. Akses Tenant Admin, pola SKU untuk stok, serta API Inventory dan Store Settings sudah tersedia. Implementasi masing-masing mengikuti desain yang disepakati.
+- Setelah `1A`, jalur `UI-PA-ACCESS` dapat dimulai; `FE-SMOKE`, sumber izin efektif, dan backend User Management sudah tersedia. `UI-PA-ACCOUNTS`, `UI-ONBOARD`, dan `UI-TENANTS` mengikuti `UI-PA-ACCESS`.
+
+Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTRACT` dan `ADR-SPEC` dapat dibahas paralel. Pekerjaan sesudahnya masih bergantung pada kontrak tersebut dan keputusan DEP-03, DEP-05, DEP-06, serta DEP-07. `SF-SPEC` dan penerimaan MVP belum siap karena menunggu integrasi transaksi `TX-AT` dan `CUS-AT`.
 
 ## Backend transaksi
 
