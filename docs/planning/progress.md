@@ -38,7 +38,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 ## Tenant Admin
 
 - [x] `UI-CATALOG` · Dokumen · Desain pengelolaan produk · [Desain UI](../design-notes/tenant-admin-product-catalog-ui.md) · [Prompt](progress-prompts.md#ui-catalog-dokumen)
-- [ ] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi)
+- [x] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi) <a id="ui-catalog"></a> · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-catalog)
 - [x] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Desain UI](../design-notes/tenant-admin-inventory-ui.md) · [Tiket 01–02](../specs/inventory-management.md#implementation-tickets) · [Prompt](progress-prompts.md#ui-inventory-dokumen)
 - [ ] `UI-INVENTORY` · Implementasi · Penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-implementasi)
 - [ ] `UI-IDENTITY` · Dokumen · Desain formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-dokumen)
@@ -46,8 +46,8 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 
 ## Platform Admin
 
-- [ ] `1A` · Dokumen · Desain layout Platform Admin · [Prompt](progress-prompts.md#1a)
-- [ ] `UI-PA-ACCESS` · Dokumen · Desain login dan daftar operator · [Prompt](progress-prompts.md#ui-pa-access-dokumen)
+- [x] `1A` · Dokumen · Desain layout Platform Admin · [Prompt](progress-prompts.md#1a) · [Desain UI](../design-notes/platform-admin-layout.md)
+- [x] `UI-PA-ACCESS` · Dokumen · Desain login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-dokumen) · [Desain UI](../design-notes/platform-admin-access-ui.md)
 - [ ] `UI-PA-ACCESS` · Implementasi · Login dan daftar operator · [Prompt](progress-prompts.md#ui-pa-access-implementasi)
 - [ ] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen)
 - [ ] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi)

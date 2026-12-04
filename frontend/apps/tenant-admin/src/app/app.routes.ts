@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { Route, Routes } from '@angular/router';
-import { ProductPreview, previewProducts } from './features/product-management/product-preview';
+import { ProductPreview } from './features/product-management/product-preview';
 import { StaffList } from './features/user-management/staff-list';
 import { navigation, productsPage, settingsPage } from './layout/navigation';
 
@@ -13,17 +13,15 @@ const sections: Route[] = navigation.flatMap((group) =>
   group.pages.map((page) => ({
     path: page.path,
     title: `${page.label} | Dagantara`,
-    component: page === productsPage ? ProductPreview : page.path === 'tim-akses/staf' ? StaffList : SectionPreview,
+    component: page === productsPage || page.path === 'katalog/kategori' ? ProductPreview : page.path === 'tim-akses/staf' ? StaffList : SectionPreview,
     data: { page, group: group.label },
   })),
 );
 
-const productDetails: Route[] = previewProducts.map((product) => ({
-  path: `${productsPage.path}/${product.slug}`,
-  title: `${product.name} | Dagantara`,
-  component: ProductPreview,
-  data: { page: productsPage, group: navigation[0].label, product },
-}));
+const productDetails: Route[] = [
+  { path: `${productsPage.path}/tambah`, title: 'Tambah produk | Dagantara', component: ProductPreview, data: { page: productsPage, group: navigation[0].label } },
+  { path: `${productsPage.path}/:productId`, title: 'Detail produk | Dagantara', component: ProductPreview, data: { page: productsPage, group: navigation[0].label } },
+];
 
 const adminRoutes: Route[] = [
   { path: '', pathMatch: 'full', redirectTo: productsPage.path },
