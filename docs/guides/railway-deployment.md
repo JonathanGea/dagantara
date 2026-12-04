@@ -1,190 +1,89 @@
 # Deploy Dagantara ke Railway
 
-Mulai dari environment Railway `staging` yang mengikuti branch GitHub `dev`. Panduan ini menjalankan Spring Boot, PostgreSQL, dan tiga aplikasi Angular melalui satu domain HTTPS. Setelah smoke test lulus, ulangi setup di environment produksi dengan branch rilis, database, volume, domain, dan secret tersendiri.
+Gunakan environment `staging` dan branch GitHub `dev`. Buat satu service dan satu domain HTTPS untuk tiap aplikasi frontend. `Backend` dan `Postgres` berkomunikasi lewat jaringan privat dalam environment yang sama.
 
-| Service | Sumber | Akses |
-| --- | --- | --- |
-| `Postgres` | Template PostgreSQL Railway | Jaringan privat |
-| `Backend` | Repo pada root `/backend`, Dockerfile Java 25 yang sudah tersedia | Jaringan privat, port `8080` |
-| `Web` | Repo pada root `/frontend`, Dockerfile dan Caddyfile dari panduan ini | Domain publik HTTPS, port internal `8080` |
+| Service | Root Directory | Domain | Halaman utama |
+| --- | --- | --- | --- |
+| `Postgres` | Template PostgreSQL Railway | Privat | |
+| `Backend` | `/backend` | Privat | |
+| `platform-admin` | `/frontend` | `platform.example.com` | `/login` |
+| `tenant-admin` | `/frontend` | `tenant.example.com` | `/admin` |
+| `storefront` | `/frontend` | `store.example.com` | `/products` |
 
-`Web` melayani Platform Admin di `/login`, Tenant Admin di `/{shopSlug}/admin`, serta Storefront di `/{shopSlug}/products`. Browser mengakses API melalui domain yang sama. Caddy meneruskan hostname dan path lengkap agar backend bisa membedakan platform dari tenant.
+## 1. Buat service dan domain
 
-## 1. Siapkan build frontend
+1. Buat project dan environment `staging`. Pilih **New → Database → PostgreSQL**, gunakan nama `Postgres`, lalu tunggu hingga aktif.
+2. Buat empat **Empty Service** sesuai tabel. Pada **Settings → Source**, set **Root Directory** dan hubungkan repo GitHub ke branch `dev` yang memuat `frontend/railway-web.mjs`. Opsional, set **Watch Paths** ke `/backend/**` atau `/frontend/**` sesuai service.
+3. Pada tiga service frontend, set **Builder** ke **Railpack**, lalu isi perintah berikut. Gunakan `PORT=8080` dan **Healthcheck Path** `/healthz` untuk ketiganya.
 
-Siapkan akses GitHub ke repository, project Railway, OpenSSL, dan Railway CLI untuk setup volume logo. Pasang CLI dengan `npm install -g @railway/cli@latest` bila menggunakan npm. Untuk membuat hash password Admin Platform pertama, gunakan `htpasswd`, misalnya dari paket `apache2-utils` pada Debian, Ubuntu, atau WSL. [Railway CLI](https://docs.railway.com/cli)
+   | Service | Build Command | Start Command |
+   | --- | --- | --- |
+   | `platform-admin` | `npm run build:platform-admin` | `node railway-web.mjs platform-admin` |
+   | `tenant-admin` | `npm run build:tenant-admin` | `node railway-web.mjs tenant-admin` |
+   | `storefront` | `npm run build:storefront` | `node railway-web.mjs storefront` |
 
-Dari root repository, buat `frontend/Dockerfile` dengan isi berikut. Opsi `--deploy-url` memisahkan aset tiap aplikasi, sementara Angular tetap menangani rute pada domain yang sama.
+4. Deploy ketiga frontend. Pada masing-masing service, buka **Settings → Networking → Public Networking → Generate Domain** dan pilih target port `8080` bila diminta. Catat tiga hostname yang diberikan Railway. Untuk domain sendiri, pilih **Custom Domain** lalu tambahkan CNAME dan TXT yang ditampilkan Railway.
 
-```dockerfile
-FROM node:24.15.0-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm install --global npm@11.12.1 && npm ci
-COPY angular.json tsconfig.json .postcssrc.json ./
-COPY apps ./apps
-RUN npm run build:platform-admin -- --deploy-url /_assets/platform-admin/ \
-    && npm run build:tenant-admin -- --deploy-url /_assets/tenant-admin/ \
-    && npm run build:storefront -- --deploy-url /_assets/storefront/
+Railway menangani domain dan HTTPS. Server Node yang disertakan menyajikan build Angular dan meneruskan `/api/...` ke Spring Boot dengan hostname asli. Dengan begitu browser tetap memakai origin frontend, termasuk untuk login Tenant Admin dan keranjang Storefront. Ketiga aplikasi memakai perintah Node yang sama dengan nama build masing-masing. [Monorepo Railway](https://docs.railway.com/deployments/monorepo) · [Domain Railway](https://docs.railway.com/networking/domains)
 
-FROM caddy:2.11-alpine
-COPY Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /app/dist/platform-admin/browser/ /srv/platform-admin/
-COPY --from=build /app/dist/tenant-admin/browser/ /srv/tenant-admin/
-COPY --from=build /app/dist/storefront/browser/ /srv/storefront/
-EXPOSE 8080
-```
+## 2. Jalankan SQL sekali pada database kosong
 
-Buat `frontend/Caddyfile` berikut. Railway menangani TLS publik. Caddy meneruskan permintaan ke backend privat dengan skema publik HTTPS dan port 443. Blok API diletakkan sebelum fallback Angular supaya respons API, termasuk error, tetap berasal dari Spring Boot.
+1. Buka [dagantara-railway-init.sql](dagantara-railway-init.sql) dari revisi repo yang akan dideploy. Salin seluruh isinya ke editor SQL di **Railway → staging → Postgres → Data**.
+2. Di bagian atas SQL, isi dua baris berikut dengan hostname yang kamu catat. Gunakan hostname saja, tanpa `https://`, port, atau path. Baris lainnya sudah siap pakai.
 
-```caddyfile
-http://:{$PORT:8080} {
-    @backend path_regexp backend ^/(?:[^/]+/)?(?:api(?:/|$)|admin/store-settings$)|^/actuator/health$
-    @tenantAdmin path_regexp tenantAdmin ^/[^/]+/admin(?:/|$)
-    @platformAdmin path / /login /login/
+   ```sql
+   staging_tenant_admin_host text := 'tenant.example.com';
+   staging_storefront_host text := 'store.example.com';
+   ```
 
-    route {
-        handle @backend {
-            reverse_proxy {$BACKEND_ADDR:127.0.0.1:8081} {
-                header_up -Forwarded
-                header_up -X-Forwarded-Host
-                header_up X-Forwarded-Proto https
-                header_up X-Forwarded-Port 443
-            }
-        }
+3. Klik **Run** sekali untuk menjalankan seluruh blok. Setelah selesai, muat ulang daftar tabel dan cek `tenants`, `users`, serta `tenant_domains`. Skrip membuat akun `pemilik-staging` dan mengaitkan kedua hostname dengan **Toko Staging** dalam transaksi yang sama.
 
-        handle_path /_assets/* {
-            root * /srv
-            file_server
-        }
+Password demo dan hash BCrypt pasangannya sudah disiapkan. Lihat passwordnya di langkah 4. Untuk database produksi yang kosong, biarkan kedua hostname kosong agar skrip hanya membuat skema dan data awal sistem. Untuk database yang sudah berisi skema, terapkan perubahan skema yang belum dijalankan sesuai riwayat database tersebut. [Editor SQL Railway](https://railway.com/changelog/2026-03-20-new-dashboard-layout)
 
-        handle @tenantAdmin {
-            root * /srv/tenant-admin
-            rewrite * /index.html
-            file_server
-        }
+## 3. Deploy Backend dan sambungkan frontend
 
-        handle @platformAdmin {
-            root * /srv/platform-admin
-            rewrite * /index.html
-            file_server
-        }
+Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`. Isi **Variables** berikut.
 
-        handle {
-            root * /srv/storefront
-            rewrite * /index.html
-            file_server
-        }
-    }
-}
-```
-
-Commit kedua file dan push atau merge ke branch yang akan dipilih Railway, misalnya `dev`. Cek di GitHub bahwa branch tersebut memuat keduanya. [Build Angular](https://angular.dev/cli/build) · [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
-
-## 2. Buat environment dan service Railway
-
-1. Buka dashboard Railway, buat project, lalu pilih atau buat environment `staging`.
-2. Dari canvas environment tersebut pilih **New → Database → PostgreSQL**. Gunakan nama service `Postgres` dan tunggu deployment database aktif. Pakai jaringan privat untuk koneksi backend.
-3. Tambahkan dua service dari repository GitHub yang sama dan beri nama `Backend` serta `Web`. Di **Settings → Source**, pilih branch `dev` di kedua service. Isi **Root Directory** mengikuti tabel di bawah. Biarkan **Build Command** dan **Start Command** kosong agar Railway memakai Dockerfile dan perintah bawaan image.
-4. Pada `Web`, buka **Settings → Networking → Public Networking → Generate Domain**. Jika diminta, pilih target port `8080`. Salin hostname yang muncul untuk konfigurasi `Backend`. Aktifkan domain publik hanya pada `Web`.
-5. Di pengaturan deploy kedua service, isi **Healthcheck Path** dengan `/actuator/health`. Health check `Web` diteruskan ke backend. Deployment awal dapat gagal sampai variabel dan skema database siap. Selesaikan tiga bagian berikutnya sebelum memeriksa hasil deployment.
-
-| Service | Root Directory | Watch Paths |
-| --- | --- | --- |
-| `Backend` | `/backend` | `/backend/**` |
-| `Web` | `/frontend` | `/frontend/**` |
-
-Nama environment Railway, branch Git, dan profil Spring diatur secara terpisah. Pola **Watch Paths** dimulai dari root repository. [Monorepo Railway](https://docs.railway.com/deployments/monorepo) · [Dockerfile Railway](https://docs.railway.com/builds/dockerfiles) · [Domain publik](https://docs.railway.com/networking/public-networking) · [Health check](https://docs.railway.com/deployments/healthchecks)
-
-## 3. Siapkan database dan akun Tenant Admin
-
-Untuk **database staging yang masih kosong**, jalankan satu skrip di dashboard Railway. Skrip membuat tabel, role, permission, dan akun pemilik tenant staging sekaligus.
-
-1. Tentukan password sementara `pemilik-staging`. Jalankan `htpasswd -nBC 12 pemilik-staging`, masukkan password saat diminta, lalu simpan hash yang muncul setelah `pemilik-staging:`.
-2. Buka [dagantara-railway-init.sql](dagantara-railway-init.sql). Salin isinya ke editor SQL di **Railway → staging → Postgres → Data**. Isi `staging_host` dengan hostname `Web` dari langkah 2, tanpa `https://` atau path. Isi `staging_password_hash` dengan hash BCrypt tadi. [Editor SQL Railway](https://railway.com/changelog/2026-03-20-new-dashboard-layout)
-3. Jalankan seluruh blok SQL sekali. Setelah berhasil, lanjutkan ke konfigurasi Backend di langkah 4.
-
-Untuk database produksi yang masih kosong, jalankan skrip dengan `staging_host` dan `staging_password_hash` tetap kosong agar skrip hanya membuat skema dan data awal sistem.
-
-## 4. Konfigurasi service dan bootstrap Admin Platform
-
-Di **Variables** service `Backend`, masukkan nilai berikut. Referensi `${{Postgres.*}}` memakai nama service yang dibuat sebelumnya. Ganti hostname contoh dengan domain `Web` dari langkah 2, tanpa `https://`, port, atau path.
-
-| Variabel | Nilai staging |
+| Variabel | Nilai |
 | --- | --- |
 | `SPRING_PROFILES_ACTIVE` | `staging` |
 | `PORT` | `8080` |
 | `DB_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` |
 | `DB_USERNAME` | `${{Postgres.PGUSER}}` |
 | `DB_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
-| `APP_PLATFORM_HOST` | `dagantara-staging.up.railway.app` sebagai contoh |
-| `APP_JWT_SECRET_BASE64` | Hasil `openssl rand -base64 48`. Buat nilai baru untuk setiap environment. |
+| `APP_PLATFORM_HOST` | Hostname `platform-admin`, tanpa `https://` atau path |
+| `APP_JWT_SECRET_BASE64` | Nilai acak dari perintah di bawah |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `native` |
 | `SERVER_TOMCAT_REMOTEIP_PROTOCOL_HEADER` | `X-Forwarded-Proto` |
 | `APP_STORE_SETTINGS_LOGO_DIRECTORY` | `/data/store-logos` |
-| `APP_BOOTSTRAP_USERNAME` | Username Admin Platform pertama yang dipilih |
-| `APP_BOOTSTRAP_PASSWORD_HASH` | Hash BCrypt cost 12 dari perintah di bawah |
 
-```sh
-htpasswd -nBC 12 bootstrap
-```
-
-Masukkan password Admin Platform saat diminta, lalu salin bagian setelah `bootstrap:` ke `APP_BOOTSTRAP_PASSWORD_HASH`. Pertahankan semua karakter `$`. Backend membuat Admin Platform pada startup pertama. Setelah berhasil login, hapus kedua variabel `APP_BOOTSTRAP_*`. [Bootstrap UM-07](../../backend/README.md#setup-admin-platform-pertama-um-07)
-
-Di **Variables** service `Web`, isi `PORT=8080` dan `BACKEND_ADDR=${{Backend.RAILWAY_PRIVATE_DOMAIN}}:${{Backend.PORT}}`. Biarkan `APP_CORS_ALLOWED_ORIGINS` kosong di backend karena browser memakai origin `Web` untuk semua aplikasi dan API. Tomcat menggunakan header skema dan port dari Caddy melalui jaringan privat, agar pengecekan origin dan atribut `Secure` pada cookie keranjang bekerja. Caddy mempertahankan header `Host` asli. [Referensi variabel Railway](https://docs.railway.com/variables/reference) · [Forwarded headers Spring Boot](https://docs.spring.io/spring-boot/3.5/how-to/webserver.html) · [Kontrak keranjang](../specs/cart-management.md#kontrak-http-cart)
-
-## 5. Pasang volume logo dan deploy
-
-1. Tambahkan volume ke service `Backend` dengan mount path `/data`. Gunakan satu replika backend untuk susunan dengan volume lokal ini. Aktifkan backup pada volume PostgreSQL dan volume logo bila tersedia di plan yang dipakai.
-2. Image backend menjalankan Java sebagai user `app`. Untuk volume baru yang dimiliki root, isi sementara `RAILWAY_RUN_UID=0` pada `Backend`. Terapkan konfigurasi dan trigger deploy setelah migrasi database selesai.
-3. Setelah `Backend` aktif, jalankan `railway ssh --service Backend --environment staging`. Railway CLI dapat meminta registrasi SSH key. Di shell container, jalankan perintah berikut.
-
-```sh
-id
-mkdir -p /data/store-logos
-chown app:app /data/store-logos
-chmod 750 /data/store-logos
-exit
-```
-
-4. Hapus `RAILWAY_RUN_UID` dan deploy ulang `Backend`. Sambungkan lagi ke container dan jalankan `id` serta `test -w /data/store-logos`. Proses harus kembali berjalan sebagai user `app` dan cek akses tulis harus berhasil. Terapkan perubahan pada `Web` dan deploy ulang jika deployment sebelumnya gagal saat backend belum siap.
-
-Volume mempertahankan logo saat container diganti. Redeploy service dengan volume dapat menyebabkan jeda layanan singkat. Metadata logo tersimpan di PostgreSQL, jadi sertakan kedua volume dalam rencana backup dan pemulihan. [Volume Railway](https://docs.railway.com/volumes) · [Railway SSH](https://docs.railway.com/cli/ssh)
-
-## 6. Verifikasi deployment
-
-Sesuaikan domain pada contoh PowerShell dengan domain `Web`. Cek bahwa health adalah HTTP 200 dengan `status: UP` dan halaman platform bisa dibuka.
+Jalankan perintah ini di PowerShell lokal. Perintah menyalin JWT secret ke clipboard. Tempel nilainya di **Variables → Backend → APP_JWT_SECRET_BASE64**.
 
 ```powershell
-$baseUrl = 'https://dagantara-staging.up.railway.app'
-Invoke-RestMethod "$baseUrl/actuator/health"
-Invoke-WebRequest -UseBasicParsing "$baseUrl/login" | Select-Object StatusCode
+$jwtBytes = New-Object byte[] 48
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($jwtBytes) } finally { $rng.Dispose() }
+[Convert]::ToBase64String($jwtBytes) | Set-Clipboard
+Remove-Variable jwtBytes, rng
 ```
 
-Buka `https://<domain-Web>/toko-staging/admin`. Login sebagai `pemilik-staging` dengan password sementara yang kamu pilih di langkah 3, lalu ganti password saat diminta. Gunakan `toko-staging` sebagai `shopSlug` pada pemeriksaan di bawah. Platform Admin pada checkout ini masih berupa halaman pembuka. Untuk memeriksa akun Admin Platform, gunakan `POST /api/v1/auth/login` dengan kredensial dari langkah 4. [Kontrak login](../../backend/README.md#pengajuan-dan-onboarding-tenant-um-02-um-06-um-08-um-11)
+Deploy `Backend` setelah SQL berhasil. Setelah health check lulus, tambahkan variabel `BACKEND_URL=http://${{Backend.RAILWAY_PRIVATE_DOMAIN}}:${{Backend.PORT}}` di ketiga service frontend dan deploy ulang. Biarkan `APP_CORS_ALLOWED_ORIGINS` kosong karena browser memakai API dari origin frontend masing-masing. [Variabel referensi Railway](https://docs.railway.com/variables) · [Jaringan privat Railway](https://docs.railway.com/networking/private-networking)
 
-| Yang diperiksa | Hasil yang diharapkan |
-| --- | --- |
-| `/{shopSlug}/admin/tim-akses/staf` dibuka langsung dan di-refresh | Tenant Admin dimuat, login pemilik berhasil, dan daftar Staf memakai konteks tenant yang benar. |
-| `/{shopSlug}/products` lalu `/{shopSlug}/api/v1/storefront/products` | Halaman katalog dan respons JSON tampil untuk slug yang sudah diprovisikan. Tenant baru dapat memiliki katalog kosong. |
-| `/slug-tidak-terdaftar/api/v1/storefront/products` | Backend mengembalikan HTTP 404. Ulangi dengan tenant uji kedua untuk memeriksa isolasi akun dan data. |
-| `PUT /{shopSlug}/api/v1/storefront/cart/items/{variantId}` dengan `{"quantity":1}`, varian terbit dan berstok, serta sesi browser baru | Pada HTTPS, respons pertama memuat `Set-Cookie` dengan `Secure`, `HttpOnly`, `SameSite=Lax`, dan `Path=/{shopSlug}`. Pembacaan berikutnya melalui `GET /{shopSlug}/api/v1/storefront/cart` menampilkan item yang sama. |
-| Upload logo melalui `/{shopSlug}/admin/store-settings`, lalu redeploy `Backend` | Halaman Spring Boot dapat dibuka dari URL toko dan logo tetap tersedia melalui URL `/{shopSlug}/api/v1/storefront/logo/{logoId}` yang dikembalikan API pengaturan toko. |
+Untuk menyimpan logo, pasang volume `/data` pada `Backend` dan gunakan satu replika. Jika volume baru dimiliki root, set sementara `RAILWAY_RUN_UID=0` dan deploy. Pasang CLI dengan `npm install -g @railway/cli` jika perlu, lalu jalankan `railway login` dan `railway link` untuk memilih project. Sambungkan dengan `railway ssh --service Backend --environment staging`. Di container, jalankan `mkdir -p /data/store-logos`, `chown app:app /data/store-logos`, dan `chmod 750 /data/store-logos`. Setelah itu hapus `RAILWAY_RUN_UID` dan deploy ulang. [Volume Railway](https://docs.railway.com/volumes)
 
-Untuk skenario API bertoken dan skenario lintas tenant, gunakan database uji terisolasi dan ikuti penyiapan fixture yang sesuai. [Skenario penerimaan aplikasi](../planning/mvp-acceptance.md) · [Skenario keranjang](../specs/cart-management.md#testing-decisions) · [Skenario Store Settings](../specs/store-settings.md#testing-decisions)
+Jika perlu akun Admin Platform pertama, ikuti [langkah bootstrap UM-07](../../backend/README.md#setup-admin-platform-pertama-um-07). Akun `pemilik-staging` sudah dibuat oleh SQL untuk uji di bawah.
 
-## 7. Rilis berikutnya dan penanganan masalah
+## 4. Uji deployment sampai login Tenant Admin
 
-- Sebelum rilis yang mengubah skema, buat backup PostgreSQL dan volume logo. Terapkan migrasi baru sesuai urutan dan periksa kompatibilitasnya dengan versi yang masih aktif sebelum deploy.
-- Railway dapat membangun ulang service ketika branch terhubung menerima commit yang cocok dengan **Watch Paths**. Untuk produksi, promosikan commit yang lolos staging dan cek SHA di **Deployments**. Jika harus rollback, pilih deployment sebelumnya yang kompatibel dengan skema saat ini dan cek kembali variabelnya karena Railway juga memulihkan nilai variabel deployment tersebut. Migrasi PostgreSQL dan perubahan file volume memerlukan pemulihan tersendiri.
-- Untuk custom domain, tambahkan domain pada `Web` dan ikuti instruksi DNS Railway. Jika hostname platform berubah, perbarui `APP_PLATFORM_HOST` dan rencanakan pemindahan pemetaan URL tenant yang sudah tersimpan sebelum mengganti alamat publik. [GitHub autodeploy](https://docs.railway.com/deployments/github-autodeploys) · [Aksi deployment](https://docs.railway.com/deployments/deployment-actions) · [Domain Railway](https://docs.railway.com/networking/domains)
+1. Buka `https://<domain-tenant-admin>/actuator/health`. Respons yang diharapkan HTTP 200 dengan `"status":"UP"`.
+2. Buka `https://<domain-tenant-admin>/admin` dan login dengan akun demo staging berikut.
 
-| Gejala | Pemeriksaan |
-| --- | --- |
-| Build mendeteksi runtime yang salah | Cocokkan branch, **Root Directory**, dan keberadaan `Dockerfile`. Periksa pesan deteksi Dockerfile pada build log. |
-| Health timeout, HTTP 502, atau `Application failed to respond` | Cek deploy log `Backend`, nilai `PORT`, target port domain `Web`, dan referensi `BACKEND_ADDR`. Pastikan service berada dalam environment yang sama. |
-| Setup database atau login awal gagal | Cocokkan database di `DB_URL` dengan service tempat skrip dijalankan. Periksa hasil query, hostname `Web`, dan hash BCrypt. |
-| API mendapat HTML atau refresh halaman gagal | Cek urutan blok Caddy, path API dengan prefiks tenant, dan bahwa ketiga build memakai `--deploy-url` sesuai direktori aset pada Dockerfile. |
-| Tenant aktif mendapat 404 atau login masuk konteks yang salah | Cocokkan `Host`, `APP_PLATFORM_HOST`, dan `loginUrl` hasil provisioning. Pastikan Caddy meneruskan path dan hostname asli. |
-| Mutasi cart 403 atau cookie tanpa `Secure` | Gunakan HTTPS di domain `Web`. Cek header skema dan port yang dikirim Caddy, konfigurasi Tomcat, dan origin request di browser. |
-| Upload logo gagal atau logo hilang setelah redeploy | Periksa mount `/data`, `APP_STORE_SETTINGS_LOGO_DIRECTORY`, dan akses tulis user `app`. |
+   | Kredensial | Nilai |
+   | --- | --- |
+   | Username | `pemilik-staging` |
+   | Password sementara | `DemoDagantara!42` |
+
+3. Saat layar **Buat password baru** muncul, tentukan password baru dan pilih **Simpan password baru**. Aplikasi akan mencoba login ulang dan membuka dashboard Tenant Admin. Untuk memeriksa password baru, keluar lalu masuk lagi dengan password tersebut.
+4. Cek dua domain lainnya. `https://<domain-platform-admin>/login` menampilkan halaman Platform Admin. `https://<domain-storefront>/products` menampilkan halaman Storefront, dan `/api/v1/storefront/products` di domain yang sama mengembalikan JSON untuk Toko Staging. Katalog toko demo bisa kosong.
+
+Jika `/actuator/health` mengembalikan 502, periksa deploy `Backend` dan nilai `BACKEND_URL` pada frontend. Jika health sudah `UP` tetapi akun demo gagal login, cocokkan hostname yang dibuka dengan `staging_tenant_admin_host` di SQL. Untuk produksi, gunakan environment, database, volume, domain, dan JWT secret tersendiri serta jalankan skrip awal dengan kedua hostname demo kosong.

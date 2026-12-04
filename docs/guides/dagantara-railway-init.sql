@@ -1,11 +1,13 @@
 -- Initialize an empty Dagantara database from the Railway SQL editor.
 -- Includes migrations 01-13 from backend/src/main/resources/db.
--- Fill in both staging settings together to create Toko Staging and pemilik-staging.
--- Paste only the BCrypt hash for the owner password.
+-- Fill in both staging hostnames to create Toko Staging and its demo owner.
+-- Leave both hostnames empty to initialize the schema without a demo account.
 DO LANGUAGE plpgsql $dagantara_init$
 DECLARE
-    staging_host text := '';
-    staging_password_hash text := '';
+    staging_tenant_admin_host text := '';
+    staging_storefront_host text := '';
+    staging_password_hash constant text := '$2a$12$Mj1rc88uOncTpf.xiLvFk.lOqwVNI./O5dZ0k2fwNornQ2ouxFMr6';
+    hostname_pattern constant text := '^[a-z0-9]+([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]+([a-z0-9-]*[a-z0-9])?)+$';
     staging_tenant_id uuid;
     staging_owner_id uuid;
     staging_role_id uuid;
@@ -17,13 +19,13 @@ DECLARE
     ];
     permissions_added integer;
 BEGIN
-    staging_host := lower(rtrim(staging_host, '.'));
-    IF staging_host <> '' OR staging_password_hash <> '' THEN
-        IF char_length(staging_host) > 253 OR staging_host !~ '^[a-z0-9][a-z0-9.-]*\.[a-z0-9][a-z0-9-]*$' THEN
-            RAISE EXCEPTION 'Isi hostname Web staging tanpa skema, port, atau path.';
-        END IF;
-        IF staging_password_hash !~ '^[$]2[aby][$]12[$][./A-Za-z0-9]{53}$' THEN
-            RAISE EXCEPTION 'Isi hash BCrypt cost 12 untuk password awal pemilik.';
+    staging_tenant_admin_host := lower(rtrim(staging_tenant_admin_host, '.'));
+    staging_storefront_host := lower(rtrim(staging_storefront_host, '.'));
+    IF staging_tenant_admin_host <> '' OR staging_storefront_host <> '' THEN
+        IF char_length(staging_tenant_admin_host) > 253 OR char_length(staging_storefront_host) > 253
+            OR staging_tenant_admin_host !~ hostname_pattern OR staging_storefront_host !~ hostname_pattern
+            OR staging_tenant_admin_host = staging_storefront_host THEN
+            RAISE EXCEPTION 'Isi dua hostname staging yang berbeda tanpa skema, port, atau path.';
         END IF;
     END IF;
 
@@ -482,7 +484,7 @@ CREATE TABLE guest_cart_items (
 -- Catalog identities and labels are snapshots. An item can outlive its catalog variant.
 
     -- Optional staging tenant. Use the same tenant permissions as the Backend.
-    IF staging_host <> '' THEN
+    IF staging_tenant_admin_host <> '' THEN
         staging_tenant_id := gen_random_uuid();
         staging_owner_id := gen_random_uuid();
         staging_role_id := gen_random_uuid();
@@ -491,7 +493,8 @@ CREATE TABLE guest_cart_items (
         VALUES (staging_tenant_id, 'Toko Staging', staging_owner_id);
 
         INSERT INTO tenant_domains (hostname, shop_path, tenant_id)
-        VALUES (staging_host, '/toko-staging', staging_tenant_id);
+        VALUES (staging_tenant_admin_host, '', staging_tenant_id),
+               (staging_storefront_host, '', staging_tenant_id);
 
         INSERT INTO roles (id, tenant_id, code, name)
         VALUES (staging_role_id, staging_tenant_id, 'TENANT_ADMIN', 'Admin Tenant');
