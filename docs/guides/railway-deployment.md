@@ -24,7 +24,24 @@ Gunakan environment `staging` dan branch GitHub `dev`. Buat satu service dan sat
 
 4. Deploy ketiga frontend. Pada masing-masing service, buka **Settings → Networking → Public Networking → Generate Domain** dan pilih target port `8080` bila diminta. Catat tiga hostname yang diberikan Railway. Untuk domain sendiri, pilih **Custom Domain** lalu tambahkan CNAME dan TXT yang ditampilkan Railway.
 
-Railway menangani domain dan HTTPS. Server Node yang disertakan menyajikan build Angular dan meneruskan `/api/...` ke Spring Boot dengan hostname asli. Dengan begitu browser tetap memakai origin frontend, termasuk untuk login Tenant Admin dan keranjang Storefront. Ketiga aplikasi memakai perintah Node yang sama dengan nama build masing-masing. [Monorepo Railway](https://docs.railway.com/deployments/monorepo) · [Domain Railway](https://docs.railway.com/networking/domains)
+Railway menangani domain dan HTTPS. **Build Command** menghasilkan file Angular. **Start Command** `node railway-web.mjs ...` menjalankan server yang menyajikan file tersebut dan meneruskan `/api/...` ke Spring Boot dengan hostname asli. Dengan begitu browser tetap memakai origin frontend, termasuk untuk login dan keranjang Storefront. [Start Command Railway](https://docs.railway.com/deployments/start-command) · [Domain Railway](https://docs.railway.com/networking/domains)
+
+### Uji build Platform Admin dengan mode statis Railpack
+
+Jika log menampilkan `No start command could be found` dan kamu hanya ingin membuka halaman Platform Admin, gunakan konfigurasi statis berikut pada service `platform-admin`. Pastikan ejaannya `platform-admin`. Skrip `build:platfom-admin` tidak ada di `package.json`.
+
+1. Set **Root Directory** ke `/frontend` dan **Build Command** ke `npm run build:platform-admin`.
+2. Kosongkan **Start Command** dan ubah **Healthcheck Path** menjadi `/`. Railpack akan menjalankan server statisnya.
+3. Di **Variables → Raw Editor**, tambahkan JSON berikut, lalu deploy dan buka `/login`.
+
+   ```json
+   {
+     "PORT": "8080",
+     "RAILPACK_SPA_OUTPUT_DIR": "dist/platform-admin/browser"
+   }
+   ```
+
+Mode ini menyajikan halaman Angular. Untuk login dan fitur yang memanggil API, gunakan setup server Node di atas. Hapus `RAILPACK_SPA_OUTPUT_DIR`, pulihkan **Start Command** `node railway-web.mjs platform-admin` dan **Healthcheck Path** `/healthz`, lalu isi `BACKEND_URL` di langkah 3. Railpack memakai variabel output tersebut untuk mengaktifkan mode statis. [Mode statis Railpack](https://railpack.com/languages/node/#static-sites)
 
 ## 2. Jalankan SQL sekali pada database kosong
 
@@ -42,22 +59,24 @@ Password demo dan hash BCrypt pasangannya sudah disiapkan. Lihat passwordnya di 
 
 ## 3. Deploy Backend dan sambungkan frontend
 
-Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`. Isi **Variables** berikut.
+Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`. Tempel JSON berikut di **Backend → Variables → Raw Editor**, lalu ganti `platform.example.com` dengan hostname `platform-admin` tanpa `https://` atau path.
 
-| Variabel | Nilai |
-| --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `staging` |
-| `PORT` | `8080` |
-| `DB_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` |
-| `DB_USERNAME` | `${{Postgres.PGUSER}}` |
-| `DB_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
-| `APP_PLATFORM_HOST` | Hostname `platform-admin`, tanpa `https://` atau path |
-| `APP_JWT_SECRET_BASE64` | Nilai acak dari perintah di bawah |
-| `SERVER_FORWARD_HEADERS_STRATEGY` | `native` |
-| `SERVER_TOMCAT_REMOTEIP_PROTOCOL_HEADER` | `X-Forwarded-Proto` |
-| `APP_STORE_SETTINGS_LOGO_DIRECTORY` | `/data/store-logos` |
+```json
+{
+  "SPRING_PROFILES_ACTIVE": "staging",
+  "PORT": "8080",
+  "DB_URL": "jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
+  "DB_USERNAME": "${{Postgres.PGUSER}}",
+  "DB_PASSWORD": "${{Postgres.PGPASSWORD}}",
+  "APP_PLATFORM_HOST": "platform.example.com",
+  "APP_JWT_SECRET_BASE64": "GANTI_DENGAN_JWT_SECRET",
+  "SERVER_FORWARD_HEADERS_STRATEGY": "native",
+  "SERVER_TOMCAT_REMOTEIP_PROTOCOL_HEADER": "X-Forwarded-Proto",
+  "APP_STORE_SETTINGS_LOGO_DIRECTORY": "/data/store-logos"
+}
+```
 
-Jalankan perintah ini di PowerShell lokal. Perintah menyalin JWT secret ke clipboard. Tempel nilainya di **Variables → Backend → APP_JWT_SECRET_BASE64**.
+Jalankan perintah ini di PowerShell lokal untuk menyalin JWT secret ke clipboard. Ganti `GANTI_DENGAN_JWT_SECRET` dengan nilai tersebut sebelum menyimpan variabel.
 
 ```powershell
 $jwtBytes = New-Object byte[] 48
@@ -67,7 +86,16 @@ try { $rng.GetBytes($jwtBytes) } finally { $rng.Dispose() }
 Remove-Variable jwtBytes, rng
 ```
 
-Deploy `Backend` setelah SQL berhasil. Setelah health check lulus, tambahkan variabel `BACKEND_URL=http://${{Backend.RAILWAY_PRIVATE_DOMAIN}}:${{Backend.PORT}}` di ketiga service frontend dan deploy ulang. Biarkan `APP_CORS_ALLOWED_ORIGINS` kosong karena browser memakai API dari origin frontend masing-masing. [Variabel referensi Railway](https://docs.railway.com/variables) · [Jaringan privat Railway](https://docs.railway.com/networking/private-networking)
+Deploy `Backend` setelah SQL berhasil. Setelah health check lulus, tambahkan JSON berikut di **Variables → Raw Editor** pada masing-masing service `platform-admin`, `tenant-admin`, dan `storefront`. Pertahankan variabel lain yang sudah ada, lalu deploy ulang ketiga service.
+
+```json
+{
+  "PORT": "8080",
+  "BACKEND_URL": "http://${{Backend.RAILWAY_PRIVATE_DOMAIN}}:${{Backend.PORT}}"
+}
+```
+
+Biarkan `APP_CORS_ALLOWED_ORIGINS` di Backend kosong karena browser memakai API dari origin frontend masing-masing. [Variabel Railway](https://docs.railway.com/variables) · [Jaringan privat Railway](https://docs.railway.com/networking/private-networking)
 
 Untuk menyimpan logo, pasang volume `/data` pada `Backend` dan gunakan satu replika. Jika volume baru dimiliki root, set sementara `RAILWAY_RUN_UID=0` dan deploy. Pasang CLI dengan `npm install -g @railway/cli` jika perlu, lalu jalankan `railway login` dan `railway link` untuk memilih project. Sambungkan dengan `railway ssh --service Backend --environment staging`. Di container, jalankan `mkdir -p /data/store-logos`, `chown app:app /data/store-logos`, dan `chmod 750 /data/store-logos`. Setelah itu hapus `RAILWAY_RUN_UID` dan deploy ulang. [Volume Railway](https://docs.railway.com/volumes)
 
