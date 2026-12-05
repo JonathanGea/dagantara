@@ -1,0 +1,109 @@
+<section class="inventory-page" aria-labelledby="inventory-title">
+  <h2 class="sr-only" id="inventory-title">{{ pageTitle() }}</h2>
+  @if (access.permissionState() === 'denied' || (access.permissionState() === 'ready' && !(mode() === 'receive' ? canReceive() : canRead()))) {
+    <div class="state-card" role="alert"><strong>Akses ditolak</strong><p>Sesi ini tidak memiliki izin inventaris yang diperlukan untuk halaman ini.</p></div>
+  } @else if (access.permissionState() !== 'ready') {
+    <p class="state-card" role="status">Memeriksa izin sesi…</p>
+  } @else {
+    @if (error()) { <div class="alert error" role="alert"><span>{{ error() }}</span><button type="button" class="button secondary" (click)="reload()">Muat ulang</button></div> }
+    @if (notice()) { <div class="alert success" role="status">{{ notice() }}</div> }
+
+    @if (mode() === 'receive') {
+      <div class="page-intro"><p>Catat satu kiriman untuk seluruh SKU toko. Semua baris disimpan bersama dalam satu penerimaan.</p><span class="permission-note">Gudang bawaan toko</span></div>
+      @if (productsLoading()) { <p class="state-card" role="status">Memuat SKU toko…</p> }
+      <form class="panel receive-panel" (submit)="$event.preventDefault(); submitReceipt()">
+        <div class="panel-heading"><div><h3>Isi kiriman</h3><p>Tambah SKU yang tercetak pada barang, lalu masukkan jumlah unit.</p></div><span class="summary-count">{{ uniqueLineCount() }} SKU · {{ totalUnits() }} unit</span></div>
+        <div class="line-table" role="table" aria-label="Baris penerimaan stok">
+          <div class="line-head" role="row"><span role="columnheader">Produk dan varian</span><span role="columnheader">SKU</span><span role="columnheader">Jumlah (unit)</span><span role="columnheader">Aksi</span></div>
+          @for (line of draft(); track line.key) {
+            <div class="receive-line" role="row">
+              <div class="picker-wrap">
+                <label class="sr-only" [for]="'sku-' + line.key">Cari produk atau SKU untuk baris {{ $index + 1 }}</label>
+                <input [id]="'sku-' + line.key" [attr.data-picker]="line.key" type="search" autocomplete="off" placeholder="Cari nama produk atau SKU" [value]="line.query" (input)="updateQuery(line.key, $event)" (keydown)="pickerKey(line.key, $event)" [attr.aria-expanded]="line.open" [attr.aria-controls]="'suggestions-' + line.key" [attr.aria-describedby]="line.error ? 'line-error-' + line.key : null">
+                @if (line.open && line.query.trim()) {
+                  <div class="suggestions" [id]="'suggestions-' + line.key" role="listbox" [attr.aria-label]="'Hasil SKU baris ' + ($index + 1)">
+                    @for (result of suggestions(line); track result.variant.id; let i = $index) {
+                      <button type="button" role="option" [attr.aria-selected]="line.active === i" [class.active]="line.active === i" (mouseenter)="setActiveSuggestion(line.key, i)" (click)="chooseSuggestion(line.key, i)">
+                        <span class="suggestion-title">{{ result.product.name }} <small>{{ statusLabel(result.product.status) }}</small></span><span>{{ variantLabel(result.product, result.variant) }}</span><code>{{ result.variant.sku }}</code>
+                      </button>
+                    } @empty { <p role="status">SKU atau produk tidak ditemukan di toko ini.</p> }
+                  </div>
+                }
+                @if (line.error) { <small class="field-error" [id]="'line-error-' + line.key">{{ line.error }}</small> }
+              </div>
+              <div class="sku-value">@if (line.variant) { <span>{{ line.product?.name }} · {{ variantLabel(line.product!, line.variant) }}</span><code>{{ line.variant.sku }}</code> } @else { <span class="muted">Pilih varian terdaftar</span> }</div>
+              <label class="quantity-label"><span class="mobile-label">Jumlah (unit)</span><input [attr.data-quantity]="line.key" [attr.aria-label]="'Jumlah unit untuk baris ' + ($index + 1)" type="number" min="1" step="1" inputmode="numeric" [value]="line.quantity" (input)="updateQuantity(line.key, $event)"></label>
+              <button type="button" class="button quiet remove" [attr.aria-label]="'Hapus baris ' + ($index + 1)" (click)="removeLine(line.key)">Hapus</button>
+            </div>
+          }
+        </div>
+        <div class="panel-footer"><button type="button" class="button secondary" (click)="addLine()">＋ Tambah SKU</button><span class="total-caption">{{ uniqueLineCount() }} baris unik · {{ totalUnits() }} unit total</span><div class="actions"><button type="submit" class="button primary" [disabled]="saving() || productsLoading() || !canReceive()">{{ saving() ? 'Mencatat…' : 'Konfirmasi penerimaan' }}</button></div></div>
+        @if (error().includes('Respons jaringan belum diketahui')) { <div class="retry-row"><p>Hasil transaksi belum pasti. Retry memakai kunci permintaan yang sama.</p><button type="button" class="button secondary" [disabled]="saving()" (click)="retryReceipt()">Coba lagi</button></div> }
+      </form>
+    }
+
+    @if (mode() === 'stock') {
+      <div class="page-intro"><p>Saldo per SKU menjadi dasar total produk dan pengelompokan nilai opsi.</p></div>
+      <div class="inventory-columns">
+        <section class="panel product-list" aria-label="Daftar produk dan total stok">
+          <label class="search-label">Cari produk atau SKU<input type="search" placeholder="Nama produk atau SKU" [value]="search()" (input)="search.set(input($event))"></label>
+          @if (productsLoading()) { <p class="state-line" role="status">Memuat katalog toko…</p> }
+          @for (product of searchResults(); track product.id) {
+            <button type="button" class="product-row" [class.selected]="selectedProductId() === product.id" (click)="selectProduct(product.id)">
+              <span class="product-copy"><strong>{{ product.name }}</strong><span>{{ product.variants.length }} SKU terdaftar · {{ statusLabel(product.status) }}</span></span><span class="product-total">{{ product.id === stock()?.productId ? stock()?.totalQuantity : '—' }} <small>unit</small></span>
+            </button>
+          } @empty { @if (!productsLoading()) { <p class="empty-state">Produk tidak ditemukan.</p> } }
+        </section>
+        <section class="panel stock-detail" aria-labelledby="stock-product-title">
+          @if (pageLoading()) { <p class="state-line" role="status">Memuat saldo…</p> }
+          @if (stock(); as selected) {
+            <div class="stock-heading"><div><p class="eyebrow">Total produk</p><h3 id="stock-product-title">{{ productName(selected.productId) }}</h3></div><strong class="big-total">{{ selected.totalQuantity }} <small>unit</small></strong></div>
+            <p class="aggregate-note">Total per opsi mengelompokkan unit SKU yang sama; jangan menjumlahkannya kembali ke total produk.</p>
+            @if (selected.optionTotals.length) {
+              <div class="option-totals">@for (option of selected.optionTotals; track option.optionId) { <section><h4>{{ option.optionName }}</h4><div class="chips">@for (value of option.values; track value.valueId) { <span class="stock-chip"><span>{{ value.label }}</span><strong>{{ value.totalQuantity }}</strong></span> }</div></section> }</div>
+            }
+            <h4 class="section-heading">Saldo per SKU</h4>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Saldo per SKU">
+              <table><thead><tr><th>Varian</th><th>SKU</th><th class="number">Saldo (unit)</th></tr></thead><tbody>
+                @for (variant of selected.variants; track variant.variantId) { <tr><td>{{ stockVariantLabel(variant) }}</td><td><code>{{ variant.sku }}</code></td><td class="number">{{ variant.quantity }}</td></tr> }
+              </tbody></table>
+            </div>
+          } @else if (!pageLoading()) { <div class="empty-state"><strong>Pilih produk</strong><p>Saldo SKU dan total per opsi akan tampil di sini.</p></div> }
+        </section>
+      </div>
+    }
+
+    @if (mode() === 'history') {
+      @if (receiptIdFromRoute) {
+        @if (pageLoading() && !detail()) { <p class="state-card" role="status">Memuat detail penerimaan…</p> }
+        @if (detail(); as receipt) {
+          <div class="detail-toolbar"><a class="button secondary" [routerLink]="routeFor('riwayat-stok')">← Kembali ke riwayat</a>@if (canCorrect() && !correcting()) { <a class="button primary" [routerLink]="routeFor('riwayat-stok/' + receipt.id + '/koreksi')">Koreksi penerimaan</a> }</div>
+          <section class="panel receipt-card"><div class="panel-heading"><div><p class="eyebrow">Penerimaan</p><h3>{{ receipt.id }}</h3></div><span class="date-label">{{ formatDate(receipt.createdAt) }}</span></div>
+            <div class="table-scroll" tabindex="0"><table><thead><tr><th>Produk dan varian</th><th>SKU saat diterima</th><th>Jumlah awal</th><th>Jumlah efektif</th></tr></thead><tbody>@for (line of receipt.lines; track line.id) { <tr><td>{{ variantForLine(line) }}</td><td><code>{{ line.sku }}</code></td><td>{{ line.originalQuantity }}</td><td>{{ line.effectiveQuantity }}</td></tr> }</tbody></table></div>
+          </section>
+          @if (correcting() && canCorrect()) {
+            <form class="panel correction-panel" (submit)="submitCorrection($event)"><div class="panel-heading"><div><h3>Koreksi penerimaan</h3><p>Masukkan jumlah baru yang benar. Perubahan menjadi catatan transaksi tersendiri.</p></div></div>
+              <label class="reason-label">Alasan koreksi<textarea rows="3" [disabled]="saving() || correctionPending()" [value]="reason()" (input)="reason.set(input($event))" placeholder="Jelaskan kesalahan pencatatan"></textarea></label>
+              <div class="table-scroll" tabindex="0"><table><thead><tr><th>Varian dan SKU historis</th><th>Jumlah awal</th><th>Efektif saat ini</th><th>Jumlah baru</th><th>Delta</th></tr></thead><tbody>
+                @for (line of receipt.lines; track line.id) { <tr><td>{{ variantForLine(line) }}<br><code>{{ line.sku }}</code></td><td>{{ line.originalQuantity }}</td><td>{{ line.effectiveQuantity }}</td><td><label class="sr-only" [for]="'correct-' + line.id">Jumlah baru untuk {{ line.sku }}</label><input [id]="'correct-' + line.id" type="number" min="0" step="1" inputmode="numeric" [disabled]="saving() || correctionPending()" [value]="correctionValues()[line.id]" (input)="changeCorrection(line.id, $event)"></td><td><strong [class.negative]="correctionDelta(line) < 0">{{ correctionDelta(line) > 0 ? '+' : '' }}{{ correctionDelta(line) }}</strong></td></tr> }
+              </tbody></table></div>
+              <p class="aggregate-note">Baris yang tidak dipilih atau jumlahnya tidak berubah tetap sama.</p><div class="panel-footer"><span>{{ correctionRows().length }} baris berubah</span><div class="actions"><a class="button secondary" [routerLink]="routeFor('riwayat-stok/' + receipt.id)">Batal</a><button type="submit" class="button primary" [disabled]="saving() || correctionPending() || !canCorrect()">{{ saving() ? 'Menyimpan…' : 'Simpan koreksi' }}</button></div></div>
+              @if (error().includes('Respons koreksi belum diketahui')) { <div class="retry-row"><p>Hasil koreksi belum pasti. Retry memakai kunci dan isi permintaan yang sama.</p><button type="button" class="button secondary" [disabled]="saving()" (click)="retryCorrection()">Coba lagi</button></div> }
+            </form>
+          }
+          <section class="panel correction-history"><div class="panel-heading"><div><h3>Riwayat koreksi</h3><p>Catatan awal tetap, perubahan ditampilkan berurutan.</p></div></div>
+            @if (!receipt.corrections.length) { <p class="empty-state">Belum ada koreksi untuk penerimaan ini.</p> }
+            @for (correction of receipt.corrections; track correction.id) { <article class="correction-event"><div><strong>{{ formatDate(correction.createdAt) }}</strong><span>{{ correction.id }}</span></div><p>{{ correction.reason }}</p><ul>@for (line of correction.lines; track line.receiptLineId) { <li>{{ receiptSku(receipt, line.receiptLineId) }}: {{ line.previousQuantity }} → {{ line.quantity }} <strong [class.negative]="line.delta < 0">({{ line.delta > 0 ? '+' : '' }}{{ line.delta }})</strong></li> }</ul><small>Pencatat {{ correction.correctedBy }}</small></article> }
+          </section>
+        }
+      } @else {
+        <div class="page-intro"><p>Penerimaan dan koreksi ditampilkan sebagai kejadian terpisah, terbaru lebih dulu.</p><a class="button primary" [routerLink]="routeFor('terima-barang')">Terima Barang</a></div>
+        <section class="panel history-panel">
+          @if (pageLoading()) { <p class="state-line" role="status">Memuat riwayat…</p> }
+          @for (event of history(); track event.id) { <a class="history-row" [routerLink]="routeFor('riwayat-stok/' + event.receiptId)"><span class="event-badge" [class.correction]="event.kind === 'Koreksi'">{{ event.kind }}</span><span class="event-copy"><strong>{{ event.kind }} · {{ event.summary }}</strong><small>{{ formatDate(event.createdAt) }} · Pencatat {{ event.by }}</small>@if (event.reason) { <small>Alasan: {{ event.reason }}</small> }</span><code>{{ event.receiptId }}</code><span aria-hidden="true">›</span></a> } @empty { @if (!pageLoading()) { <p class="empty-state">Belum ada riwayat stok. Penerimaan pertama akan tampil di sini.</p> } }
+          <div class="pagination"><span>Halaman {{ historyPage() + 1 }} dari {{ totalPages() }}</span><button type="button" class="button secondary" [disabled]="historyPage() <= 0 || pageLoading()" (click)="changePage(-1)">Sebelumnya</button><button type="button" class="button secondary" [disabled]="historyPage() + 1 >= totalPages() || pageLoading()" (click)="changePage(1)">Berikutnya</button></div>
+        </section>
+      }
+    }
+  }
+</section>

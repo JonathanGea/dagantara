@@ -597,6 +597,24 @@ Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-INVENT
 Tautkan hasil ke baris Implementasi UI-INVENTORY di @docs/planning/progress.md.
 ```
 
+### Bukti UI-INVENTORY
+
+**Hasil:** build Tenant Admin berhasil. Skenario browser dijalankan pada tenant demo `kopi-pagi-demo` dengan backend lokal yang sudah aktif pada port `8080`. Port tersebut dipakai oleh proses backend di worktree saudara `medusa`; source `inventory` dan `catalog` pada worktree itu cocok dengan `origin/dev` yang telah di-merge ke branch ini. Frontend memakai proxy lokal `/api`.
+
+**Build:** dari `frontend`, jalankan `npm run build:tenant-admin` — berhasil; artefak berada di `frontend/dist/tenant-admin`.
+
+**Skenario yang diperiksa:**
+
+- SKU aktif `KPG250` dicari dari katalog tenant, dipilih melalui keyboard, lalu menerima 3 unit. API mengembalikan `201`; detail penerimaan mencatat kuantitas awal dan efektif 3.
+- Penerimaan dikoreksi dengan alasan `Salah hitung saat penerimaan` dan kuantitas baru 1. Pratinjau menampilkan delta −2; riwayat koreksi mencatat 3 → 1.
+- Saldo opsi `KPG250` berubah dari 24 menjadi 25 (penerimaan +3, koreksi −2); riwayat menampilkan koreksi terbaru, penerimaan baru, lalu penerimaan sebelumnya.
+- Koreksi dengan kuantitas −1 ditolak oleh validasi form browser (`min=0`); tidak ada request koreksi yang dikirim. Saldo tetap 25 dan kuantitas efektif tetap 1. Respons HTTP 409 untuk saldo negatif ditangani UI, tetapi tidak dipicu pada sesi browser ini.
+- Picker diuji dengan ArrowDown/Enter dan Escape. Tampilan lebar 393 px tidak memiliki overflow horizontal.
+
+**Cara mencoba:** buka [penerimaan barang](http://localhost:4201/kopi-pagi-demo/admin/inventaris/terima-barang), lalu login memakai akun tenant demo pada [catatan kredensial lokal](../development/local-tenant-demo-credentials.md). Cari `KPG250`, pilih produk dan masukkan jumlah 3, lalu simpan. Dari detail, buka koreksi, isi alasan dan kuantitas baru 1. Periksa [saldo stok](http://localhost:4201/kopi-pagi-demo/admin/inventaris/saldo-stok) dan [riwayat stok](http://localhost:4201/kopi-pagi-demo/admin/inventaris/riwayat-stok). Untuk mencoba penolakan validasi, isi jumlah koreksi `-1`; browser akan menolak submit tanpa mengubah saldo.
+
+**Dependency akses:** pemuatan SKU dan nama produk menggunakan katalog tenant, sehingga pengguna perlu izin `catalog.read` selain izin inventory yang relevan. Endpoint katalog yang ada sudah dipakai; tidak ada endpoint backend baru ditambahkan.
+
 ### UI-IDENTITY-DOKUMEN
 
 Dokumen · Desain formulir identitas toko

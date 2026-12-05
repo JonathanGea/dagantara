@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Route, Routes } from '@angular/router';
 import { ProductPreview } from './features/product-management/product-preview';
 import { StaffList } from './features/user-management/staff-list';
+import { InventoryPage } from './features/inventory/inventory-page';
 import { navigation, productsPage, settingsPage } from './layout/navigation';
 
 @Component({
@@ -13,7 +14,7 @@ const sections: Route[] = navigation.flatMap((group) =>
   group.pages.map((page) => ({
     path: page.path,
     title: `${page.label} | Dagantara`,
-    component: page === productsPage || page.path === 'katalog/kategori' ? ProductPreview : page.path === 'tim-akses/staf' ? StaffList : SectionPreview,
+    component: page === productsPage || page.path === 'katalog/kategori' ? ProductPreview : page.path.startsWith('inventaris/') ? InventoryPage : page.path === 'tim-akses/staf' ? StaffList : SectionPreview,
     data: { page, group: group.label },
   })),
 );
@@ -26,6 +27,8 @@ const productDetails: Route[] = [
 const adminRoutes: Route[] = [
   { path: '', pathMatch: 'full', redirectTo: productsPage.path },
   ...productDetails,
+  { path: 'inventaris/riwayat-stok/:receiptId/koreksi', title: 'Koreksi penerimaan | Dagantara', component: InventoryPage, data: { page: navigation[1].pages[1], group: navigation[1].label } },
+  { path: 'inventaris/riwayat-stok/:receiptId', title: 'Detail penerimaan | Dagantara', component: InventoryPage, data: { page: navigation[1].pages[1], group: navigation[1].label } },
   { path: 'tim-akses/staf/tambah', title: 'Tambah staf | Dagantara', component: StaffList, data: { page: navigation[2].pages[0], group: navigation[2].label } },
   { path: 'tim-akses/staf/:id', title: 'Detail staf | Dagantara', component: StaffList, data: { page: navigation[2].pages[0], group: navigation[2].label } },
   { path: 'tim-akses/role/tambah', title: 'Tambah role | Dagantara', component: StaffList, data: { page: navigation[2].pages[1], group: navigation[2].label } },
