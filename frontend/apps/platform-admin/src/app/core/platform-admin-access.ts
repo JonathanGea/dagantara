@@ -1,0 +1,109 @@
+import { Injectable, signal } from '@angular/core';
+import { Subject } from 'rxjs';
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+  meta?: { page: number; size: number; totalElements: number; totalPages: number; first: boolean; last: boolean };
+}
+
+export class AccessFailure extends Error {
+  constructor(readonly status: number, readonly detail = '') { super(detail || `HTTP ${status}`); }
+}
+
+@Injectable({ providedIn: 'root' })
+export class PlatformAdminAccess {
+  readonly unauthorized = new Subject<void>();
+  readonly permissionCodes = signal<string[]>([]);
+  readonly permissionState = signal<'unknown' | 'ready' | 'denied'>('unknown');
+  readonly username = signal('');
+  readonly passwordChangeRequired = signal(false);
+  private readonly tokenValue = signal('');
+  private readonly tokenKey = `dagantara.pa.session:${location.host}`;
+
+  constructor() {
+    try {
+      const raw = sessionStorage.getItem(this.tokenKey);
+      if (!raw) return;
+      const session = JSON.parse(raw) as { token?: string; username?: string; passwordChangeRequired?: boolean };
+      if (!session.token || !session.username) { this.clearSession(); return; }
+      this.tokenValue.set(session.token);
+      this.username.set(session.username);
+      this.passwordChangeRequired.set(session.passwordChangeRequired === true);
+    } catch { this.clearSession(); }
+  }
+
+  token(): string { return this.tokenValue(); }
+  hasPermission(code: string): boolean { return this.permissionState() === 'ready' && this.permissionCodes().includes(code); }
+
+  startSession(token: string, username: string, passwordChangeRequired: boolean): void {
+    this.tokenValue.set(token);
+    this.username.set(username);
+    this.passwordChangeRequired.set(passwordChangeRequired);
+    this.clearPermissions();
+    this.persistSession();
+  }
+
+  clearSession(): void {
+    this.tokenValue.set('');
+    this.username.set('');
+    this.passwordChangeRequired.set(false);
+    this.clearPermissions();
+    sessionStorage.removeItem(this.tokenKey);
+  }
+
+  clearPermissions(): void { this.permissionCodes.set([]); this.permissionState.set('unknown'); }
+
+  markPasswordChanged(): void {
+    this.passwordChangeRequired.set(false);
+    this.persistSession();
+  }
+
+  async refresh(): Promise<string[]> {
+    this.clearPermissions();
+    try {
+      const result = await this.request<{ permissionCodes: string[] }>('auth/access');
+      const codes = [...new Set(result.data.permissionCodes ?? [])];
+      this.permissionCodes.set(codes);
+      this.permissionState.set('ready');
+      return codes;
+    } catch (error) {
+      if (error instanceof AccessFailure && error.status === 403) this.permissionState.set('denied');
+      throw error;
+    }
+  }
+
+  async request<T>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<{ data: T; meta?: ApiEnvelope<T>['meta'] }> {
+    let response: Response;
+    try {
+      response = await fetch(`/api/v1/${path}`, {
+        method: options.method ?? 'GET',
+        headers: {
+          ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...((options.auth ?? true) && this.token() ? { Authorization: `Bearer ${this.token()}` } : {}),
+        },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        cache: 'no-store',
+      });
+    } catch { throw new Error('NETWORK'); }
+    if (response.status === 401) {
+      if (path !== 'auth/login') { this.clearSession(); this.unauthorized.next(); }
+      throw new AccessFailure(401);
+    }
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const problem = await response.json() as { detail?: string; title?: string };
+        detail = problem.detail?.trim() || problem.title?.trim() || '';
+      } catch { /* Keep the HTTP status as the stable error signal. */ }
+      throw new AccessFailure(response.status, detail);
+    }
+    if (response.status === 204) return { data: undefined as T };
+    const envelope = await response.json() as ApiEnvelope<T>;
+    return { data: envelope.data, meta: envelope.meta };
+  }
+
+  private persistSession(): void {
+    sessionStorage.setItem(this.tokenKey, JSON.stringify({ token: this.token(), username: this.username(), passwordChangeRequired: this.passwordChangeRequired() }));
+  }
+}
