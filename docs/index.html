@@ -1844,7 +1844,7 @@ Password demo dan hash BCrypt pasangannya sudah disiapkan. Lihat passwordnya di 
 
 ## 3. Deploy Backend dan sambungkan frontend
 
-Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`. Tempel JSON berikut di **Backend → Variables → Raw Editor**, lalu ganti `platform.example.com` dengan hostname `platform-admin` tanpa `https://` atau path. Untuk setup yang memakai SQL staging siap pakai di langkah 2, gunakan `platfom-production.up.railway.app`.
+Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`, lalu tempel JSON berikut di **Backend → Variables → Raw Editor**.
 
 ```json
 {
@@ -1853,15 +1853,18 @@ Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Rail
   "DB_URL": "jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
   "DB_USERNAME": "${{Postgres.PGUSER}}",
   "DB_PASSWORD": "${{Postgres.PGPASSWORD}}",
-  "APP_PLATFORM_HOST": "platform.example.com",
-  "APP_JWT_SECRET_BASE64": "GANTI_DENGAN_JWT_SECRET",
+  "APP_PLATFORM_HOST": "platfom-production.up.railway.app",
+  "APP_JWT_SECRET_BASE64": "",
   "SERVER_FORWARD_HEADERS_STRATEGY": "native",
   "SERVER_TOMCAT_REMOTEIP_PROTOCOL_HEADER": "X-Forwarded-Proto",
   "APP_STORE_SETTINGS_LOGO_DIRECTORY": "/data/store-logos"
 }
 ```
 
-Jalankan perintah ini di PowerShell lokal untuk menyalin JWT secret ke clipboard. Ganti `GANTI_DENGAN_JWT_SECRET` dengan nilai tersebut sebelum menyimpan variabel.
+- **`APP_PLATFORM_HOST`** diambil dari **Platform Admin → Settings → Networking → Public Networking**. Isi hostname tanpa `https://` atau `/login`. Backend memakainya untuk mengenali request Platform Admin dan menentukan konteks login. JSON ini sudah memakai hostname untuk setup SQL staging siap pakai.
+- **`APP_JWT_SECRET_BASE64`** dipakai Backend untuk menandatangani dan memverifikasi token login. Isi dengan JWT secret untuk environment ini sebelum menyimpan variabel. Jika sudah punya nilainya, langsung tempel ke kolom ini.
+
+Jika belum punya JWT secret, jalankan perintah berikut di PowerShell lokal untuk menyalin nilai acak ke clipboard.
 
 ```powershell
 $jwtBytes = New-Object byte[] 48
