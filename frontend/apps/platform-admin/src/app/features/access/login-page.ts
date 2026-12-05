@@ -69,7 +69,7 @@ export class LoginPage {
       this.password.set('');
       if (result.data.passwordChangeRequired) return;
       await this.access.refresh();
-      await this.router.navigateByUrl('/operators');
+      await this.router.navigateByUrl(this.destination());
     } catch (error) {
       if (error instanceof AccessFailure && error.status === 401) {
         this.password.set('');
@@ -101,11 +101,19 @@ export class LoginPage {
       this.access.startSession(login.data.accessToken, this.access.username(), login.data.passwordChangeRequired);
       this.newPassword.set(''); this.confirmPassword.set(''); this.password.set('');
       await this.access.refresh();
-      await this.router.navigateByUrl('/operators');
+      await this.router.navigateByUrl(this.destination());
     } catch (error) {
       this.error.set(error instanceof Error && error.message === 'NETWORK' ? 'Tidak dapat menghubungi layanan. Coba lagi.' : 'Password tidak dapat diganti. Periksa syarat password lalu coba lagi.');
     } finally { this.busy.set(false); }
   }
 
   protected logout(): void { this.access.clearSession(); this.password.set(''); this.newPassword.set(''); this.confirmPassword.set(''); this.error.set(''); }
+
+  private destination(): string {
+    if (this.access.hasPermission('users.read')) return '/operators';
+    if (this.access.hasPermission('users.create') && this.access.hasPermission('users.role.assign')) return '/operators/new';
+    if (['users.create', 'users.role.assign', 'roles.create', 'roles.permissions.update'].some(code => this.access.hasPermission(code))) return '/roles';
+    if (this.access.hasPermission('tenants.admins.password.reset')) return '/help-center';
+    return '/denied';
+  }
 }

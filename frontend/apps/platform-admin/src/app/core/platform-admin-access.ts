@@ -8,7 +8,7 @@ interface ApiEnvelope<T> {
 }
 
 export class AccessFailure extends Error {
-  constructor(readonly status: number, readonly detail = '') { super(detail || `HTTP ${status}`); }
+  constructor(readonly status: number, readonly detail = '', readonly code = '') { super(detail || `HTTP ${status}`); }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -92,11 +92,13 @@ export class PlatformAdminAccess {
     }
     if (!response.ok) {
       let detail = '';
+      let code = '';
       try {
-        const problem = await response.json() as { detail?: string; title?: string };
+        const problem = await response.json() as { detail?: string; title?: string; code?: string; errorCode?: string };
         detail = problem.detail?.trim() || problem.title?.trim() || '';
+        code = problem.errorCode ?? problem.code ?? '';
       } catch { /* Keep the HTTP status as the stable error signal. */ }
-      throw new AccessFailure(response.status, detail);
+      throw new AccessFailure(response.status, detail, code);
     }
     if (response.status === 204) return { data: undefined as T };
     const envelope = await response.json() as ApiEnvelope<T>;
