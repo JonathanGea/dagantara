@@ -42,7 +42,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `UI-CATALOG` · Implementasi · Pengelolaan produk · [Prompt](progress-prompts.md#ui-catalog-implementasi) <a id="ui-catalog"></a> · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-catalog)
 - [x] `UI-INVENTORY` · Dokumen · Desain penerimaan, koreksi, dan saldo stok · [Desain UI](../design-notes/tenant-admin-inventory-ui.md) · [Tiket 01–02](../specs/inventory-management.md#implementation-tickets) · [Prompt](progress-prompts.md#ui-inventory-dokumen)
 - [x] `UI-INVENTORY` · Implementasi · Penerimaan, koreksi, dan saldo stok · [Prompt](progress-prompts.md#ui-inventory-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-inventory) · [PR #61](https://github.com/JonathanGea/dagantara/pull/61)
-- [ ] `UI-IDENTITY` · Dokumen · Desain formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-dokumen)
+- [x] `UI-IDENTITY` · Dokumen · Desain formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-dokumen) · [Desain UI](../design-notes/tenant-admin-store-identity-ui.md) · [Tiket 01–02](../specs/store-settings.md#implementation-tickets)
 - [ ] `UI-IDENTITY` · Implementasi · Formulir identitas toko · [Prompt](progress-prompts.md#ui-identity-implementasi)
 
 ## Platform Admin

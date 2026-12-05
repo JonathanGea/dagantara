@@ -8,6 +8,10 @@ Status: done
 
 Implementasikan SS-02 dan bagian logo dari SS-03, SS-04, dan SS-05. Lengkapi form dan API admin dengan `KEEP`, `REPLACE`, dan `REMOVE`. Validasi satu gambar PNG, JPEG, atau WebP hingga 2 MiB berdasarkan isi. Simpan file secara lokal dan terbitkan referensi aktif bersama nama dan kontak dalam satu transaksi. Sajikan logo aktif pada URL toko dan perbarui header daftar serta detail.
 
+## Desain UI
+
+Perilaku mempertahankan, mengganti, dan menghapus logo dalam form serta skenario browser ada di [Desain UI Formulir Identitas Toko (UI-IDENTITY)](../../design-notes/tenant-admin-store-identity-ui.md#pengelolaan-logo).
+
 ## Acceptance Criteria
 
 - [x] SS-AT-03 — Unggah logo valid dan periksa tampilan pada daftar dan detail. `KEEP` mempertahankan URL logo. Logo tetap tersedia setelah restart dengan direktori yang sama. Penggantian dan penghapusan menonaktifkan URL lama. Jika file aktif hilang, endpoint memberi `404` dan header tetap menampilkan nama toko.

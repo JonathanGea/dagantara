@@ -8,6 +8,10 @@ Status: done
 
 Implementasikan bagian nama tampilan dan kontak publik dari SS-01, SS-03, SS-04, dan SS-05. Sediakan form `/admin/store-settings`, permission `store_settings.manage`, pengaturan per tenant, dan API admin `GET` serta `PUT /api/v1/store-settings`. Gunakan kontrak multipart `settings` dan aksi `KEEP` untuk penyimpanan teks pada tahap ini. Tampilkan identitas dan kontak pada daftar dan detail produk. Penanganan file dan aksi logo masuk tiket 02.
 
+## Desain UI
+
+Rancangan form identitas, isian nama dan kontak, keadaan simpan, dan skenario browser bersama logo ada di [Desain UI Formulir Identitas Toko (UI-IDENTITY)](../../design-notes/tenant-admin-store-identity-ui.md).
+
 ## Acceptance Criteria
 
 - [x] SS-AT-01 — Admin tenant lama dapat membuka form dan API mengembalikan nama provisioning serta nilai opsional `null`. Daftar kosong, daftar berisi produk terbit, dan detail produk memakai nama provisioning tanpa bagian kontak.
