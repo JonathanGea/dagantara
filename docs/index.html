@@ -1840,7 +1840,7 @@ Mode ini menyajikan halaman Angular. Untuk login dan fitur yang memanggil API, g
 
 3. Salin seluruh SQL ke editor di **Railway → staging → Postgres → Data**, lalu klik **Run** sekali. Muat ulang daftar tabel dan cek `tenants`, `users`, serta `tenant_domains`. Skrip membuat akun `pemilik-staging` dan mengaitkan kedua hostname dengan **Toko Staging** dalam transaksi yang sama.
 
-Password demo dan hash BCrypt pasangannya sudah disiapkan. Lihat passwordnya di langkah 4. Untuk database produksi yang kosong, biarkan kedua hostname kosong agar skrip hanya membuat skema dan data awal sistem. Untuk database yang sudah berisi skema, terapkan perubahan skema yang belum dijalankan sesuai riwayat database tersebut. [Editor SQL Railway](https://railway.com/changelog/2026-03-20-new-dashboard-layout)
+Password demo `pemilik-staging` tersedia di langkah 4. Akun Admin Platform dibuat lewat bootstrap Backend di langkah 3. Untuk database produksi yang kosong, biarkan kedua hostname kosong agar skrip hanya membuat skema dan data awal sistem. Untuk database yang sudah berisi skema, terapkan perubahan skema yang belum dijalankan sesuai riwayat database tersebut. [Editor SQL Railway](https://railway.com/changelog/2026-03-20-new-dashboard-layout)
 
 ## 3. Deploy Backend dan sambungkan frontend
 
@@ -1874,7 +1874,29 @@ try { $rng.GetBytes($jwtBytes) } finally { $rng.Dispose() }
 Remove-Variable jwtBytes, rng
 ```
 
-Deploy `Backend` setelah SQL berhasil. Setelah health check lulus, tambahkan JSON berikut di **Variables → Raw Editor** pada masing-masing service `platform-admin`, `tenant-admin`, dan `storefront`. Pertahankan variabel lain yang sudah ada, lalu deploy ulang ketiga service.
+### Buat akun Admin Platform pertama
+
+Isi konfigurasi bootstrap apabila akun Admin Platform pertama belum dibuat. Jika sudah ada, gunakan kredensial akun tersebut dan langsung ke bagian **Sambungkan frontend**.
+
+1. Tentukan username Admin Platform, misalnya `superadmin`, dan simpan password yang akan dipakai untuk login. Jika username, password, dan hash BCrypt sudah disiapkan, lanjut ke poin 2. Untuk membuat hash sendiri, jalankan `htpasswd -nBC 12 superadmin` di terminal Ubuntu atau WSL. Ketik password saat diminta dan salin bagian setelah `superadmin:`. Perintah `htpasswd` tersedia di paket `apache2-utils`.
+2. Tambahkan dua baris `.env` berikut di **Backend → Variables → Raw Editor** dan pertahankan variabel yang sudah ada. Isi placeholder dengan hash BCrypt cost 12, termasuk semua karakter `$` dalam hash.
+
+   ```dotenv
+   APP_BOOTSTRAP_USERNAME=superadmin
+   APP_BOOTSTRAP_PASSWORD_HASH=GANTI_DENGAN_HASH_BCRYPT_COST_12
+   ```
+
+3. Saat startup berikutnya, Backend membuat akun Admin Platform pertama dengan role `SUPERADMIN`. Kalau akun awal sudah ada, Backend mempertahankan username dan password yang ditetapkan saat akun itu dibuat.
+
+Jika perlu mengecek username admin yang sudah ada, jalankan query berikut di **Postgres → Data**. Untuk login, pakai password yang disimpan saat setup akun tersebut. Database menyimpan hash password.
+
+```sql
+SELECT username FROM users WHERE is_initial_platform_admin;
+```
+
+### Sambungkan frontend
+
+Deploy atau redeploy `Backend` setelah SQL langkah 2 berhasil dan semua variabel sudah diisi. Setelah health check Backend lulus, tambahkan JSON berikut di **Variables → Raw Editor** pada masing-masing service `platform-admin`, `tenant-admin`, dan `storefront`. Pertahankan variabel lain yang sudah ada, lalu deploy ulang ketiga service.
 
 ```json
 {
@@ -1887,20 +1909,19 @@ Biarkan `APP_CORS_ALLOWED_ORIGINS` di Backend kosong karena browser memakai API 
 
 Untuk menyimpan logo, pasang volume `/data` pada `Backend` dan gunakan satu replika. Jika volume baru dimiliki root, set sementara `RAILWAY_RUN_UID=0` dan deploy. Pasang CLI dengan `npm install -g @railway/cli` jika perlu, lalu jalankan `railway login` dan `railway link` untuk memilih project. Sambungkan dengan `railway ssh --service Backend --environment staging`. Di container, jalankan `mkdir -p /data/store-logos`, `chown app:app /data/store-logos`, dan `chmod 750 /data/store-logos`. Setelah itu hapus `RAILWAY_RUN_UID` dan deploy ulang. [Volume Railway](https://docs.railway.com/volumes)
 
-Jika perlu akun Admin Platform pertama, ikuti [langkah bootstrap UM-07](../../backend/README.md#setup-admin-platform-pertama-um-07). Akun `pemilik-staging` sudah dibuat oleh SQL untuk uji di bawah.
-
 ## 4. Uji deployment sampai login Tenant Admin
 
-1. Buka `https://<domain-tenant-admin>/actuator/health`. Respons yang diharapkan HTTP 200 dengan `"status":"UP"`.
-2. Buka `https://<domain-tenant-admin>/admin` dan login dengan akun demo staging berikut.
+1. Buka `/actuator/health` pada domain `platform-admin` dan `tenant-admin`. Keduanya harus mengembalikan HTTP 200 dengan JSON `"status":"UP"`.
+2. Buka `/login` pada domain Platform Admin. Masuk dengan username bootstrap dan password yang dipakai untuk membuat hash, atau kredensial akun awal yang sudah ada. Pastikan halaman **Operator** terbuka. Jika akun baru saja dibuat, hapus kedua variabel `APP_BOOTSTRAP_*` dari Backend dan deploy ulang. [Platform Admin staging](https://platfom-production.up.railway.app/login)
+3. Buka `/admin` pada domain Tenant Admin dan login dengan akun demo staging di bawah. [Tenant Admin staging](https://tenant-admin-production-e4f9aa7a.up.railway.app/admin)
 
    | Kredensial | Nilai |
    | --- | --- |
    | Username | `pemilik-staging` |
    | Password sementara | `DemoDagantara!42` |
 
-3. Saat layar **Buat password baru** muncul, tentukan password baru dan pilih **Simpan password baru**. Aplikasi akan mencoba login ulang dan membuka dashboard Tenant Admin. Untuk memeriksa password baru, keluar lalu masuk lagi dengan password tersebut.
-4. Cek dua domain lainnya. `https://<domain-platform-admin>/login` menampilkan halaman Platform Admin. `https://<domain-storefront>/products` menampilkan halaman Storefront, dan `/api/v1/storefront/products` di domain yang sama mengembalikan JSON untuk Toko Staging. Katalog toko demo bisa kosong.
+4. Saat layar **Buat password baru** muncul di Tenant Admin, tentukan password baru dan pilih **Simpan password baru**. Aplikasi akan mencoba login ulang dan membuka dashboard Tenant Admin. Untuk memeriksa password baru, keluar lalu masuk lagi dengan password tersebut.
+5. Buka `/products` pada domain Storefront, lalu cek `/api/v1/storefront/products` di domain yang sama mengembalikan JSON untuk Toko Staging. Katalog toko demo bisa kosong. [Storefront staging](https://storefront-production-33931f39.up.railway.app/products)
 
 Jika `/actuator/health` mengembalikan 502, periksa deploy `Backend` dan nilai `BACKEND_URL` pada frontend. Jika health sudah `UP` tetapi akun demo gagal login, cocokkan hostname yang dibuka dengan `staging_tenant_admin_host` di SQL. Untuk produksi, gunakan environment, database, volume, domain, dan JWT secret tersendiri serta jalankan skrip awal dengan kedua hostname demo kosong.
 </script>
