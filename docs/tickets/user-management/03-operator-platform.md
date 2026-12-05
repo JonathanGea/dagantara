@@ -22,3 +22,5 @@ Admin Platform mengelola akun dan role operator. Pisahkan izin provisioning dari
 ## Desain UI
 
 Rancangan login, daftar, detail operator, penanganan sesi/izin, dan skenario browser UI-PA-ACCESS ada di [Desain UI Platform Admin](../../design-notes/platform-admin-access-ui.md). Rancangan memakai izin efektif ADMIN-ACCESS-DATA dan mempertahankan perlindungan Admin Platform pertama.
+
+UI-PA-ACCOUNTS merinci formulir pembuatan, perubahan role, reset password, siklus akun, dan editor permission platform. [Tindakan operator](../../design-notes/platform-admin-accounts-ui.md#operator-platform) · [Role platform](../../design-notes/platform-admin-accounts-ui.md#role-platform) · [Skenario browser](../../design-notes/platform-admin-accounts-ui.md#skenario-browser) · [Todo](../../planning/progress.md#ui-pa-accounts-dokumen)

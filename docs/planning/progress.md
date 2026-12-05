@@ -14,7 +14,8 @@ Jalur berikut juga siap dimulai secara terpisah berdasarkan prasyarat di [peta d
 - `1A` — desain layout Platform Admin. Prasyarat 0B dan 0C sudah selesai.
 - `UI-CATALOG` — implementasi pengelolaan produk. Desain UI, akses Tenant Admin, pola SKU, dan API Product sudah tersedia.
 - `UI-INVENTORY` dan `UI-IDENTITY` — desain alur stok dan identitas toko. Akses Tenant Admin, pola SKU untuk stok, serta API Inventory dan Store Settings sudah tersedia. Implementasi masing-masing mengikuti desain yang disepakati.
-- Setelah `1A`, jalur `UI-PA-ACCESS` dapat dimulai; `FE-SMOKE`, sumber izin efektif, dan backend User Management sudah tersedia. `UI-PA-ACCOUNTS`, `UI-ONBOARD`, dan `UI-TENANTS` mengikuti `UI-PA-ACCESS`.
+- `UI-PA-ACCOUNTS` — implementasi pengelolaan operator, role platform, dan Help Center. Desain, akses Platform Admin, dan API User Management sudah tersedia.
+- `UI-ONBOARD` dan `UI-TENANTS` — desain alur onboarding dan pengelolaan status toko. Akses Platform Admin dan API terkait sudah tersedia.
 
 Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTRACT` dan `ADR-SPEC` dapat dibahas paralel. Pekerjaan sesudahnya masih bergantung pada kontrak tersebut dan keputusan DEP-03, DEP-05, DEP-06, serta DEP-07. `SF-SPEC` dan penerimaan MVP belum siap karena menunggu integrasi transaksi `TX-AT` dan `CUS-AT`.
 
@@ -49,7 +50,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `1A` · Dokumen · Desain layout Platform Admin · [Prompt](progress-prompts.md#1a) · [Desain UI](../design-notes/platform-admin-layout.md)
 - [x] `UI-PA-ACCESS` · Dokumen · Desain login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-dokumen) · [Desain UI](../design-notes/platform-admin-access-ui.md)
 - [x] `UI-PA-ACCESS` · Implementasi · Login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-implementasi) · [Bukti build, browser, dan cara mencoba](progress-prompts.md#bukti-ui-pa-access)
-- [ ] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen)
+- [x] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen) <a id="ui-pa-accounts-dokumen"></a> · [Desain UI](../design-notes/platform-admin-accounts-ui.md) · [Skenario browser](../design-notes/platform-admin-accounts-ui.md#skenario-browser)
 - [ ] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi)
 - [ ] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-dokumen)
 - [ ] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi)
