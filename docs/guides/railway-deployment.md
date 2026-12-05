@@ -45,21 +45,21 @@ Mode ini menyajikan halaman Angular. Untuk login dan fitur yang memanggil API, g
 
 ## 2. Jalankan SQL sekali pada database kosong
 
-1. Buka [dagantara-railway-init.sql](dagantara-railway-init.sql) dari revisi repo yang akan dideploy. Salin seluruh isinya ke editor SQL di **Railway → staging → Postgres → Data**.
-2. Di bagian atas SQL, isi dua baris berikut dengan hostname yang kamu catat. Gunakan hostname saja, tanpa `https://`, port, atau path. Baris lainnya sudah siap pakai.
+1. Pilih skrip untuk database kosong. Gunakan [SQL staging siap pakai](dagantara-railway-init-staging.sql) jika memakai domain Tenant Admin dan Storefront Dagantara yang sudah diisi. Untuk domain staging lain, gunakan [template SQL](dagantara-railway-init.sql).
+2. Jika memakai template, isi dua baris berikut dengan hostname yang kamu catat. Gunakan hostname saja, tanpa `https://`, port, atau path.
 
    ```sql
    staging_tenant_admin_host text := 'tenant.example.com';
    staging_storefront_host text := 'store.example.com';
    ```
 
-3. Klik **Run** sekali untuk menjalankan seluruh blok. Setelah selesai, muat ulang daftar tabel dan cek `tenants`, `users`, serta `tenant_domains`. Skrip membuat akun `pemilik-staging` dan mengaitkan kedua hostname dengan **Toko Staging** dalam transaksi yang sama.
+3. Salin seluruh SQL ke editor di **Railway → staging → Postgres → Data**, lalu klik **Run** sekali. Muat ulang daftar tabel dan cek `tenants`, `users`, serta `tenant_domains`. Skrip membuat akun `pemilik-staging` dan mengaitkan kedua hostname dengan **Toko Staging** dalam transaksi yang sama.
 
 Password demo dan hash BCrypt pasangannya sudah disiapkan. Lihat passwordnya di langkah 4. Untuk database produksi yang kosong, biarkan kedua hostname kosong agar skrip hanya membuat skema dan data awal sistem. Untuk database yang sudah berisi skema, terapkan perubahan skema yang belum dijalankan sesuai riwayat database tersebut. [Editor SQL Railway](https://railway.com/changelog/2026-03-20-new-dashboard-layout)
 
 ## 3. Deploy Backend dan sambungkan frontend
 
-Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`. Tempel JSON berikut di **Backend → Variables → Raw Editor**, lalu ganti `platform.example.com` dengan hostname `platform-admin` tanpa `https://` atau path.
+Pada `Backend`, biarkan **Build Command** dan **Start Command** kosong agar Railway memakai [Dockerfile backend](../../backend/Dockerfile). Set **Healthcheck Path** ke `/actuator/health`. Tempel JSON berikut di **Backend → Variables → Raw Editor**, lalu ganti `platform.example.com` dengan hostname `platform-admin` tanpa `https://` atau path. Untuk setup yang memakai SQL staging siap pakai di langkah 2, gunakan `platfom-production.up.railway.app`.
 
 ```json
 {
