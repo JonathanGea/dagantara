@@ -3,10 +3,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-access';
 import { PlatformShell } from '../../layout/platform-shell';
 import { Operator } from './operator-types';
+import { OperatorAccountActions } from '../accounts/operator-account-actions';
 
 @Component({
   standalone: true,
-  imports: [PlatformShell, RouterLink],
+  imports: [PlatformShell, RouterLink, OperatorAccountActions],
   template: `
     <pa-shell [username]="access.username()">
       <a class="back-link" routerLink="/operators"><span aria-hidden="true">←</span> Kembali ke operator</a>
@@ -20,6 +21,7 @@ import { Operator } from './operator-types';
           <dl><div><dt>Username</dt><dd>{{ operator.username }}</dd></div><div><dt>Role aktif</dt><dd><span class="role-pill">{{ operator.roleCode }}</span></dd></div><div><dt>Status</dt><dd>{{ statusLabel(operator.status) }}</dd></div><div><dt>Perlindungan</dt><dd>{{ operator.initialPlatformAdmin ? 'Admin Platform pertama' : 'Tidak ada perlindungan khusus' }}</dd></div></dl>
           @if (operator.initialPlatformAdmin) { <aside class="protection-note"><strong>Akun Admin Platform pertama dilindungi.</strong><span>Perubahan role, reset password, penonaktifan, dan pengarsipan tidak tersedia melalui pengelolaan operator biasa.</span></aside> }
         </section>
+        <operator-account-actions [operator]="operator" (changed)="load()" />
       }
     </pa-shell>
   `,

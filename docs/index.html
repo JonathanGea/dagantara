@@ -2399,7 +2399,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `UI-PA-ACCESS` · Dokumen · Desain login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-dokumen) · [Desain UI](../design-notes/platform-admin-access-ui.md)
 - [x] `UI-PA-ACCESS` · Implementasi · Login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-implementasi) · [Bukti build, browser, dan cara mencoba](progress-prompts.md#bukti-ui-pa-access)
 - [x] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen) <a id="ui-pa-accounts-dokumen"></a> · [Desain UI](../design-notes/platform-admin-accounts-ui.md) · [Skenario browser](../design-notes/platform-admin-accounts-ui.md#skenario-browser)
-- [ ] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi)
+- [x] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-pa-accounts) · [PR #59](https://github.com/JonathanGea/dagantara/pull/59)
 - [x] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko <a id="ui-onboard-dokumen"></a> · [Prompt](progress-prompts.md#ui-onboard-dokumen) · [Desain UI](../design-notes/platform-admin-onboarding-ui.md) · [Skenario browser](../design-notes/platform-admin-onboarding-ui.md#skenario-browser)
 - [ ] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi)
 - [ ] `UI-TENANTS` · Dokumen · Desain daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-dokumen)
@@ -3205,6 +3205,34 @@ Uji aksi yang diizinkan dan ditolak, termasuk pemulihan sesuai kontrak Help Cent
 Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-PA-ACCOUNTS.
 Tautkan hasil ke baris Implementasi UI-PA-ACCOUNTS di @docs/planning/progress.md.
 ```
+
+### Bukti UI-PA-ACCOUNTS
+
+**Implementasi dan basis kode**
+
+- `dev` tersinkron dengan `origin/dev` pada `c0968fb`; implementasi berada pada branch `jonathan/feat-ui-pa-accounts-platform`.
+- `npm ci --no-audit --no-fund` dari `frontend/` berhasil.
+- `npm run build:platform-admin` dari `frontend/` berhasil. Build menghasilkan bundle Platform Admin di `frontend/dist/platform-admin/`.
+- Backend development merespons `http://localhost:8080/actuator/health` dengan status `UP`. Port UI `4200` sedang dipakai aplikasi dari worktree lain, sehingga UI tugas berjalan di `http://localhost:4201`.
+
+**Skenario browser yang dijalankan**
+
+- `UM-AT-01/02`: Admin Platform pertama membuat operator dengan role `users.read`. Hasil password sementara hanya ditampilkan pada dialog; login operator meminta penggantian password sebelum area kerja terbuka. Operator tanpa izin baca ditolak saat membuka `/help-center`.
+- `UM-AT-03/08`: UI menolak kode role `SUPERADMIN`; pembuatan role menghasilkan role kosong. Editor memisahkan permission provisioning, Help Center, dan akun/role; perubahan izin Help Center berhasil disimpan dan pencabutan seluruh izin memerlukan konfirmasi.
+- `UM-AT-06/12`: `SUPERADMIN` tampil sebagai role sistem dalam mode baca. Detail Admin Platform pertama menampilkan perlindungan dan tidak menyediakan tindakan akun.
+- `UM-AT-08/11`: operator dengan `users.read` ditolak `403` pada lookup Help Center dan penonaktifan akun; status target tetap `ACTIVE`. Dua operator uji kemudian diarsipkan dan tidak lagi muncul di daftar.
+- `UM-AT-10`: Help Center menandai URL tidak valid, memberi pesan generik untuk akun yang tidak ditemukan, mewajibkan pilihan metode verifikasi, lalu mereset akun admin tenant setelah metode `KNOWN_REQUESTER` dipilih. Password sementara berhasil membuka alur ganti password pada URL tenant. Password fixture demo dipulihkan ke nilai development semula sesudah verifikasi.
+- Audit PostgreSQL untuk tindakan tersebut menunjukkan satu baris terbaru dengan metode `KNOWN_REQUESTER`. Kolom tabel audit hanya berisi `id`, operator, tenant, target, metode, dan waktu; tidak ada kolom kredensial.
+- Viewport desktop `1440 × 900` dan mobile `390 × 844` diperiksa dalam tema terang dan gelap. Drawer dapat dibuka/ditutup dengan Escape; form tetap satu kolom pada layar sempit.
+
+**Cara mencoba UI-PA-ACCOUNTS**
+
+1. Pastikan backend lokal menjawab `UP` di `http://localhost:8080/actuator/health`.
+2. Dari `frontend/`, jalankan `npm run dev:platform-admin -- --port 4201`, lalu buka [http://localhost:4201/login](http://localhost:4201/login). Port `4200` pada mesin uji sudah digunakan worktree lain.
+3. Login dengan akun `dev-platform` pada [kredensial lokal](../development/local-tenant-demo-credentials.md#akun-platform). Gunakan navigasi **Operator**, **Role**, atau **Help Center**. Akun operator uji sudah diarsipkan; role `UI_PA_ACCOUNTS_20261205` tersisa tanpa permission sebagai fixture editor role.
+4. Untuk meninjau tampilan tanpa permission admin, login dengan akun operator ber-role terbatas yang memiliki `users.read`; `/help-center` harus ditolak. Untuk menguji pemulihan penuh, gunakan operator berizin `tenants.admins.password.reset`, cari pasangan URL login toko dan username admin yang valid, periksa pemohon, pilih metode yang benar, lalu konfirmasi reset.
+
+Backend `8080` pada penerimaan ini sudah berjalan dari worktree lokal lain. Tenant Admin uji dijalankan dari branch implementasi di `http://localhost:4202` agar proxy mengarah ke backend yang sama saat memverifikasi password sementara; kedua dev server dapat dihentikan dengan `Ctrl+C` pada terminal masing-masing.
 
 ### UI-ONBOARD-DOKUMEN
 

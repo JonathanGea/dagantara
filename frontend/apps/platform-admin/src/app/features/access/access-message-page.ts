@@ -9,7 +9,7 @@ import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-ac
       @if (kind() === 'denied') {
         <div class="message-icon" aria-hidden="true">!</div><p class="eyebrow">Akses platform</p>
         <h1>Akses ditolak</h1>
-        <p role="status">{{ access.permissionState() === 'ready' ? 'Akun ini tidak memiliki akses ke halaman operator.' : 'Sesi ini tidak berlaku untuk akses platform.' }}</p>
+        <p role="status">{{ access.permissionState() === 'ready' ? 'Akun ini tidak memiliki izin untuk halaman tersebut.' : 'Sesi ini tidak berlaku untuk akses platform.' }}</p>
         <button class="primary-button" (click)="logout()">Kembali ke login</button>
       } @else {
         <div class="message-icon" aria-hidden="true">↻</div><p class="eyebrow">Akses platform</p>
@@ -36,7 +36,11 @@ export class AccessMessagePage {
     this.busy.set(true);
     try {
       await this.access.refresh();
-      if (this.access.hasPermission('users.read')) await this.router.navigateByUrl('/operators');
+      const destination = this.access.hasPermission('users.read') ? '/operators'
+        : this.access.hasPermission('users.create') && this.access.hasPermission('users.role.assign') ? '/operators/new'
+        : ['users.create', 'users.role.assign', 'roles.create', 'roles.permissions.update'].some(code => this.access.hasPermission(code)) ? '/roles'
+        : this.access.hasPermission('tenants.admins.password.reset') ? '/help-center' : '';
+      if (destination) await this.router.navigateByUrl(destination);
       else this.kind.set('denied');
     } catch (error) {
       if (error instanceof AccessFailure && error.status === 403) this.kind.set('denied');
