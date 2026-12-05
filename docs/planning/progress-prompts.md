@@ -645,6 +645,24 @@ Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-IDENTI
 Tautkan hasil ke baris Implementasi UI-IDENTITY di @docs/planning/progress.md.
 ```
 
+#### Bukti UI-IDENTITY
+
+- **Build:** dari `frontend/`, `npm run build:tenant-admin` berhasil. Dependensi dipasang dengan `npm ci --no-audit --no-fund` sesuai lockfile.
+- **Layanan lokal:** backend pada `http://localhost:8080/actuator/health` mengembalikan `UP`. Skrip tidak memulai instance kedua karena port 8080 sudah dipakai backend sehat; proses itu dibiarkan berjalan. Tenant Admin dari worktree ini dijalankan dengan `npm run dev:tenant-admin -- --port 4211`.
+- **SS-AT-01/02:** login sebagai `kopi-owner` pada URL A. Form awal menampilkan nama provisioning Kopi Pagi Demo, input kosong, dan placeholder logo. Menyimpan `Kopi Pagi UI`, `+6281234567890`, dan `kopi-ui@example.test` memperbarui daftar serta detail produk A. Nama, logo, dan kontak Roti Rumah B tetap miliknya.
+- **SS-AT-03:** PNG tampil di pratinjau dan detail publik dengan lebar alami 128 px. Penggantian JPEG menonaktifkan URL PNG lama (`404`). Perubahan nama dengan `KEEP` mempertahankan URL JPEG. `REMOVE` menghapus pratinjau publik dan URL logo aktif menghasilkan `404`.
+- **SS-AT-04/05:** file 2 MiB + 1 byte ditolak UI dengan pesan batas 2 MiB. Form menampilkan error kontak untuk email tidak valid; permintaan multipart invalid ke API menghasilkan `400`. Baca ulang mengembalikan nama, kontak, dan logo yang terakhir tersimpan. Sesi A yang mencoba `GET /roti-rumah-demo/api/v1/store-settings` menerima `403`.
+- **Pembersihan data demo:** setelah penerimaan selesai, nilai nama, kontak, dan logo Kopi Pagi dikembalikan ke kosong. Storefront kembali menampilkan Kopi Pagi Demo tanpa kontak/logo. Data produk dan identitas Roti Rumah tidak berubah.
+- **Batas verifikasi:** backend tidak direstart, sehingga persistensi logo melewati restart belum diuji ulang pada sesi ini. SS-AT-03 lainnya di atas telah dicoba di browser.
+
+**URL dan cara mencoba:**
+
+1. Pastikan backend lokal sehat pada `http://localhost:8080`; jalankan Tenant Admin dari `frontend/` dengan `npm run dev:tenant-admin -- --port 4211`.
+2. Buka [form Identitas toko Kopi Pagi](http://localhost:4211/kopi-pagi-demo/admin/store-settings), lalu login sebagai `kopi-owner` dengan kredensial dari [catatan demo lokal](../development/local-tenant-demo-credentials.md).
+3. Isi Nama tampilan dan kontak publik, pilih PNG/JPEG/WebP hingga 2 MiB, lalu pilih **Simpan perubahan**. Gunakan **Hapus logo saat ini** lalu **Ya, hapus logo** untuk mencoba penghapusan.
+4. Periksa [daftar produk A](http://localhost:8080/kopi-pagi-demo/products), buka produk untuk memeriksa detail, lalu bandingkan dengan [daftar produk B](http://localhost:8080/roti-rumah-demo/products).
+5. Untuk mencoba validasi, isi email bukan alamat email atau pilih file di atas 2 MiB. Perbaiki input sebelum menyimpan lagi; nilai yang terakhir tersimpan tetap menjadi nilai publik.
+
 
 ## Platform Admin
 

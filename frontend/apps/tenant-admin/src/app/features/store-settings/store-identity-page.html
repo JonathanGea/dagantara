@@ -1,0 +1,94 @@
+<section class="identity-page" aria-labelledby="identity-title">
+  <p class="intro">Perubahan nama, logo, dan kontak akan terlihat pada toko publik.</p>
+
+  @if (loading()) {
+    <div class="panel loading-card" role="status" aria-live="polite">
+      <span class="skeleton title-skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+      <span>Memuat identitas toko…</span>
+    </div>
+  } @else if (accessDenied()) {
+    <div class="state-card" role="alert"><h2>Akses ditolak</h2><p>Sesi ini tidak memiliki izin untuk mengelola identitas toko.</p></div>
+  } @else if (error() && !settings()) {
+    <div class="state-card" role="alert"><h2>Pengaturan belum tersedia</h2><p>{{ error() }}</p><button class="button secondary" type="button" (click)="reload()">Coba lagi</button></div>
+  } @else if (settings(); as saved) {
+    <form class="identity-form" (submit)="submit($event)" novalidate>
+      <section class="panel" aria-labelledby="identity-title">
+        <div class="panel-heading"><div><p class="eyebrow">Pengaturan / Identitas toko</p><h2 id="identity-title">Identitas toko</h2><p>Atur nama yang tampil pada toko dan katalog publik.</p></div></div>
+        <label class="field name-field" for="display-name">Nama tampilan
+          <input id="display-name" name="displayName" type="text" maxlength="255" autocomplete="organization"
+            [value]="displayName()" [attr.aria-invalid]="nameError() ? 'true' : null"
+            [attr.aria-describedby]="nameError() ? 'display-name-hint display-name-error' : 'display-name-hint'"
+            (input)="displayName.set(value($event))" [disabled]="saving()">
+          <span id="display-name-hint" class="field-hint">Kosongkan untuk memakai nama toko dari provisioning: <strong>{{ saved.tenantName }}</strong></span>
+          @if (nameError()) { <span class="field-error" id="display-name-error">{{ nameError() }}</span> }
+          <span class="counter">{{ displayName().length }} / 255</span>
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="logo-heading">
+        <div class="panel-heading"><div><p class="eyebrow">Merek</p><h2 id="logo-heading">Logo toko</h2><p>PNG, JPEG, atau WebP · maksimum 2 MiB.</p></div></div>
+        <div class="logo-row">
+          <div class="logo-preview" [class.empty]="!logoPreview()" aria-label="Pratinjau logo toko">
+            @if (logoPreview()) { <img [src]="logoPreview()" alt="Pratinjau logo toko" (error)="onLogoError()"> }
+            @else { <span aria-hidden="true">◌</span><strong>Belum ada logo</strong> }
+          </div>
+          <div class="logo-copy">
+            @if (selectedFile(); as file) {
+              <strong>Pilihan logo baru</strong><span>{{ file.name }} · {{ (file.size / 1024).toFixed(0) }} KiB</span>
+              <div class="inline-actions"><button class="button secondary" type="button" (click)="logoInput.click()" [disabled]="saving()">Ganti pilihan</button><button class="button quiet" type="button" (click)="cancelFile()" [disabled]="saving()">Batalkan pilihan</button></div>
+            } @else if (logoAction() === 'REMOVE') {
+              <strong>Logo akan dihapus</strong><span>Storefront akan menampilkan nama toko tanpa gambar.</span>
+              <div class="inline-actions"><button class="button secondary" type="button" (click)="logoInput.click()" [disabled]="saving()">Pilih logo baru</button><button id="undo-logo-remove" class="button quiet" type="button" (click)="undoRemove()" [disabled]="saving()">Urungkan hapus</button></div>
+            } @else if (saved.logoUrl) {
+              <strong>Logo saat ini</strong>
+              @if (logoLoadError()) { <span>Gambar tidak tersedia. Nama toko tetap ditampilkan pada storefront.</span> }
+              <div class="inline-actions"><button class="button secondary" type="button" (click)="logoInput.click()" [disabled]="saving()">Pilih logo</button><button class="button quiet" type="button" (click)="requestRemove()" [disabled]="saving()">Hapus logo saat ini</button></div>
+            } @else {
+              <strong>Belum ada logo</strong><span>Tambahkan logo agar tampil di samping nama toko publik.</span>
+              <button class="button secondary" type="button" (click)="logoInput.click()" [disabled]="saving()">Pilih logo</button>
+            }
+            <input #logoInput id="store-logo-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" aria-hidden="true" tabindex="-1"
+              (change)="onFileSelected($event)" [disabled]="saving()">
+            @if (logoError()) { <span class="field-error" role="alert">{{ logoError() }}</span> }
+          </div>
+        </div>
+        @if (confirmRemove()) {
+          <div class="confirm-remove" role="group" aria-label="Konfirmasi hapus logo">
+            <p>Hapus logo saat ini dari toko publik?</p><button class="button quiet" type="button" (click)="cancelRemove()">Batal</button><button class="button danger" type="button" (click)="confirmLogoRemoval()">Ya, hapus logo</button>
+          </div>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="contact-heading">
+        <div class="panel-heading"><div><p class="eyebrow">Untuk pengunjung</p><h2 id="contact-heading">Kontak publik</h2><p>Kontak akun dan provisioning tidak disalin ke sini.</p></div></div>
+        <div class="contact-grid">
+          <label class="field" for="public-whatsapp">WhatsApp
+            <input id="public-whatsapp" name="publicWhatsapp" type="tel" inputmode="tel" autocomplete="tel"
+              placeholder="+6281234567890" [value]="whatsapp()" [attr.aria-invalid]="whatsappError() ? 'true' : null"
+              [attr.aria-describedby]="whatsappError() ? 'whatsapp-hint whatsapp-error' : 'whatsapp-hint'"
+              (input)="whatsapp.set(value($event))" [disabled]="saving()">
+            <span id="whatsapp-hint" class="field-hint">Format internasional dengan + dan kode negara.</span>
+            @if (whatsappError()) { <span class="field-error" id="whatsapp-error">{{ whatsappError() }}</span> }
+          </label>
+          <label class="field" for="public-email">Email
+            <input id="public-email" name="publicEmail" type="email" autocomplete="email"
+              placeholder="halo@tokosaya.id" [value]="email()" [attr.aria-invalid]="emailError() ? 'true' : null"
+              [attr.aria-describedby]="emailError() ? 'email-hint email-error' : 'email-hint'"
+              (input)="email.set(value($event))" [disabled]="saving()">
+            <span id="email-hint" class="field-hint">Satu alamat email yang akan ditautkan di footer toko.</span>
+            @if (emailError()) { <span class="field-error" id="email-error">{{ emailError() }}</span> }
+          </label>
+        </div>
+      </section>
+
+      <div class="form-footer">
+        <div class="feedback" aria-live="polite" aria-atomic="true">
+          @if (error()) { <span class="form-error" role="alert">{{ error() }}</span> }
+          @else if (notice()) { <span class="form-success" role="status">{{ notice() }}</span> }
+          @else if (saving()) { <span role="status">Menyimpan…</span> }
+        </div>
+        <div class="actions"><button class="button secondary" type="button" (click)="cancelChanges()" [disabled]="saving() || !dirty()">Batalkan perubahan</button><button class="button primary" type="submit" [disabled]="saving() || !dirty()">{{ saving() ? 'Menyimpan…' : 'Simpan perubahan' }}</button></div>
+      </div>
+    </form>
+  }
+</section>
