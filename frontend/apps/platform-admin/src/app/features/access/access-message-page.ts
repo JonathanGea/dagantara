@@ -9,7 +9,7 @@ import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-ac
       @if (kind() === 'denied') {
         <div class="message-icon" aria-hidden="true">!</div><p class="eyebrow">Akses platform</p>
         <h1>Akses ditolak</h1>
-        <p role="status">{{ access.permissionState() === 'ready' ? 'Akun ini tidak memiliki izin untuk halaman tersebut.' : 'Sesi ini tidak berlaku untuk akses platform.' }}</p>
+        <p role="status">{{ deniedMessage() }}</p>
         <button class="primary-button" (click)="logout()">Kembali ke login</button>
       } @else {
         <div class="message-icon" aria-hidden="true">↻</div><p class="eyebrow">Akses platform</p>
@@ -31,6 +31,10 @@ export class AccessMessagePage {
   protected readonly kind = signal<'denied' | 'error'>(this.route.snapshot.data['kind'] === 'error' ? 'error' : 'denied');
   protected readonly error = signal('Izin sesi gagal dimuat. Periksa koneksi lalu coba lagi.');
   protected readonly busy = signal(false);
+  protected deniedMessage(): string {
+    if (this.route.snapshot.queryParamMap.get('scope') === 'tenants') return 'Anda tidak memiliki akses untuk melihat tenant.';
+    return this.access.permissionState() === 'ready' ? 'Akun ini tidak memiliki izin untuk halaman tersebut.' : 'Sesi ini tidak berlaku untuk akses platform.';
+  }
 
   protected async retry(): Promise<void> {
     this.busy.set(true);

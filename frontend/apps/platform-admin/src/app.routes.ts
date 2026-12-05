@@ -9,6 +9,7 @@ import { OperatorCreatePage } from './app/features/accounts/operator-create-page
 import { RoleListPage, RoleCreatePage, RoleDetailPage } from './app/features/accounts/role-pages';
 import { HelpCenterPage } from './app/features/accounts/help-center-page';
 import { TenantApplicationListPage, TenantApplicationDetailPage, TenantProvisioningPage, PublicTenantApplicationPage } from './app/features/onboarding/tenant-onboarding-pages';
+import { TenantListPage } from './app/features/tenants/tenant-list-page';
 
 const requireOperatorRead: CanActivateFn = async () => {
   const access = inject(PlatformAdminAccess);
@@ -22,6 +23,20 @@ const requireOperatorRead: CanActivateFn = async () => {
     return router.parseUrl('/access-error');
   }
   return access.hasPermission('users.read') ? true : router.parseUrl('/denied');
+};
+
+const requireTenantRead: CanActivateFn = async () => {
+  const access = inject(PlatformAdminAccess);
+  const router = inject(Router);
+  if (!access.token()) return router.parseUrl('/login');
+  try {
+    await access.refresh();
+    return access.hasPermission('tenants.read') ? true : router.parseUrl('/denied?scope=tenants');
+  } catch (error) {
+    if (error instanceof AccessFailure && error.status === 403) return router.parseUrl('/denied?scope=tenants');
+    if (error instanceof AccessFailure && error.status === 401) return router.parseUrl('/login');
+    return router.parseUrl('/access-error');
+  }
 };
 
 const requireAny = (...permissions: string[]): CanActivateFn => async () => {
@@ -59,6 +74,7 @@ export const routes: Routes = [
   { path: 'pengajuan-toko', title: 'Pengajuan toko | Dagantara', component: TenantApplicationListPage, canActivate: [requireAll('tenants.provision')] },
   { path: 'pengajuan-toko/onboarding-langsung', title: 'Onboarding langsung | Dagantara', component: TenantProvisioningPage, canActivate: [requireAll('tenants.provision')] },
   { path: 'pengajuan-toko/:applicationId', title: 'Detail pengajuan toko | Dagantara', component: TenantApplicationDetailPage, canActivate: [requireAll('tenants.provision')] },
+  { path: 'tenants', title: 'Tenant | Dagantara', component: TenantListPage, canActivate: [requireTenantRead] },
   { path: 'operators', title: 'Operator platform | Dagantara', component: OperatorListPage, canActivate: [requireOperatorRead] },
   { path: 'operators/new', title: 'Buat operator | Dagantara', component: OperatorCreatePage, canActivate: [requireAll('users.create', 'users.role.assign')] },
   { path: 'operators/:userId', title: 'Detail operator | Dagantara', component: OperatorDetailPage, canActivate: [requireOperatorRead] },
