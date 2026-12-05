@@ -20,6 +20,7 @@ import { inject } from '@angular/core';
           @if (canCreateOperator()) { <a routerLink="/operators/new" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">＋</span>Buat operator</a> }
           @if (canSeeRoles()) { <a routerLink="/roles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">◇</span>Role</a> }
           }
+          @if (access.hasPermission('tenants.provision')) { <p class="nav-label">TOKO</p><a routerLink="/pengajuan-toko" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">▣</span>Pengajuan toko</a> }
           @if (access.hasPermission('tenants.admins.password.reset')) { <p class="nav-label">BANTUAN</p><a routerLink="/help-center" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">⌕</span>Help Center</a> }
         </nav>
         <div class="sidebar-foot"><span class="platform-dot"></span>Area platform</div>
@@ -51,6 +52,7 @@ export class PlatformShell implements AfterViewInit {
   protected sectionLabel(): string {
     const path = this.router.url.split(/[?#]/, 1)[0];
     if (path.startsWith('/help-center')) return 'Help Center';
+    if (path.startsWith('/pengajuan-toko')) return 'Pengajuan toko';
     if (path.startsWith('/roles')) return 'Role';
     if (path.endsWith('/new')) return 'Buat operator';
     return 'Operator';

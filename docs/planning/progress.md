@@ -53,7 +53,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen) <a id="ui-pa-accounts-dokumen"></a> · [Desain UI](../design-notes/platform-admin-accounts-ui.md) · [Skenario browser](../design-notes/platform-admin-accounts-ui.md#skenario-browser)
 - [x] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-pa-accounts) · [PR #59](https://github.com/JonathanGea/dagantara/pull/59)
 - [x] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko <a id="ui-onboard-dokumen"></a> · [Prompt](progress-prompts.md#ui-onboard-dokumen) · [Desain UI](../design-notes/platform-admin-onboarding-ui.md) · [Skenario browser](../design-notes/platform-admin-onboarding-ui.md#skenario-browser)
-- [ ] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi)
+- [x] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-onboard)
 - [ ] `UI-TENANTS` · Dokumen · Desain daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-dokumen)
 - [ ] `UI-TENANTS` · Implementasi · Daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-implementasi)
 
