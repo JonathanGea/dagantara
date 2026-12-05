@@ -3,6 +3,7 @@ import { Route, Routes } from '@angular/router';
 import { ProductPreview } from './features/product-management/product-preview';
 import { StaffList } from './features/user-management/staff-list';
 import { InventoryPage } from './features/inventory/inventory-page';
+import { StoreIdentityPage } from './features/store-settings/store-identity-page';
 import { navigation, productsPage, settingsPage } from './layout/navigation';
 
 @Component({
@@ -37,9 +38,9 @@ const adminRoutes: Route[] = [
   ...sections,
   {
     path: settingsPage.path,
-    title: `${settingsPage.label} | Dagantara`,
-    component: SectionPreview,
-    data: { page: settingsPage },
+    title: 'Identitas toko | Dagantara',
+    component: StoreIdentityPage,
+    data: { page: settingsPage, group: 'Pengaturan' },
   },
 ];
 

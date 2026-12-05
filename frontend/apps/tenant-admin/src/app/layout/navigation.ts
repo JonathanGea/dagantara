@@ -30,4 +30,4 @@ export const navigation = [
   },
 ] as const;
 
-export const settingsPage: NavigationPage = { label: 'Pengaturan Toko', path: 'pengaturan-toko' };
+export const settingsPage: NavigationPage = { label: 'Identitas toko', path: 'store-settings' };
