@@ -1,0 +1,1 @@
+{"^/api/.*":{"target":"http://localhost:8082","changeOrigin":false},"^/[^/]+/api/.*":{"target":"http://localhost:8082","changeOrigin":false},"^/actuator/health$":{"target":"http://localhost:8082","changeOrigin":false}}

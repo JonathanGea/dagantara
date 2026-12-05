@@ -880,6 +880,27 @@ Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-TENANT
 Tautkan hasil ke baris Implementasi UI-TENANTS di @docs/planning/progress.md.
 ```
 
+### Bukti UI-TENANTS
+
+**Implementasi dan build**
+
+- UI daftar tenant berada di `/tenants`, menggunakan permission efektif `tenants.read`, `tenants.deactivate`, dan `tenants.activate`. Aksi status memakai konfirmasi dampak, status respons API, dan pagination kontrak tenant.
+- `npm ci` lalu `npm run build:platform-admin` dari `frontend/` berhasil pada 2026-12-05. Output build berada di `frontend/dist/platform-admin/`.
+- Backend branch ini berhasil dibangun dan dijalankan pada `http://localhost:8082` dengan health `UP`. UI preview berjalan di `http://localhost:58691` dan memakai proxy API ke backend port 8082.
+
+**Hasil skenario browser**
+
+- `TM-01/TM-02`: masuk sebagai operator platform dengan izin tenant; daftar menampilkan 4 tenant, ID, nama, alamat, status, aksi yang sesuai izin, dan pagination. Dialog nonaktifkan maupun aktifkan kembali menampilkan identitas tenant serta dampak yang sesuai. Tenant Kopi Pagi dikembalikan ke `ACTIVE` setelah uji.
+- Kontrol akses: sesi anonim yang membuka `/tenants` diarahkan ke `/login`. Sesi operator Admin Platform dengan izin efektif `tenants.read`, `tenants.deactivate`, dan `tenants.activate` melihat menu, daftar, dan kedua jenis aksi. Untuk keadaan tanpa izin, respons `GET /api/v1/auth/access` pada tab browser disimulasikan tanpa kode `tenants.*`; UI menampilkan **Anda tidak memiliki akses untuk melihat tenant**, menyembunyikan daftar, dan tidak mengirim request `GET /api/v1/tenants` (0 request).
+- `TM-AT-05`: sebelum perubahan, daftar dan detail Kopi Pagi menampilkan produk Kopi Arabika 250 g. Setelah dinonaktifkan, URL daftar `http://localhost:8082/kopi-pagi-demo/products` dan detail `http://localhost:8082/kopi-pagi-demo/products/c189766f-9861-4e45-a9ea-98e83b218b99` menampilkan **Toko tidak tersedia** tanpa katalog. Setelah diaktifkan kembali, URL daftar yang sama menampilkan katalog lagi; detail tetap menggunakan alamat yang sama.
+
+**Cara mencoba UI-TENANTS**
+
+1. Jalankan backend lokal dengan konfigurasi development Dagantara dan pastikan health merespons `UP` di `http://localhost:8082/actuator/health`.
+2. Jalankan UI dari `frontend/` dengan `npm run dev:platform-admin -- --port=58691 --proxy-config proxy.local-test.json` (proxy lokal diarahkan ke backend port 8082), lalu buka [Admin Platform](http://localhost:58691/login).
+3. Masuk memakai akun `dev-platform` dari [kredensial demo lokal](../development/local-tenant-demo-credentials.md#akun-platform), lalu pilih **Tenant**.
+4. Untuk mencoba TM-AT-05, buka URL daftar dan detail Kopi Pagi yang tertulis di atas tanpa login, lakukan **Nonaktifkan** di UI Admin Platform, muat ulang kedua URL publik, lalu lakukan **Aktifkan kembali** dan muat ulang tautan yang sama.
+
 
 ## Storefront dan transaksi di browser
 

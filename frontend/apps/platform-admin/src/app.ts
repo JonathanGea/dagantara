@@ -19,7 +19,7 @@ export class App {
       if (this.access.token() && !this.access.passwordChangeRequired() && url.startsWith('/login')) void this.router.navigateByUrl('/operators');
     });
     fromEvent(document, 'visibilitychange').subscribe(() => {
-      if (document.visibilityState === 'visible' && this.router.url.startsWith('/operators') && this.access.token()) {
+      if (document.visibilityState === 'visible' && (this.router.url.startsWith('/operators') || this.router.url.startsWith('/tenants')) && this.access.token()) {
         void this.refreshVisibleAccess();
       }
     });
@@ -28,7 +28,9 @@ export class App {
   private async refreshVisibleAccess(): Promise<void> {
     try {
       await this.access.refresh();
-      if (!this.access.hasPermission('users.read')) await this.router.navigateByUrl('/denied');
+      if (this.router.url.startsWith('/tenants')) {
+        if (!this.access.hasPermission('tenants.read')) await this.router.navigateByUrl('/denied?scope=tenants');
+      } else if (!this.access.hasPermission('users.read')) await this.router.navigateByUrl('/denied');
     } catch {
       if (!this.access.token()) await this.router.navigateByUrl('/login');
       else await this.router.navigateByUrl('/access-error');

@@ -55,7 +55,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko <a id="ui-onboard-dokumen"></a> · [Prompt](progress-prompts.md#ui-onboard-dokumen) · [Desain UI](../design-notes/platform-admin-onboarding-ui.md) · [Skenario browser](../design-notes/platform-admin-onboarding-ui.md#skenario-browser)
 - [x] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-onboard) · [PR #60](https://github.com/JonathanGea/dagantara/pull/60)
 - [x] `UI-TENANTS` · Dokumen · Desain daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-dokumen) · [Desain UI dan skenario browser](../specs/tenant-management.md#desain-ui-ui-tenants)
-- [ ] `UI-TENANTS` · Implementasi · Daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-implementasi)
+- [x] `UI-TENANTS` · Implementasi · Daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-tenants)
 
 ## Storefront dan transaksi di browser
 
