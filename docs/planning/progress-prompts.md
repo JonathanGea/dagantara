@@ -787,7 +787,7 @@ Tautkan hasil ke baris Implementasi UI-ONBOARD di @docs/planning/progress.md.
 
 **Implementasi dan basis kode**
 
-- Branch kerja `jonathan/feat-ui-onboard-store` dimulai dari `dev` yang sama dengan `origin/dev` pada `452268b`.
+- Branch kerja `jonathan/feat-ui-onboard-store` direbase ke `origin/dev` pada `4fb01fd`; implementasi tersedia di [PR #60](https://github.com/JonathanGea/dagantara/pull/60).
 - `npm run build:platform-admin` dari `frontend/` berhasil. Bundle berada di `frontend/dist/platform-admin/`.
 - Dev server Platform Admin berjalan di `http://localhost:58690`; Tenant Admin berjalan di `http://localhost:4301`. Port `4200` telah dipakai aplikasi dari worktree lain.
 - Backend lokal `http://localhost:8080` merespons health `UP` dan memakai database lokal `dagantara` di port `5433`. Backend sudah berjalan dari worktree `medusa`; file backend untuk modul tenants, security, dan migrasi onboarding tidak berbeda dari branch kerja, sehingga kontrak yang diuji sama.

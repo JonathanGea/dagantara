@@ -2432,7 +2432,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen) <a id="ui-pa-accounts-dokumen"></a> · [Desain UI](../design-notes/platform-admin-accounts-ui.md) · [Skenario browser](../design-notes/platform-admin-accounts-ui.md#skenario-browser)
 - [x] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-pa-accounts) · [PR #59](https://github.com/JonathanGea/dagantara/pull/59)
 - [x] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko <a id="ui-onboard-dokumen"></a> · [Prompt](progress-prompts.md#ui-onboard-dokumen) · [Desain UI](../design-notes/platform-admin-onboarding-ui.md) · [Skenario browser](../design-notes/platform-admin-onboarding-ui.md#skenario-browser)
-- [x] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-onboard)
+- [x] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi) · [Bukti build, skenario browser, dan cara mencoba](progress-prompts.md#bukti-ui-onboard) · [PR #60](https://github.com/JonathanGea/dagantara/pull/60)
 - [ ] `UI-TENANTS` · Dokumen · Desain daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-dokumen)
 - [ ] `UI-TENANTS` · Implementasi · Daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-implementasi)
 
@@ -3299,7 +3299,7 @@ Tautkan hasil ke baris Implementasi UI-ONBOARD di @docs/planning/progress.md.
 
 **Implementasi dan basis kode**
 
-- Branch kerja `jonathan/feat-ui-onboard-store` dimulai dari `dev` yang sama dengan `origin/dev` pada `452268b`.
+- Branch kerja `jonathan/feat-ui-onboard-store` direbase ke `origin/dev` pada `4fb01fd`; implementasi tersedia di [PR #60](https://github.com/JonathanGea/dagantara/pull/60).
 - `npm run build:platform-admin` dari `frontend/` berhasil. Bundle berada di `frontend/dist/platform-admin/`.
 - Dev server Platform Admin berjalan di `http://localhost:58690`; Tenant Admin berjalan di `http://localhost:4301`. Port `4200` telah dipakai aplikasi dari worktree lain.
 - Backend lokal `http://localhost:8080` merespons health `UP` dan memakai database lokal `dagantara` di port `5433`. Backend sudah berjalan dari worktree `medusa`; file backend untuk modul tenants, security, dan migrasi onboarding tidak berbeda dari branch kerja, sehingga kontrak yang diuji sama.
