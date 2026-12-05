@@ -288,6 +288,11 @@
         "draft":  false
     },
     {
+        "path":  "design-notes/platform-admin-onboarding-ui.md",
+        "title":  "Desain UI — Pengajuan dan provisioning toko (UI-ONBOARD)",
+        "draft":  false
+    },
+    {
         "path":  "design-notes/tenant-admin-access-ui.md",
         "title":  "Desain UI — Akses Tenant Admin (UI-TA-ACCESS)",
         "draft":  false
@@ -939,6 +944,118 @@ Layout ini ditujukan untuk operator Dagantara yang mengelola platform dari `/log
 - Tema platform teal merupakan arahan visual untuk membedakan shell platform dari shell tenant. Implementasi dapat menyempurnakan nilai warna selama token tetap terpisah dan memenuhi keterbacaan Light/Dark serta fokus.
 
 Untuk mencoba titik masuk yang tersedia, jalankan `npm run dev:platform-admin` dari `frontend/` dan buka `http://localhost:4200/login`. Daftar operator belum dapat diuji di browser sampai UI-PA-ACCESS diimplementasikan. Setelah integrasi, ulangi skenario di atas pada desktop, viewport 390 × 844, tema terang/gelap, dan akun operator dengan permission berbeda.
+</script>
+<script type="text/markdown" data-doc="design-notes/platform-admin-onboarding-ui.md">
+# Desain UI — Pengajuan dan provisioning toko (UI-ONBOARD)
+
+UM-08 mencakup tiga tugas. Calon pemilik mengajukan toko dari situs Dagantara. Operator meninjau pengajuan dan menyepakati alamat toko dengan calon pemilik, atau memulai onboarding langsung. Setelah provisioning berhasil, operator menyerahkan akses dan Pemilik Tenant masuk dari alamat tokonya untuk mengganti password sementara. [User Management — UM-08](../specs/user-management.md#user-stories) · [Pengajuan dan provisioning tenant](../specs/user-management.md#pengajuan-dan-provisioning-tenant) · [Tiket 02](../tickets/user-management/02-onboarding-tenant.md#desain-ui) · [Todo Dokumen UI-ONBOARD](../planning/progress.md#ui-onboard-dokumen)
+
+## Titik masuk dan akses
+
+| Pengguna | Titik masuk desain | Sesi dan izin |
+| --- | --- | --- |
+| Calon pemilik | CTA **Ajukan toko** dari situs Dagantara menuju `/ajukan-toko` pada host Dagantara yang dikenali backend | Publik, tanpa login. Halaman mandiri beridentitas Dagantara. |
+| Operator provisioning | Menu **Pengajuan toko** → `/pengajuan-toko` → `/pengajuan-toko/{id}` | Sesi biasa Platform Admin dengan `tenants.provision` untuk membaca, mengubah usulan, menutup, dan menyelesaikan pengajuan. |
+| Operator onboarding langsung | **Onboarding langsung** di header daftar → `/pengajuan-toko/onboarding-langsung` | Sesi dan izin yang sama, termasuk saat membuka rute langsung. Daftar pengajuan boleh kosong. |
+| Pemilik Tenant | URL final yang diserahkan operator | Login dalam konteks URL toko. Untuk rute frontend 0B, titik masuknya `/admin` pada domain sendiri atau `/{shopSlug}/admin` pada host Dagantara. |
+
+Tempatkan halaman publik di aplikasi `platform-admin` pada host `APP_PLATFORM_HOST`, mengikuti konfigurasi staging. Render halaman di luar shell dan guard operator. Panggil API dari origin yang sama dengan jalur tanpa prefiks toko dan pertahankan hostname asli melalui proxy. CTA situs Dagantara mengarah ke URL ini, termasuk bila situs utama memakai hostname berbeda. Gunakan jalur di tabel sebagai rancangan rute frontend. [Konfigurasi staging](../guides/railway-deployment.md#3-deploy-backend-dan-sambungkan-frontend) · [Rute aplikasi 0B](../../frontend/README.md#rute-aplikasi-0b)
+
+Untuk Platform Admin, gunakan shell 1A, breadcrumb **Platform → Pengajuan toko**, dan izin efektif dari `GET /api/v1/auth/access`. Saat akses sedang diperiksa, tampilkan **Memeriksa akses…**. Jika pemuatan izin gagal, tampilkan **Coba lagi** untuk membaca izin. Akun platform tanpa `tenants.provision` mendapat penolakan pada rute langsung dan menu tidak ditampilkan. Backend tetap memeriksa sesi platform dan izin setiap operasi. `401` membersihkan sesi dan data terlindungi, lalu membuka `/login`. `403` pada operasi menampilkan penolakan dan memicu pembacaan ulang izin satu kali tanpa mengulang operasi. Hapus konten serta kredensial dari tampilan bila akses dicabut. Sesi yang wajib mengganti password hanya membuka alur ganti password. [1A](platform-admin-layout.md) · [UI-PA-ACCESS](platform-admin-access-ui.md) · [Izin efektif](../specs/admin-effective-access.md#pemakaian-di-aplikasi-admin)
+
+## 1. Formulir pengajuan publik
+
+Gunakan halaman satu kolom dengan header Dagantara, judul **Ajukan toko**, dan form. Jelaskan bahwa tim Dagantara akan menghubungi calon pemilik melalui nomor yang diisi untuk menyepakati alamat toko. Tautan **Kembali ke situs Dagantara** menuju situs asal yang dikonfigurasi.
+
+| Field | Kontrak dan petunjuk |
+| --- | --- |
+| **Nama toko** (`storeName`) | Wajib, maks. 255 karakter. |
+| **Nomor HP** (`phoneNumber`) | Wajib, maks. 32 karakter. Gunakan input telepon dan `autocomplete="tel"`. Pertahankan awalan `+` dan nol. Nomor dipakai untuk kontak onboarding. |
+| **Usulan domain** (`proposedDomain`) | Wajib, maks. 253 karakter. Tampilkan contoh `tokomawar.example`. Minta hostname saja, tanpa skema, port, atau jalur. Usulan ini akan dibahas bersama operator. |
+
+- **Kirim pengajuan** memanggil `POST /api/v1/tenant-applications` tanpa token operator. Tampilkan **Mengirim…** selama request. Saat menerima `201` dengan `IN_REVIEW`, ganti form dengan **Pengajuan diterima**, nomor pengajuan dari `data.id`, status **Dalam peninjauan**, dan petunjuk menunggu kontak Dagantara. Fokus ke judul konfirmasi dan kosongkan data form. Nomor pengajuan berfungsi sebagai referensi saat dihubungi. Akses toko menyusul setelah provisioning.
+- Kesalahan wajib isi, panjang, atau format menunjuk field yang perlu diperbaiki. Pada penolakan server yang jelas, pertahankan isian dan tampilkan petunjuk perbaikan atau coba lagi sesuai penyebabnya. Jika respons terputus dan hasil tidak diketahui, tampilkan **Pengiriman belum dapat dikonfirmasi. Mengirim ulang dapat membuat pengajuan kedua.** Pertahankan isian dan biarkan pemohon memilih secara sadar apakah akan mengirim lagi. Kontrak publik mengembalikan referensi saat sukses dan belum menyediakan pembacaan status untuk pemohon.
+
+## 2. Peninjauan di Platform Admin
+
+### Daftar pengajuan
+
+Gunakan halaman penuh dengan judul **Pengajuan toko**, tombol **Onboarding langsung** di header, lalu panel tabel semantik. Kolom **Nama toko**, **Usulan domain**, **Status**, dan **Aksi** dengan tautan **Detail**. Sajikan nomor HP di detail untuk menghubungi calon pemilik. Gunakan `GET /api/v1/tenant-applications?page=0&size=20` dan metadata API untuk total dan **Sebelumnya** / **Berikutnya**. Pertahankan halaman asal saat operator kembali dari detail. Server mengurutkan pengajuan terbaru di atas. Kontrol daftar mengikuti kontrak pagination yang ada.
+
+Saat memuat pertama, tampilkan skeleton dengan status **Memuat pengajuan…**. Saat berpindah halaman, umumkan pembaruan dan pertahankan posisi fokus apabila kontrol masih tersedia. Jika total nol, tampilkan **Belum ada pengajuan toko** dengan akses ke **Onboarding langsung**. Jika gagal, tampilkan **Daftar pengajuan gagal dimuat** dan **Coba lagi** pada halaman yang sama.
+
+### Detail dan perubahan pengajuan
+
+Pakai halaman penuh agar ringkasan, status, dan tindakan punya rute langsung yang bisa dimuat ulang. Pada desktop, letakkan panel ringkasan di kiri dan tindakan atau formulir di kanan. Header memuat **Kembali ke pengajuan**, nama toko sebagai judul, dan label status. Ringkasan dari `GET /api/v1/tenant-applications/{id}` memuat nomor pengajuan, nama toko, nomor HP, usulan domain, serta ID tenant jika tersedia. Tampilkan **Memuat detail…**, pesan gagal dengan **Coba lagi**, atau **Pengajuan tidak ditemukan** dengan tautan kembali untuk `404`.
+
+| Status API | Label dan tindakan |
+| --- | --- |
+| `IN_REVIEW` | **Dalam peninjauan**. Hubungi calon pemilik melalui nomor HP untuk menyepakati alamat. **Siapkan toko** menjadi tindakan utama, **Ubah usulan domain** sekunder, dan **Tutup pengajuan** ditempatkan terpisah sebagai tindakan pembatalan. Pengajuan belum memberi akses toko. |
+| `CLOSED` | **Ditutup**. Tampilkan ringkasan historis dalam mode baca. Pengajuan berakhir tanpa akses toko. |
+| `PROVISIONED` | **Selesai**. Tampilkan ringkasan historis dan ID tenant. Detail pengajuan tidak menyediakan kredensial. |
+
+- **Ubah usulan domain** membuka field inline berisi nilai saat ini dengan validasi hostname yang sama seperti form publik. **Simpan usulan** mengirim `PATCH /api/v1/tenant-applications/{id}` dengan `proposedDomain`. Sukses memperbarui nilai dari respons dan mengumumkan **Usulan domain disimpan**. **Batal** mengembalikan ringkasan dan fokus ke pemicu. Nama toko dan nomor HP bersifat baca saja pada jalur ini.
+- **Tutup pengajuan** membuka dialog dengan nama toko, dampak **Pengajuan akan ditutup dan tidak bisa diproses menjadi toko**, serta tombol **Batal** dan **Tutup pengajuan**. Fokus awal ke **Batal**. Konfirmasi mengirim `POST /api/v1/tenant-applications/{id}/close`. Sukses memperbarui status dari respons dan memindahkan fokus ke ringkasan status. Menutup dialog sebelum konfirmasi mengembalikan fokus ke pemicu.
+- **Siapkan toko** membuka form provisioning dalam halaman detail, dengan nama toko dan nomor HP yang tetap terlihat. **Batal** kembali ke detail baca tanpa menyimpan. Setelah provisioning berhasil, detail menampilkan status **Selesai**. Setelah menutup hasil kredensial, operator dapat kembali ke daftar dengan halaman asal dan status terbaru.
+
+## 3. Provisioning dari pengajuan atau onboarding langsung
+
+Gunakan pola form yang sama pada kedua jalur. Pada **Onboarding langsung**, letakkan field nama toko dan nomor HP di awal form dan gunakan ketentuan yang sama dengan form publik. **Batal** kembali ke daftar. Pada pengajuan, sumber kedua nilai tersebut adalah pengajuan tersimpan.
+
+| Bagian | Isi dan perilaku |
+| --- | --- |
+| **Username pemilik** (`ownerUsername`) | Wajib, maks. 128 karakter. Username berlaku dalam konteks tenant tersebut. |
+| **URL login final** (`loginUrl`) | Wajib, URL absolut `http` atau `https`, maks. 2.048 karakter. Beri contoh domain toko pada root `https://tokomawar.example/` dan alternatif `https://toko.dagantara/nama-toko` jika disepakati. Pada host platform gunakan satu slug, 1–63 karakter, diawali huruf kecil atau angka dan selebihnya boleh huruf kecil, angka, atau tanda hubung. URL memakai host dan jalur toko, tanpa informasi akun, query, atau fragmen. Pada jalur pengajuan, tampilkan usulan domain sebagai referensi di ringkasan agar operator dapat mengisi URL final yang disepakati. |
+| **Saya sudah menyepakati URL ini dengan pemilik dan memastikan URL siap digunakan** (`loginUrlReady`) | Checkbox awal kosong dan wajib. Jika URL diubah, kosongkan kembali checkbox. Operator memeriksa kesiapan dan titik masuk login sebelum menandai. Pemetaan URL ditulis saat provisioning. |
+| **Buat toko dan akun pemilik** | Tombol utama dengan ringkasan dampak dalam form. Aksi membuat tenant aktif dan satu akun Pemilik Tenant dengan role `TENANT_ADMIN` serta password sementara. Pada jalur pengajuan, aksi juga menandai pengajuan selesai. |
+
+- **Dari pengajuan** mengirim `POST /api/v1/tenant-applications/{id}/provision` dengan `ownerUsername`, `loginUrl`, dan `loginUrlReady: true`. **Onboarding langsung** mengirim `POST /api/v1/tenants` dengan field yang sama ditambah `storeName` dan `phoneNumber`. Backend menjalankan provisioning dalam satu transaksi. Pengajuan dan akun pemilik pada jalur publik baru terhubung ke tenant setelah transaksi selesai. [Kontrak API onboarding](../../backend/README.md#pengajuan-dan-onboarding-tenant-um-02-um-06-um-08-um-11)
+- Saat aksi berjalan, tampilkan status **Menyiapkan toko…** atau **Menyimpan…** untuk perubahan pengajuan. Blokir submit berulang dan aksi lain yang mengubah pengajuan hingga respons tiba. Form tetap terlihat. Setelah kegagalan yang bisa diperbaiki, pertahankan isian dan aktifkan kembali tindakan yang masih sah.
+- `400 VALIDATION_ERROR` memetakan `violations` ke field. `INVALID_PROPOSED_DOMAIN` mengarahkan ke usulan domain dan `INVALID_LOGIN_URL` ke URL login final. Pada `409 LOGIN_URL_IN_USE`, tampilkan **URL ini sudah digunakan. Sepakati alamat lain dengan pemilik.** Fokuskan field URL dan kosongkan konfirmasi kesiapan. Pemetaan yang masih dicadangkan pada tenant nonaktif juga dapat menimbulkan konflik. [Status tenant dan pemetaan URL](../specs/tenant-management.md#status-tenant-dan-pemetaan-url)
+- Pada `409 APPLICATION_NOT_IN_REVIEW`, tampilkan **Status pengajuan sudah berubah**, lalu baca ulang detail dan tampilkan aksi sesuai status terbaru. Untuk kegagalan yang jelas, tampilkan pesan ringkas dekat form dan beri jalan perbaikan. Saat timeout atau respons hilang, nyatakan hasil belum dapat dikonfirmasi dan hentikan pengiriman ulang otomatis. Untuk perubahan pengajuan, muat ulang detail dan cocokkan status atau usulan sebelum mencoba lagi. Jika provisioning sudah selesai sementara kredensial belum diterima, tampilkan status terbaru dan arahkan operator ke Help Center yang memiliki proses verifikasi dan izin pemulihan tersendiri. Untuk onboarding langsung, cocokkan nama toko dan alamat pada daftar tenant jika tersedia dan operator juga punya `tenants.read`. Jika akses baca belum tersedia, minta bantuan operator berizin baca sebelum mencoba lagi. URL yang sudah dipetakan tetap ditolak oleh backend bila dipakai kembali. [Tenant Management — izin daftar tenant](../specs/tenant-management.md#implementation-decisions) · [Pemulihan Help Center](../tickets/user-management/05-pemulihan-help-center.md)
+
+### Hasil dan penyerahan akses
+
+Pada `201`, ganti form dengan panel **Toko berhasil dibuat**. Fokuskan judul panel. Tampilkan **URL login final** dan **Username pemilik** dari respons, serta **Password sementara** dalam field baca saja dengan aksi **Tampilkan/Sembunyikan**. Beri tombol **Salin URL**, **Salin username**, dan **Salin password sementara** dengan umpan balik yang menyebut nama field. Bila akses clipboard gagal, operator dapat memilih teks dan menyalinnya dengan keyboard. Untuk penyerahan akses, gunakan `loginUrl` dari respons dan sertakan titik masuk `/admin` atau `/{shopSlug}/admin` bila alamat dasar yang dipetakan menyajikan halaman lain. Minta operator menyerahkan ketiga nilai langsung kepada pemilik melalui kontak yang sudah disepakati.
+
+Password sementara hanya tersedia pada hasil provisioning yang sedang terbuka. Simpan di memori tampilan, bersihkan ketika operator menutup hasil, berpindah rute, memuat ulang, keluar, atau kehilangan akses. Jauhkan kredensial dari URL, riwayat, penyimpanan browser, log, dan analitik. **Selesai** pada jalur pengajuan kembali ke detail dengan status terbaru. Pada jalur langsung, **Selesai** kembali ke daftar pengajuan. [Respons provisioning](../../backend/README.md#pengajuan-dan-onboarding-tenant-um-02-um-06-um-08-um-11)
+
+Pemilik membuka login pada host dan jalur toko yang diserahkan, memasukkan username dan password sementara, lalu masuk ke layar wajib ganti password. Area operasional tersedia setelah penggantian dan login dengan password baru. Host dan prefiks toko menentukan konteks login. [UM-02 dan UM-06](../specs/user-management.md#login-dan-konteks-tenant) · [Akses Tenant Admin](tenant-admin-access-ui.md)
+
+## Layout, keyboard, dan fokus
+
+- Ikuti panel form dan tabel 0C. Pada Platform Admin gunakan token teal, teks, permukaan, batas, dan fokus dari 1A untuk tema terang dan gelap. Pada halaman pengajuan gunakan identitas publik Dagantara dan form mandiri. Status selalu memakai label teks. [Pola 0C](user-management-ui-patterns.md) · [Layout 1A](platform-admin-layout.md)
+- Pada lebar 760 px ke bawah, gunakan drawer dan gutter 16 px di Platform Admin. Susun ringkasan sebelum tindakan dan form dalam satu kolom. Buat region bernama **Daftar pengajuan toko** yang dapat difokuskan dan digulir horizontal bila tabel melebar. URL panjang dapat membungkus. Di halaman publik, form tetap satu kolom dengan gutter 16 px.
+- Urutan Tab mengikuti susunan konten. Di daftar, **Onboarding langsung** diikuti tautan detail lalu paginasi. Pada form, gunakan label terlihat dan kaitkan bantuan serta error dengan `aria-describedby` dan `aria-invalid`. Enter mengirim satu request. Jika submit invalid, arahkan fokus ke field invalid pertama atau ringkasan kesalahan jika masalahnya umum. Umumkan pemuatan, hasil simpan, dan hasil salin melalui live region tanpa membacakan kredensial.
+- Setelah navigasi, fokuskan heading halaman. Ketika form inline dibuka, fokuskan heading form. Dialog penutupan menahan fokus dan mendukung Escape sebelum konfirmasi. Setelah dialog sukses dan pemicu hilang, fokuskan ringkasan status. Setelah drawer menutup karena tujuan dipilih, fokus menuju heading tujuan.
+
+## Skenario browser
+
+Ulangi setiap baris dalam urutan **kondisi → aksi → hasil**. Gunakan database uji terisolasi, akun platform dengan dan tanpa `tenants.provision`, akun tenant, halaman kosong dan lebih dari satu halaman pengajuan, serta URL toko uji yang sudah siap. Untuk konflik, siapkan satu URL yang sudah dipetakan. Gunakan dua sesi operator untuk perubahan bersamaan. Untuk mensimulasikan respons sukses yang hilang, teruskan request ke backend melalui proxy uji lalu putuskan respons ke browser setelah backend mengembalikan `201`. Uji desktop dan viewport 390 × 844, serta tema terang dan gelap di Platform Admin.
+
+| Kondisi | Aksi | Hasil |
+| --- | --- | --- |
+| **01 · UM-08** — Pengunjung tanpa akun berada di situs Dagantara. | Pilih **Ajukan toko**, isi tiga field valid, lalu kirim. | Konfirmasi menampilkan referensi dan **Dalam peninjauan**. Operator berizin melihat pengajuan di daftar. Login toko belum tersedia dari pengajuan itu. |
+| **02 · UM-08** — Nama kosong atau usulan berisi `https://` dan jalur. | Submit dengan Enter, lalu perbaiki nilai. | Pesan menunjuk field terkait, fokus menuju field invalid pertama, dan nilai lain tetap terisi. Satu klik atau Enter berulang saat mengirim menghasilkan satu request. |
+| **03 · UM-08** — Proxy uji dapat memutus respons sukses untuk submit publik. | Kirim pengajuan valid, putuskan respons ke browser, lalu pulihkan koneksi. | Form mempertahankan isian dan menunjukkan hasil belum dapat dikonfirmasi serta risiko pengajuan kedua. Tidak ada submit otomatis atau konfirmasi sukses palsu. |
+| **04 · UM-AT-07** — Operator punya `tenants.provision`. API daftar mula-mula kosong, lalu fixture memiliki lebih dari 20 pengajuan. | Buka daftar, muat ulang setelah fixture tersedia, pilih halaman berikutnya, buka detail, dan kembali. | Terlihat keadaan kosong, kemudian tabel dan total dari API. Detail memuat nomor HP, status, dan domain. Kembali memulihkan halaman daftar sebelumnya. |
+| **05 · UM-08** — Daftar atau detail gagal dimuat, atau URL detail menunjuk ID yang tidak ada. | Pulihkan jaringan dan pilih **Coba lagi** pada kegagalan muat. Untuk ID yang tidak ada, pilih tautan kembali. | Retry memuat halaman yang sama. `404` menampilkan **Pengajuan tidak ditemukan** dan jalan kembali ke daftar. |
+| **06 · UM-AT-07** — Detail berstatus **Dalam peninjauan**. | Ubah usulan, simpan, muat ulang, lalu buka edit lagi dan batalkan perubahan kedua. | Usulan tersimpan tetap terlihat sesudah muat ulang. Status tetap **Dalam peninjauan**. Batal memulihkan nilai tersimpan dan fokus ke pemicu. |
+| **07 · UM-AT-13** — Pengajuan batal dan dibuka oleh dua operator. | Operator A membuka dialog **Tutup pengajuan**, menekan Escape, lalu membuka lagi dan mengonfirmasi. Operator B mencoba provisioning dari form yang masih terbuka. | Escape mengembalikan fokus tanpa perubahan. A melihat **Ditutup**. B mendapat pesan status berubah dan detail baca saja. Pengajuan tertutup tidak memberi akses toko. |
+| **08 · UM-AT-07** — Pengajuan sedang ditinjau, domain toko siap, dan operator berizin. | Buka **Siapkan toko**. Coba kirim dengan checkbox kosong, lalu tandai siap dan buat toko. | Submit awal meminta konfirmasi kesiapan. Sukses menampilkan URL, username, dan password sementara serta menandai pengajuan **Selesai**. Setelah menutup hasil atau memuat ulang, detail menampilkan status tanpa kredensial. |
+| **09 · UM-AT-07/09** — Tidak ada pengajuan untuk toko baru. URL bersama dengan satu slug sudah siap. | Dari daftar, buka **Onboarding langsung**, isi data dan konfirmasi kesiapan, lalu buat toko. | Panel kredensial muncul dan pemilik dapat membuka login pada prefiks yang benar. Setelah **Selesai**, daftar pengajuan tidak memuat pengajuan baru dari jalur langsung. |
+| **10 · UM-AT-07** — URL final sudah dipetakan ke tenant lain. | Kirim pada masing-masing jalur dengan URL tersebut, lalu masukkan URL lain yang sudah disepakati dan konfirmasi kesiapan ulang. | Konflik muncul di field URL dan isian lain bertahan. Pengajuan tetap **Dalam peninjauan** sebelum percobaan yang berhasil. Tidak muncul tenant atau akun tambahan dari percobaan yang ditolak. |
+| **11 · UM-AT-07** — Dua operator membuka pengajuan yang sama. | Provisioning dari sesi A, lalu kirim form lama di sesi B. Ulangi dengan fixture terpisah yang menyimulasikan kegagalan transaksi atau kehilangan respons sukses. | Sesi B membaca ulang status **Selesai** tanpa menghasilkan kredensial atau tenant kedua. Kegagalan transaksi menyisakan pengajuan **Dalam peninjauan** tanpa hasil parsial. Saat respons sukses hilang, UI menampilkan hasil belum pasti dan pemeriksaan ulang menampilkan status server tanpa replay. |
+| **12 · UM-AT-07** — Respons onboarding langsung hilang atau hasilnya tidak pasti. | Putuskan respons, pulihkan koneksi, lalu periksa URL final dengan operator berizin baca. | Form mempertahankan data tanpa mengirim ulang otomatis. Jika URL sudah dipetakan, UI mengarahkan operator untuk menindaklanjuti hasil yang ada tanpa membuat toko kedua. |
+| **13 · UM-AT-07** — Sesi kosong, izin dicabut, atau pengguna masuk sebagai akun tenant. | Buka rute admin langsung. Untuk pencabutan saat form terbuka, picu penolakan server. | Sesi kosong menuju login. Sesi tanpa izin atau konteks platform yang cocok tidak mendapat menu atau detail. Setelah `403` pada operasi, izin dibaca ulang sekali, aksi tidak diulang, dan konten terlindungi disingkirkan bila akses dicabut. |
+| **14 · UM-AT-01/09** — Pemilik telah menerima akses pada domain toko atau host Dagantara berprefiks. | Buka login dari alamat yang diberikan, coba kredensial sementara pada alamat tenant lain, lalu masuk di toko yang tepat dan ganti password. | Konteks yang salah menolak kredensial. Di toko yang tepat, login sementara hanya membuka ganti password. Login dengan password baru berhasil dan password sementara ditolak. |
+| **15 · Keyboard dan layar kecil** — Viewport 390 × 844, keyboard saja. | Isi form publik, lalu di admin buka drawer, gulir region daftar, buka dialog penutupan, dan operasikan kontrol hasil provisioning. | Label dan fokus terlihat, drawer dan dialog memulihkan fokus, tabel bisa digulir, form satu kolom, dan kontrol tampil/salin kredensial bisa dijalankan tanpa pointer. |
+
+## Dependensi dan cara mencoba setelah implementasi
+
+- UI admin memakai shell, sesi, dan guard dari UI-PA-ACCESS. Penyerahan akses sampai login pemilik bergantung pada UI-TA-ACCESS dan host atau prefiks toko yang sudah mengarah ke frontend Tenant Admin. Penyiapan domain, DNS, HTTPS dan frontend toko dilakukan dalam alur terpisah. [Prasyarat todo](../planning/development-dependencies.md#prasyarat-untuk-todo)
+- Setelah rute tersedia, jalankan `npm run dev:platform-admin` dan `npm run dev:tenant-admin` dari `frontend/` dengan backend lokal. Mulai di `http://localhost:4200/ajukan-toko` untuk pengajuan dan `/login` pada origin yang sama untuk operator. Untuk login tenant, gunakan alamat fixture yang terpetakan dan sajikan Tenant Admin pada host dan jalur tersebut. Jika host platform dipakai bersama, teruskan juga `/{shopSlug}/admin` ke Tenant Admin dalam lingkungan uji. [Koneksi API lokal](../../frontend/README.md#koneksi-api-lokal)
+- Rute UI-ONBOARD dan skenario browser di atas menjadi acuan implementasi dan penerimaan. Penerimaan transaksi, izin, konflik, dan isolasi URL ditelusuri ke UM-AT-07, UM-AT-09, UM-AT-13 dan koleksi Bruno yang disebutkan dalam kontrak backend. [Testing Decisions](../specs/user-management.md#testing-decisions) · [Verifikasi onboarding dengan Bruno](../../backend/README.md#pengajuan-dan-onboarding-tenant-um-02-um-06-um-08-um-11)
 </script>
 <script type="text/markdown" data-doc="design-notes/tenant-admin-access-ui.md">
 # Desain UI — Akses Tenant Admin (UI-TA-ACCESS)
@@ -2283,7 +2400,7 @@ Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTR
 - [x] `UI-PA-ACCESS` · Implementasi · Login, daftar, dan detail operator · [Prompt](progress-prompts.md#ui-pa-access-implementasi) · [Bukti build, browser, dan cara mencoba](progress-prompts.md#bukti-ui-pa-access)
 - [x] `UI-PA-ACCOUNTS` · Dokumen · Desain pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-dokumen) <a id="ui-pa-accounts-dokumen"></a> · [Desain UI](../design-notes/platform-admin-accounts-ui.md) · [Skenario browser](../design-notes/platform-admin-accounts-ui.md#skenario-browser)
 - [ ] `UI-PA-ACCOUNTS` · Implementasi · Pengelolaan operator, role, dan Help Center · [Prompt](progress-prompts.md#ui-pa-accounts-implementasi)
-- [ ] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-dokumen)
+- [x] `UI-ONBOARD` · Dokumen · Desain pengajuan dan provisioning toko <a id="ui-onboard-dokumen"></a> · [Prompt](progress-prompts.md#ui-onboard-dokumen) · [Desain UI](../design-notes/platform-admin-onboarding-ui.md) · [Skenario browser](../design-notes/platform-admin-onboarding-ui.md#skenario-browser)
 - [ ] `UI-ONBOARD` · Implementasi · Pengajuan dan provisioning toko · [Prompt](progress-prompts.md#ui-onboard-implementasi)
 - [ ] `UI-TENANTS` · Dokumen · Desain daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-dokumen)
 - [ ] `UI-TENANTS` · Implementasi · Daftar dan perubahan status tenant · [Prompt](progress-prompts.md#ui-tenants-implementasi)
@@ -5447,6 +5564,10 @@ Bangun alur pengajuan publik, peninjauan operator, dan onboarding langsung denga
 - [x] Provisioning dari pengajuan dan onboarding langsung menyimpan tenant, URL login, role `TENANT_ADMIN`, dan satu akun Pemilik Tenant dalam satu transaksi. Pengajuan yang diprovisioning ditandai selesai. Konflik URL, persetujuan ulang, dan kegagalan tidak menyisakan data parsial atau ganda (UM-AT-07).
 - [x] Login memakai pemetaan domain toko atau pasangan hostname dan jalur Dagantara. Dua tenant dapat memakai username yang sama. Kredensial dan sesi hanya berlaku di konteks tenant yang sesuai (UM-AT-09).
 - [x] Password sementara hanya membuka alur ganti password. Sesudah diganti, password baru berlaku dan password sementara ditolak (UM-AT-01, UM-AT-09).
+
+## Desain UI
+
+UI-ONBOARD merinci form publik pada host Dagantara, daftar dan detail peninjauan, penyelesaian pengajuan, serta onboarding langsung dengan penyerahan akses pemilik. Catatan mencakup kondisi layar, izin `tenants.provision`, pemulihan saat hasil belum diketahui, dan skenario browser kondisi → aksi → hasil. [Desain UI-ONBOARD](../../design-notes/platform-admin-onboarding-ui.md) · [Skenario browser](../../design-notes/platform-admin-onboarding-ui.md#skenario-browser) · [Todo Dokumen UI-ONBOARD](../../planning/progress.md#ui-onboard-dokumen)
 
 ## Blocked By
 
