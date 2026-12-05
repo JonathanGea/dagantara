@@ -840,6 +840,7 @@ $design-ui Rinci daftar dan pengelolaan status tenant untuk UI-TENANTS di Platfo
 Baca TM-01 sampai TM-04 serta skenario TM-AT-05 di @docs/specs/tenant-management.md.
 Gunakan pola daftar dan akses operator dari UI-PA-ACCESS.
 Rinci daftar, aksi nonaktifkan dan aktifkan kembali, serta kondisi saat operator tidak berizin.
+Ikuti keputusan UI dan skenario browser format kondisi → aksi → hasil pada bagian Desain UI di @docs/specs/tenant-management.md.
 Catat hasil pada bagian Desain UI di spec atau tiket terkait dan tautkan ke todo.
 Tuliskan skenario browser dalam format kondisi → aksi → hasil.
 Tautkan hasil ke baris Dokumen UI-TENANTS di @docs/planning/progress.md.

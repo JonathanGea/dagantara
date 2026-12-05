@@ -61,10 +61,54 @@ Gunakan Bruno untuk pengujian HTTP dengan `bru run --env Local` dari `bruno/`. G
 | **TM-AT-04** | TM-02, TM-04 | Bruno | Login sebagai pemilik dan staf aktif sebelum penonaktifan. Setelah penonaktifan, coba login baru dan lakukan permintaan internal dengan sesi lama. Keduanya ditolak dengan `401`. Setelah aktivasi kembali, sesi lama tetap ditolak, akun aktif bisa login ulang, dan akun yang sudah nonaktif sebelumnya tetap ditolak. Baca kembali data katalog atau stok untuk memastikan data tenant tetap tersedia. |
 | **TM-AT-05** | TM-03 | Browser | Buka daftar dan detail produk sebelum penonaktifan. Setelah penonaktifan, muat ulang daftar dan buka tautan langsung ke detail. Keduanya menampilkan “Toko tidak tersedia” tanpa katalog. Setelah aktivasi kembali, tautan yang sama menampilkan katalog dan detail produk. |
 
+## Desain UI (UI-TENANTS)
+
+### Rujukan dan cakupan
+
+- Desain ini memenuhi [TM-01 sampai TM-04](#user-stories) dan memuat pemeriksaan storefront untuk [TM-AT-05](#testing-decisions). Perilaku API, status, dampak penonaktifan, dan aktivasi kembali tetap mengikuti keputusan modul di atas.
+- Gunakan shell, token tema, breadcrumb, navigasi responsif, serta pola izin efektif dari [Layout Platform Admin (1A)](../design-notes/platform-admin-layout.md) dan [UI-PA-ACCESS](../design-notes/platform-admin-access-ui.md). Titik masuk halaman adalah **Platform → Tenant** setelah operator masuk dan izin efektif diketahui.
+- Daftar memakai `GET /api/v1/tenants?page={page}&size={size}` dengan urutan nama lalu ID dari API. Jangan menambahkan pencarian, filter, sortir, detail tenant, atau perubahan data lain karena kontrak yang ditetapkan hanya menjanjikan pagination dan tiga operasi tenant di atas.
+
+### Daftar tenant dan aksi status
+
+- Gunakan halaman penuh dengan breadcrumb **Platform → Tenant**, judul **Tenant**, dan deskripsi **Toko yang telah diprovisioning di Dagantara**. Tabel semantik menampilkan kolom **ID**, **Nama toko**, **Alamat toko**, **Status**, dan **Aksi**. ID dan alamat tetap ditampilkan agar tenant bernama sama bisa dibedakan. Tampilkan `storeAddress` sesuai nilai API tanpa membentuk ulang URL dari input browser.
+- Status `ACTIVE` tampil sebagai **Aktif** dan `INACTIVE` sebagai **Nonaktif**, selalu dengan teks selain perbedaan warna. Urutan dan halaman mengikuti metadata pagination API. Kontrol **Sebelumnya**/**Berikutnya** dinonaktifkan saat tidak relevan atau ketika request berlangsung.
+- Baris `ACTIVE` menawarkan **Nonaktifkan** hanya jika `tenants.deactivate` tersedia. Baris `INACTIVE` menawarkan **Aktifkan kembali** hanya jika `tenants.activate` tersedia. Jangan tampilkan aksi untuk status lain. Izin `tenants.provision` tidak menggantikan `tenants.read`, `tenants.deactivate`, ataupun `tenants.activate`.
+- Setiap aksi membuka dialog konfirmasi yang menyebut nama, ID, alamat, status saat ini, dan dampak yang sesuai. Konfirmasi nonaktifkan menjelaskan bahwa storefront serta akses internal tenant akan berhenti dan sesi internal aktif dicabut, sedangkan alamat dan data toko tetap disimpan. Konfirmasi aktifkan kembali menjelaskan bahwa storefront kembali tersedia pada alamat yang sama; sesi lama tetap tidak berlaku dan akun internal yang masih memenuhi syarat perlu login ulang. Tombol dialog **Batal** menutup tanpa request dan mengembalikan fokus ke aksi baris; tombol utama **Nonaktifkan** atau **Aktifkan kembali** mengirim operasi yang sesuai.
+- Selama aksi berlangsung, cegah submit ganda, umumkan status proses, dan jangan izinkan penutupan dialog yang membuat hasil request ambigu. Setelah `200`, gunakan status dari respons, tutup dialog, umumkan hasil, dan segarkan halaman daftar aktif. Jika API menerima permintaan berulang pada status yang sudah berlaku, tampilkan status hasil yang sama tanpa menganggapnya kegagalan.
+
+### Izin, kondisi, dan pemulihan
+
+- Sebelum merender daftar atau meminta data, muat izin terbaru dari `GET /api/v1/auth/access`. Selama izin belum diketahui, tahan tabel dan aksi dengan status **Memeriksa akses…**. Tanpa `tenants.read`, tampilkan **Anda tidak memiliki akses untuk melihat tenant** dan jangan meminta daftar. Menu **Tenant** hanya tampil jika `tenants.read` tersedia; server tetap menjadi otoritas untuk setiap operasi.
+- Operator yang memiliki `tenants.read` tetap bisa melihat daftar walau tidak memiliki izin perubahan status. Tombol yang tak diizinkan tidak dirender. Jika operator hanya punya salah satu izin aksi, hanya aksi itu yang tersedia dan hanya pada baris dengan status yang berlawanan. Izin `tenants.provision` saja tidak membuka halaman daftar.
+- Pemuatan awal menampilkan skeleton dengan status aksesibel **Memuat tenant**. Daftar kosong menampilkan **Belum ada tenant yang diprovisioning.** Kegagalan jaringan/server menampilkan **Daftar tenant gagal dimuat** dengan **Coba lagi**; pertahankan nomor halaman yang diminta. Pembaruan daftar mengumumkan status tanpa menghapus hasil valid dari sesi platform yang sama.
+- `401` membersihkan sesi dan data terlindungi, lalu mengarahkan operator ke `/login` sesuai pola UI-PA-ACCESS. `403` dari daftar atau aksi menolak operasi tanpa retry otomatis dan memuat ulang izin satu kali; bila izin baca dicabut, kosongkan data tenant dan tampilkan penolakan. Bila izin baca masih ada, tampilkan **Akses untuk tindakan ini ditolak. Status tenant belum diubah.** `404` dari operasi menyatakan **Tenant tidak ditemukan atau tidak lagi tersedia** dan memuat ulang daftar agar baris usang hilang. Kegagalan lain memberi pesan **Perubahan status gagal. Coba lagi.** tanpa klaim perubahan berhasil.
+- Pada viewport 760 px ke bawah, toolbar dan heading membungkus; tabel berada dalam region fokus bernama **Daftar tenant** yang dapat digulir horizontal. Urutan keyboard bergerak dari navigasi/heading ke pagination dan aksi baris sesuai urutan DOM. Dialog mengunci fokus, mendukung Escape untuk batal, mengembalikan fokus ke pemicu, dan mengumumkan judul serta dampak aksi.
+
+### Skenario browser: kondisi → aksi → hasil
+
+| Kondisi | Aksi | Hasil yang terlihat |
+| --- | --- | --- |
+| Operator memiliki `tenants.read` | Masuk ke Platform Admin lalu buka **Tenant**; pindah halaman | Daftar menampilkan ID, nama, alamat, status aktif maupun nonaktif, urutan API, dan metadata pagination. Tenant bernama sama tetap dapat dibedakan. |
+| Operator tidak memiliki `tenants.read` atau hanya memiliki `tenants.provision` | Buka **Tenant** atau masukkan URL daftar secara langsung | Menu tidak menawarkan halaman Tenant; halaman langsung menampilkan penolakan tanpa meminta daftar tenant. |
+| Operator memiliki `tenants.read`, tetapi tidak memiliki `tenants.deactivate` maupun `tenants.activate` | Buka daftar tenant | Daftar terbaca, tetapi tidak ada aksi perubahan status pada baris mana pun. |
+| Operator hanya memiliki `tenants.deactivate` dan ada tenant `ACTIVE` serta `INACTIVE` | Buka daftar | **Nonaktifkan** hanya muncul pada tenant aktif; tidak ada aksi untuk tenant nonaktif. |
+| Operator hanya memiliki `tenants.activate` dan ada tenant `ACTIVE` serta `INACTIVE` | Buka daftar | **Aktifkan kembali** hanya muncul pada tenant nonaktif; tidak ada aksi untuk tenant aktif. |
+| Operator berizin dan tenant berstatus `ACTIVE` | Pilih **Nonaktifkan**, periksa dampak, lalu pilih **Batal** | Dialog tertutup tanpa request atau perubahan status; fokus kembali ke **Nonaktifkan**. |
+| Operator berizin dan tenant berstatus `ACTIVE` | Konfirmasi **Nonaktifkan** | Baris berubah menjadi **Nonaktif**; alamat dan data tetap tercantum. Storefront pada daftar dan detail produk menampilkan **Toko tidak tersedia** tanpa katalog (TM-AT-05), dan akses internal tenant dicabut sesuai TM-04. |
+| Operator berizin dan tenant berstatus `INACTIVE` | Konfirmasi **Aktifkan kembali** | Baris berubah menjadi **Aktif** dengan alamat yang sama. Tautan storefront daftar/detail yang sama kembali menampilkan katalog (TM-AT-05); pemilik/staf yang memenuhi syarat dapat login ulang, sementara sesi lama tetap ditolak. |
+| Status telah berubah sejak daftar dimuat atau ID tidak ditemukan | Konfirmasi aksi yang ditampilkan pada baris lama | API menolak dengan `404`; UI menyatakan tenant tidak ditemukan/tersedia lagi, memuat ulang daftar, dan tidak menampilkan sukses palsu. |
+| Izin dicabut sebelum aksi atau daftar selesai | Lanjutkan navigasi/aksi sampai API mengembalikan `403` | Operasi tidak dikirim ulang; izin efektif dimuat ulang satu kali. Jika baca dicabut, data dihapus dan halaman menampilkan penolakan; jika hanya aksi ditolak, status tidak diklaim berubah. |
+| Sesi berakhir saat daftar/dialog terbuka | Jalankan muat ulang atau konfirmasi aksi | Data terlindungi dan dialog dibersihkan, lalu operator diarahkan ke `/login`; tidak ada data cache tenant yang tertinggal. |
+| Permintaan daftar gagal sementara | Pilih **Coba lagi** setelah layanan pulih | Daftar berhasil dimuat kembali pada halaman yang sama dan status hasil diumumkan. |
+| Viewport 390 × 844 dan keyboard-only | Navigasi ke tabel, scroll region, buka dialog, lalu batalkan | Region daftar dapat difokuskan dan digulir; semua aksi terjangkau keyboard; fokus terkurung di dialog dan kembali ke pemicu setelah batal. |
+
+**Cara verifikasi storefront TM-AT-05:** gunakan browser tanpa login pada URL tenant yang sama, catat tautan daftar dan detail produk, nonaktifkan tenant dari Platform Admin, muat ulang kedua tautan dan pastikan pesan **Toko tidak tersedia** tanpa katalog, lalu aktifkan kembali dan buka ulang tautan yang sama. Pemeriksaan ini memverifikasi hasil storefront publik, bukan hanya badge status admin.
+
 ## Out of Scope
 
 - Penggantian URL toko setelah provisioning ditunda menjadi enhancement. URL yang disepakati saat onboarding tetap digunakan saat tenant aktif, nonaktif, dan aktif kembali.
-- Otomasi penyiapan domain, penghapusan tenant, pengarsipan tenant, dan UI operator platform.
+- Otomasi penyiapan domain, penghapusan tenant, dan pengarsipan tenant.
 
 ## Further Notes
 
