@@ -43,3 +43,7 @@ Pemeriksaan SQL menggunakan database uji yang sama. Skrip memeriksa tepat satu a
 - [Tiket 02](02-onboarding-tenant.md) untuk akun pemilik.
 - [Tiket 03](03-operator-platform.md) untuk role operator Help Center.
 - [Tiket 04](04-akun-dan-role-tenant.md) untuk Admin Tenant tambahan.
+
+## Desain UI
+
+UI-PA-ACCOUNTS merinci pencarian admin berdasarkan URL toko dan username, pemilihan metode setelah pemeriksaan pemohon, konfirmasi reset, serta penyerahan password sementara. [Alur Help Center](../../design-notes/platform-admin-accounts-ui.md#help-center) · [Skenario browser](../../design-notes/platform-admin-accounts-ui.md#skenario-browser) · [Todo](../../planning/progress.md#ui-pa-accounts-dokumen)
