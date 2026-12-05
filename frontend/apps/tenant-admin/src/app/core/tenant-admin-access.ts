@@ -63,6 +63,8 @@ export class TenantAdminAccess {
     } catch { return null; }
   }
 
+  get authorizationToken(): string { return this.token; }
+
   async refresh(): Promise<string[]> {
     this.clearPermissions();
     try {
