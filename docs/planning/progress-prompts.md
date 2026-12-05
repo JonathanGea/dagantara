@@ -673,6 +673,26 @@ Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-PA-ACC
 Tautkan hasil ke baris Implementasi UI-PA-ACCESS di @docs/planning/progress.md.
 ```
 
+### Bukti UI-PA-ACCESS
+
+Status: selesai. UI memakai sesi platform dan memuat permission terkini dari `GET /api/v1/auth/access`. Route daftar dan detail hanya berjalan bila `users.read` tersedia. Baca saja: pembuatan operator dan tindakan siklus akun tetap dilacak pada UI-PA-ACCOUNTS.
+
+**Verifikasi**
+
+- `npm ci --no-audit --no-fund` memasang dependency frontend; `npm run build:platform-admin` berhasil dan menghasilkan `frontend/dist/platform-admin/`.
+- Backend lokal berjalan pada `http://localhost:8080`; `GET /actuator/health` mengembalikan `UP`. Package backend berhasil dibuat oleh skrip startup; 34 tes PostgreSQL yang memerlukan setup khusus dilewati.
+- Browser di `http://localhost:4200/login`: field kosong divalidasi tanpa request; kredensial salah menampilkan pesan generik. Login platform berhasil, izin dimuat sebelum daftar dibuka, dan alur password sementara berhasil melewati respons `204` lalu masuk dengan sesi baru.
+- Daftar menampilkan akun platform saja dengan pagination. Detail Admin Platform pertama menampilkan label perlindungan; reload daftar dan detail langsung berhasil.
+- Untuk memeriksa perubahan izin, role operator smoke diberi `users.read`, lalu permission dicabut saat sesi tetap terbuka. `GET /api/v1/users` ditolak `403`; saat tab kembali aktif, shell menahan data saat izin dimuat, lalu UI membersihkan daftar dan menampilkan penolakan. Reload rute Operator tanpa `users.read` hanya meminta `auth/access`, tidak meminta daftar akun. Setelah permission dipulihkan, reload kembali membuka daftar. Akun smoke diarsipkan setelah verifikasi.
+- Viewport 390 × 844: drawer dapat dibuka dengan keyboard, Escape mengembalikan fokus ke tombol pemicu, dan memilih Operator memfokuskan konten. Tabel tetap berada dalam region bernama yang bisa digulir horizontal.
+
+**Cara mencoba**
+
+1. Jalankan backend lokal mengikuti [panduan development](../../backend/README.md#development) dan gunakan database lokal serta akun platform dari [kredensial demo](../development/local-tenant-demo-credentials.md#akun-platform). Pastikan `http://localhost:8080/actuator/health` berstatus `UP`.
+2. Dari `frontend/`, jalankan `npm ci --no-audit --no-fund`, lalu `npm run dev:platform-admin`.
+3. Buka [http://localhost:4200/login](http://localhost:4200/login), login memakai akun `dev-platform` pada file kredensial lokal, pilih **Operator**, pilih **Detail**, lalu muat ulang URL detail untuk mencoba pemulihan rute.
+4. Untuk mencoba penolakan, gunakan akun platform ber-role terbatas yang memiliki `users.read`, lalu cabut permission itu dari sesi Admin Platform lain. Kembali ke tab Operator atau muat ulang rute; daftar akan disembunyikan dan UI menampilkan akses ditolak. Backend tetap memberi `403` pada pembacaan tanpa izin.
+
 ### UI-PA-ACCOUNTS-DOKUMEN
 
 Dokumen · Desain pengelolaan operator, role, dan Help Center

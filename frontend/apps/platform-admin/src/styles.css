@@ -1,1 +1,35 @@
 @import "tailwindcss" source("./");
+
+:root {
+  color-scheme: light dark;
+  --pa-page: light-dark(#f5f7f8, #141b20);
+  --pa-surface: light-dark(#ffffff, #1c262b);
+  --pa-field: light-dark(#ffffff, #172126);
+  --pa-sidebar: light-dark(#f9fbfb, #172126);
+  --pa-text: light-dark(#1e2b2e, #edf4f4);
+  --pa-muted: light-dark(#69777a, #a9b7b9);
+  --pa-border: light-dark(#dce4e4, #344347);
+  --pa-primary: light-dark(#087f83, #55c4c3);
+  --pa-focus: light-dark(#057b80, #64d8d3);
+  --pa-nav-text: light-dark(#526164, #becbcc);
+  --pa-hover: light-dark(#eaf2f2, #26373b);
+  --pa-active: light-dark(#e0f0ef, #243d3f);
+  --pa-avatar: light-dark(#dff0ef, #264346);
+  --pa-pill: light-dark(#f3f7f7, #243337);
+  --pa-table-head: light-dark(#f8fafa, #202d31);
+  --pa-row-hover: light-dark(#fbfdfd, #202e32);
+  --pa-skeleton: light-dark(#e8eeee, #2a393d);
+  --pa-success: light-dark(#24744e, #7ad2a3);
+  --pa-danger: light-dark(#a73333, #ff9999);
+  --pa-danger-soft: light-dark(#fff0ef, #45282a);
+  --pa-warning: light-dark(#705000, #f0d084);
+  --pa-warning-border: light-dark(#ead8a6, #675831);
+  --pa-warning-soft: light-dark(#fff9e9, #3b3525);
+  --pa-shadow: light-dark(#172b2b0d, #0003);
+  --pa-login-glow: light-dark(#dcefee80, #17444755);
+}
+
+html, body { min-width: 320px; min-height: 100%; margin: 0; background: var(--pa-page); }
+body { color: var(--pa-text); }
+* { box-sizing: border-box; }
+:focus-visible { outline: 2px solid var(--pa-focus); outline-offset: 2px; }
