@@ -8,6 +8,7 @@ import { OperatorListPage } from './app/features/operators/operator-list-page';
 import { OperatorCreatePage } from './app/features/accounts/operator-create-page';
 import { RoleListPage, RoleCreatePage, RoleDetailPage } from './app/features/accounts/role-pages';
 import { HelpCenterPage } from './app/features/accounts/help-center-page';
+import { TenantApplicationListPage, TenantApplicationDetailPage, TenantProvisioningPage, PublicTenantApplicationPage } from './app/features/onboarding/tenant-onboarding-pages';
 
 const requireOperatorRead: CanActivateFn = async () => {
   const access = inject(PlatformAdminAccess);
@@ -54,6 +55,10 @@ const requireAll = (...permissions: string[]): CanActivateFn => async () => {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', title: 'Masuk ke Admin Platform | Dagantara', component: LoginPage },
+  { path: 'ajukan-toko', title: 'Ajukan toko | Dagantara', component: PublicTenantApplicationPage },
+  { path: 'pengajuan-toko', title: 'Pengajuan toko | Dagantara', component: TenantApplicationListPage, canActivate: [requireAll('tenants.provision')] },
+  { path: 'pengajuan-toko/onboarding-langsung', title: 'Onboarding langsung | Dagantara', component: TenantProvisioningPage, canActivate: [requireAll('tenants.provision')] },
+  { path: 'pengajuan-toko/:applicationId', title: 'Detail pengajuan toko | Dagantara', component: TenantApplicationDetailPage, canActivate: [requireAll('tenants.provision')] },
   { path: 'operators', title: 'Operator platform | Dagantara', component: OperatorListPage, canActivate: [requireOperatorRead] },
   { path: 'operators/new', title: 'Buat operator | Dagantara', component: OperatorCreatePage, canActivate: [requireAll('users.create', 'users.role.assign')] },
   { path: 'operators/:userId', title: 'Detail operator | Dagantara', component: OperatorDetailPage, canActivate: [requireOperatorRead] },

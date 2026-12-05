@@ -801,6 +801,36 @@ Catat hasil verifikasi serta URL dan langkah untuk mencoba aplikasi di UI-ONBOAR
 Tautkan hasil ke baris Implementasi UI-ONBOARD di @docs/planning/progress.md.
 ```
 
+### Bukti UI-ONBOARD
+
+**Implementasi dan basis kode**
+
+- Branch kerja `jonathan/feat-ui-onboard-store` direbase ke `origin/dev` pada `4fb01fd`; implementasi tersedia di [PR #60](https://github.com/JonathanGea/dagantara/pull/60).
+- `npm run build:platform-admin` dari `frontend/` berhasil. Bundle berada di `frontend/dist/platform-admin/`.
+- Dev server Platform Admin berjalan di `http://localhost:58690`; Tenant Admin berjalan di `http://localhost:4301`. Port `4200` telah dipakai aplikasi dari worktree lain.
+- Backend lokal `http://localhost:8080` merespons health `UP` dan memakai database lokal `dagantara` di port `5433`. Backend sudah berjalan dari worktree `medusa`; file backend untuk modul tenants, security, dan migrasi onboarding tidak berbeda dari branch kerja, sehingga kontrak yang diuji sama.
+
+**Skenario browser dan data yang diverifikasi**
+
+- `UM-08` publik: halaman menerima data toko dan nomor HP, menolak submit kosong dengan error per field, lalu `POST /api/v1/tenant-applications` memberi `201`. Daftar operator berizin menampilkan pengajuan dalam status **Dalam peninjauan**.
+- `UM-AT-07` onboarding langsung: UI meminta konfirmasi URL, membuat tenant `ACTIVE` dan pemilik `TENANT_ADMIN`, lalu menampilkan URL, username, dan password sementara. Database menunjukkan `http://localhost/ui-onboard-direct` dipetakan ke tenant tersebut.
+- `UM-AT-07` dari pengajuan: detail pengajuan mengirim provisioning, menampilkan hasil kredensial, lalu kembali ke detail status **Selesai** tanpa kredensial. Database menunjukkan pengajuan berstatus `PROVISIONED`, tenant `ACTIVE`, role pemilik `TENANT_ADMIN`, dan URL `http://localhost/ui-onboard-public`.
+- `UM-02/UM-06`: kedua pemilik login di Tenant Admin menggunakan password sementara, mengganti password, lalu membuka **Tim & Akses → Staf**. Daftar menampilkan satu akun aktif dengan penanda **Pemilik Tenant** dan role **Admin Tenant**.
+- Izin: operator dengan `users.read` tanpa `tenants.provision` ditolak saat membuka `/pengajuan-toko`; rute diarahkan ke **Akses ditolak**.
+- Responsif: halaman pengajuan publik diperiksa pada viewport `390 × 844`.
+- Data uji yang tersimpan di database lokal: toko **Demo Onboarding Langsung**, toko **Demo Onboarding Publik**, satu pengajuan publik selesai, dan operator `onboard-no-provision` ber-role `UI_PA_READ_120916`.
+
+**Cara mencoba UI-ONBOARD**
+
+1. Pastikan backend lokal menjawab `UP` di [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health).
+2. Buka [formulir publik](http://localhost:58690/ajukan-toko), lalu isi nama toko, nomor HP, dan hostname usulan.
+3. Buka [Admin Platform](http://localhost:58690/login), masuk dengan akun `dev-platform` dari [kredensial demo lokal](../development/local-tenant-demo-credentials.md#akun-platform), lalu pilih **Pengajuan toko**.
+4. Untuk jalur pengajuan, pilih pengajuan **Demo Onboarding Publik** dan **Siapkan toko**. Untuk jalur langsung, pilih **Onboarding langsung**. Masukkan URL final yang siap digunakan dan tandai konfirmasi kesiapan.
+5. Untuk mencoba akses pemilik, buka [Tenant Admin](http://localhost:4301/ui-onboard-public/admin) atau `http://localhost:4301/ui-onboard-direct/admin`, gunakan kredensial hasil provisioning yang sedang tampil di Admin Platform, lalu ganti password sementara. Buka **Tim & Akses → Staf** untuk melihat akun Pemilik Tenant.
+6. Untuk memeriksa izin, masuk sebagai `onboard-no-provision` lalu buka `http://localhost:58690/pengajuan-toko`; akses provisioning harus ditolak.
+
+Port `4200` dan `8080` telah digunakan proses lokal dari worktree lain. Dev server UI memakai port `58690` dan `4301`; backend yang sudah berjalan tidak dihentikan.
+
 ### UI-TENANTS-DOKUMEN
 
 Dokumen · Desain daftar dan perubahan status tenant
