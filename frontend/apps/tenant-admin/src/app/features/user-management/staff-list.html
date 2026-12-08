@@ -2,70 +2,107 @@
   <header class="page-heading">
     <div><p class="eyebrow">Tim &amp; Akses</p><h1 id="staff-title">{{ view().startsWith('role') ? 'Role' : 'Staf' }}</h1><p class="muted">{{ view().startsWith('role') ? 'Role dan izin di ' : 'Akun di ' }}{{ access.storeName() }}</p></div>
     <div class="heading-actions">
-      @if (view() === 'staff' && canCreateStaff) { <a class="primary-button" [href]="routeBase + '/staf/tambah'">Tambah staf</a> }
-      @if (view() === 'roles' && canCreateRole) { <a class="primary-button" [href]="routeBase + '/role/tambah'">Tambah role</a> }
+      @if (view() === 'staff' && canCreateStaff) { <a class="primary-button" [routerLink]="routeBase + '/staf/tambah'" [queryParams]="listQuery">Tambah staf</a> }
+      @if (view() === 'roles' && canCreateRole) { <a class="primary-button" [routerLink]="routeBase + '/role/tambah'" [queryParams]="listQuery">Tambah role</a> }
     </div>
   </header>
-  <nav class="tabs" aria-label="Tim dan akses">@if (canReadUsers || canCreateStaff) { <a [href]="routeBase + '/staf'" [attr.aria-current]="view().startsWith('staff') ? 'page' : null">Staf</a> }@if (canReadRoles || canCreateRole) { <a [href]="routeBase + '/role'" [attr.aria-current]="view().startsWith('role') ? 'page' : null">Role</a> }</nav>
+  <nav class="tabs" aria-label="Tim dan akses">@if (canReadUsers || canCreateStaff) { <a [routerLink]="routeBase + '/staf'" [attr.aria-current]="view().startsWith('staff') ? 'page' : null">Staf</a> }@if (canReadRoles || canCreateRole) { <a [routerLink]="routeBase + '/role'" [attr.aria-current]="view().startsWith('role') ? 'page' : null">Role</a> }</nav>
   @if (notice()) { <p class="notice success" role="status">{{ notice() }}</p> }
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (error() && view() !== 'staff-role-edit') {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (['staff', 'roles', 'staff-detail', 'role-detail', 'role-permissions'].includes(view()) && !saving() && !actionBusy()) {
+      <button class="link-button" type="button" (click)="retryRead()">Muat ulang data</button>
+    }
+  }
 
   @if (access.permissionState() === 'unknown') { <p class="notice" role="status">Memeriksa akses…</p> }
-  @else if (view() === 'staff' && !canReadUsers) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin users.read diperlukan untuk melihat akun.</p></div> }
-  @else if (view() === 'roles' && !canReadRoles) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin pengelolaan role diperlukan untuk membuka halaman ini.</p></div> }
+  @else if (view() === 'staff' && !canReadUsers && !canCreateStaff) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin users.read diperlukan untuk melihat akun.</p></div> }
+  @else if (view().startsWith('role') && !canReadRoles) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin pengelolaan role diperlukan untuk membuka halaman ini.</p></div> }
   @else if (loading()) { <p class="notice" role="status">Memuat {{ view().startsWith('role') ? 'role' : 'staf' }}…</p> }
 
-  @else if (view() === 'staff') {
+  @else if (view() === 'staff' && canReadUsers) {
     @if (accounts().length === 0 && !error()) { <p class="notice">Belum ada akun staf</p> }
     @if (accounts().length > 0) {
       <div class="table-scroll" role="region" aria-label="Daftar staf" tabindex="0"><table><thead><tr><th>Username</th><th>Role aktif</th><th>Status</th><th>Perlindungan</th><th>Aksi</th></tr></thead><tbody>
-        @for (item of accounts(); track item.id) { <tr><td>{{ item.username }}</td><td>{{ roleLabel(item.roleCode) }}</td><td>{{ statusLabel(item.status) }}</td><td>{{ protectedLabel(item) }}</td><td><a [href]="routeBase + '/staf/' + item.id">Detail</a></td></tr> }
+        @for (item of accounts(); track item.id) { <tr><td>{{ item.username }}</td><td>{{ roleLabel(item.roleCode) }}</td><td>{{ statusLabel(item.status) }}</td><td>{{ protectedLabel(item) }}</td><td><a [routerLink]="routeBase + '/staf/' + item.id" [queryParams]="listQuery">Detail</a></td></tr> }
       </tbody></table></div>
-      <nav class="pagination" aria-label="Halaman daftar staf"><span class="muted">{{ total() }} akun · Halaman {{ page() + 1 }} dari {{ totalPages() }}</span><button class="link-button" [disabled]="page() === 0" (click)="loadAccounts(page() - 1)">Sebelumnya</button><button class="link-button" [disabled]="page() + 1 >= totalPages()" (click)="loadAccounts(page() + 1)">Berikutnya</button></nav>
+      <nav class="pagination" aria-label="Halaman daftar staf"><span class="muted">{{ total() }} akun · Halaman {{ page() + 1 }} dari {{ totalPages() }}</span><button class="link-button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">Sebelumnya</button><button class="link-button" [disabled]="page() + 1 >= totalPages()" (click)="goToPage(page() + 1)">Berikutnya</button></nav>
     }
   }
   @else if (view() === 'staff-create') {
     @if (!canCreateStaff) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin users.create dan users.role.assign diperlukan.</p></div> }
-    @else { <div class="form-card"><h2>Tambah staf</h2><form (submit)="createStaff($event)" novalidate>
+    @else { <div class="form-card"><h2>Tambah staf</h2><form (submit)="createStaff($event)">
       <label>Username<input name="username" required maxlength="128" autocomplete="off" [value]="username()" (input)="username.set(inputValue($event))"></label>
       <label>Role<select name="role" required [value]="selectedRoleId()" (change)="selectedRoleId.set(inputValue($event))"><option value="">Pilih role</option>@for (item of assignableRoles; track item.id) { <option [value]="item.id">{{ item.name }} ({{ roleLabel(item.code) }})</option> }</select></label>
       @if (roleCodeFor(selectedRoleId()) === 'TENANT_ADMIN') { <label>Nomor HP untuk pemulihan<input name="phone" type="tel" maxlength="32" required [value]="phone()" (input)="phone.set(inputValue($event))"></label> }
-      @if (roles().length === 0 && !loading()) { <p class="muted">Tidak ada role yang dapat Anda tetapkan.</p> }
-      @if (loading()) { <p role="status">Memuat role…</p> }
-      <div class="form-actions"><a class="secondary-button" [href]="routeBase + '/staf'">Batal</a><button class="primary-button" [disabled]="saving() || loading() || !roles().length">{{ saving() ? 'Menyimpan…' : 'Simpan staf' }}</button></div>
+      @if (assignableRoles.length === 0 && !optionsLoading() && !optionsFailed()) { <p class="muted">Tidak ada role yang dapat Anda tetapkan.</p> }
+      @if (optionsLoading()) { <p role="status">Memuat role…</p> } @if (optionsFailed()) { <button type="button" class="link-button" (click)="loadAllRoles()">Coba lagi</button> }<div class="form-actions"><a class="secondary-button" [routerLink]="routeBase + '/staf'" [queryParams]="listQuery">Batal</a><button class="primary-button" [disabled]="saving() || optionsLoading() || !assignableRoles.length">{{ saving() ? 'Menyimpan…' : 'Simpan staf' }}</button></div>
     </form></div> }
   }
-  @else if (view() === 'staff-detail') {
+  @else if (view() === 'staff-detail' || view() === 'staff-role-edit') {
     @if (!canReadUsers) { <div class="notice" role="alert">Akses ditolak. Izin users.read diperlukan.</div> }
-    @else if (account(); as item) { <article class="detail-card"><div class="detail-heading"><div><p class="eyebrow">Detail staf</p><h2>{{ item.username }}</h2><p class="muted">{{ access.storeName() }}</p></div><a class="secondary-button" [href]="routeBase + '/staf'">Kembali ke Staf</a></div>
+    @else if (account(); as item) { <article class="detail-card"><div class="detail-heading"><div><p class="eyebrow">Detail staf</p><h2>{{ item.username }}</h2><p class="muted">{{ access.storeName() }}</p></div><a class="secondary-button" [routerLink]="routeBase + '/staf'" [queryParams]="listQuery">Kembali ke Staf</a></div>
       <dl><div><dt>Username</dt><dd>{{ item.username }}</dd></div><div><dt>Role aktif</dt><dd>{{ roleLabel(item.roleCode) }}</dd></div><div><dt>Status</dt><dd>{{ statusLabel(item.status) }}</dd></div><div><dt>Perlindungan</dt><dd>{{ protectedLabel(item) }}</dd></div></dl>
       @if (item.status !== 'ARCHIVED' && !item.owner) { <div class="form-actions">
-        @if (canAssignRole) { <button class="secondary-button" (click)="view.set('staff-role-edit'); selectedRoleId.set(item.roleId); loadAllRoles()">Ubah role</button> }
-        @if (canAct('reset')) { <button class="secondary-button" (click)="confirmAction.set('reset')">Reset password</button> }
+        @if (canStartRoleChange) { <button class="primary-button" type="button" (click)="openRoleAssignment()">Ubah role</button> }
+        @if (canManageAccountStatus) { <details class="account-actions"><summary class="secondary-button">Tindakan</summary><div class="account-action-list"> @if (canAct('reset')) { <button class="secondary-button" (click)="confirmAction.set('reset')">Reset password</button> }
         @if (canAct('deactivate')) { <button class="secondary-button" (click)="confirmAction.set('deactivate')">Nonaktifkan akun</button> }
         @if (canAct('activate')) { <button class="secondary-button" (click)="confirmAction.set('activate')">Aktifkan kembali</button> }
-        @if (canAct('archive')) { <button class="danger-button" (click)="confirmAction.set('archive')">Arsipkan akun</button> }
+        @if (canAct('archive')) { <button class="danger-button" (click)="confirmAction.set('archive')">Arsipkan akun</button> }</div></details> }
       </div> }
     </article> }
   }
-  @else if (view() === 'staff-role-edit') {
-    @if (account(); as item) { <div class="form-card"><h2>Ubah role · {{ item.username }}</h2><form (submit)="$event.preventDefault(); assignRole()"><label>Role baru<select [value]="selectedRoleId()" (change)="selectedRoleId.set(inputValue($event))"><option value="">Pilih role</option>@for (candidate of assignableRoles; track candidate.id) { <option [value]="candidate.id">{{ candidate.name }} ({{ candidate.code }})</option> }</select></label>@if (roleCodeFor(selectedRoleId()) === 'TENANT_ADMIN') { <label>Nomor HP untuk pemulihan<input type="tel" maxlength="32" [value]="phone()" (input)="phone.set(inputValue($event))"></label> }<div class="form-actions"><button type="button" class="secondary-button" (click)="view.set('staff-detail')">Batal</button><button class="primary-button" [disabled]="saving()">Simpan role</button></div></form></div> }
-  }
   @else if (view() === 'roles') {
     @if (roles().length === 0 && !error()) { <p class="notice">Belum ada role</p> }
-    @if (roles().length > 0) { <div class="table-scroll" role="region" aria-label="Daftar role" tabindex="0"><table><thead><tr><th>Nama role</th><th>Kode</th><th>Jumlah izin</th><th>Jenis</th><th>Aksi</th></tr></thead><tbody>@for (item of roles(); track item.id) { <tr><td>{{ item.name }}</td><td>{{ item.code }}</td><td>{{ item.permissions.length }}</td><td>{{ item.code === 'TENANT_ADMIN' ? 'Bawaan' : 'Kustom' }}</td><td><a [href]="routeBase + '/role/' + item.id">Detail</a></td></tr> }</tbody></table></div><nav class="pagination" aria-label="Halaman daftar role"><span class="muted">{{ total() }} role · Halaman {{ page() + 1 }} dari {{ totalPages() }}</span><button class="link-button" [disabled]="page() === 0" (click)="loadRoles(page() - 1)">Sebelumnya</button><button class="link-button" [disabled]="page() + 1 >= totalPages()" (click)="loadRoles(page() + 1)">Berikutnya</button></nav> }
+    @if (roles().length > 0) { <div class="table-scroll" role="region" aria-label="Daftar role" tabindex="0"><table><thead><tr><th>Nama role</th><th>Kode</th><th>Jumlah izin</th><th>Jenis</th><th>Aksi</th></tr></thead><tbody>@for (item of roles(); track item.id) { <tr><td>{{ item.name }}</td><td>{{ item.code }}</td><td>{{ item.permissions.length }}</td><td>{{ item.code === 'TENANT_ADMIN' ? 'Bawaan' : 'Kustom' }}</td><td><a [routerLink]="routeBase + '/role/' + item.id" [queryParams]="listQuery">Detail</a></td></tr> }</tbody></table></div><nav class="pagination" aria-label="Halaman daftar role"><span class="muted">{{ total() }} role · Halaman {{ page() + 1 }} dari {{ totalPages() }}</span><button class="link-button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">Sebelumnya</button><button class="link-button" [disabled]="page() + 1 >= totalPages()" (click)="goToPage(page() + 1)">Berikutnya</button></nav> }
   }
   @else if (view() === 'role-create') {
-    @if (!canCreateRole) { <div class="notice" role="alert">Akses ditolak. Izin roles.create diperlukan.</div> } @else { <div class="form-card"><h2>Tambah role</h2><form (submit)="$event.preventDefault(); saveRole()"><label>Nama role<input maxlength="255" required [value]="roleName()" (input)="roleName.set(inputValue($event))"></label><label>Kode role<input maxlength="128" required [value]="roleCode()" (input)="roleCode.set(inputValue($event))"></label><p class="muted">Role baru dibuat tanpa izin. Izin dapat diatur setelah role disimpan.</p><div class="form-actions"><a class="secondary-button" [href]="routeBase + '/role'">Batal</a><button class="primary-button" [disabled]="saving()">{{ saving() ? 'Menyimpan…' : 'Simpan role' }}</button></div></form></div> }
+    @if (!canCreateRole) { <div class="notice" role="alert">Akses ditolak. Izin roles.create diperlukan.</div> } @else { <div class="form-card"><h2>Tambah role</h2><form (submit)="$event.preventDefault(); saveRole()"><label>Nama role<input maxlength="255" required [value]="roleName()" (input)="roleName.set(inputValue($event))"></label><label>Kode role<input maxlength="128" required [value]="roleCode()" (input)="roleCode.set(inputValue($event))"></label><p class="muted">Role baru dibuat tanpa izin. Izin dapat diatur setelah role disimpan.</p><div class="form-actions"><a class="secondary-button" [routerLink]="routeBase + '/role'" [queryParams]="listQuery">Batal</a><button class="primary-button" [disabled]="saving()">{{ saving() ? 'Menyimpan…' : 'Simpan role' }}</button></div></form></div> }
   }
   @else if (view() === 'role-detail' || view() === 'role-permissions') {
-    @if (role(); as item) { <article class="detail-card"><div class="detail-heading"><div><p class="eyebrow">Detail role</p><h2>{{ item.name }}</h2></div><a class="secondary-button" [href]="routeBase + '/role'">Kembali ke Role</a></div><dl><div><dt>Nama</dt><dd>{{ item.name }}</dd></div><div><dt>Kode</dt><dd>{{ item.code }}</dd></div><div><dt>Izin</dt><dd>{{ item.permissions.length }}</dd></div></dl>
-      @if (view() === 'role-permissions' && item.code !== 'TENANT_ADMIN' && canEditCurrentRole) { <div class="form-card"><h3>Ubah izin</h3><p class="muted">Perubahan berlaku bagi semua pemegang role ini.</p><div class="permission-groups">@for (group of permissionGroups(); track group.name) { <fieldset><legend>{{ group.name }}</legend><div class="permission-grid">@for (permission of group.codes; track permission) { <label class="permission"><input type="checkbox" [checked]="selectedPermissions().includes(permission)" (change)="togglePermission(permission, $any($event.target).checked)"><span>{{ permission }}</span></label> }</div></fieldset> }</div><div class="form-actions"><button class="secondary-button" (click)="view.set('role-detail')">Batal</button><button class="primary-button" [disabled]="saving()" (click)="savePermissions()">Simpan izin</button></div></div> }
-      @else if (view() === 'role-permissions' && item.code !== 'TENANT_ADMIN') { <p class="notice" role="alert">Izin role ini berada di luar kewenangan Anda. Detail hanya baca.</p><h3>Izin</h3><ul class="permission-list">@for (permission of item.permissions; track permission) { <li>{{ permission }}</li> }</ul> }
-      @else { <h3>Izin</h3>@if (!item.permissions.length) { <p class="muted">Role ini belum memiliki izin.</p> } @else { <ul class="permission-list">@for (permission of item.permissions; track permission) { <li>{{ permission }}</li> }</ul> }@if (canEditCurrentRole) { <a class="primary-button" [href]="routeBase + '/role/' + item.id + '/izin'">Ubah izin</a> } }
+    @if (role(); as item) { <article class="detail-card"><div class="detail-heading"><div><p class="eyebrow">Detail role</p><h2>{{ item.name }}</h2></div><a class="secondary-button" [routerLink]="routeBase + '/role'" [queryParams]="listQuery">Kembali ke Role</a></div><dl><div><dt>Nama</dt><dd>{{ item.name }}</dd></div><div><dt>Kode</dt><dd>{{ item.code }}</dd></div><div><dt>Izin</dt><dd>{{ item.permissions.length }}</dd></div></dl>
+      @if (view() === 'role-permissions' && item.code !== 'TENANT_ADMIN' && canEditCurrentRole) { <div class="form-card"><h3>Ubah izin</h3><p class="muted">Perubahan berlaku bagi semua pemegang role ini.</p><div class="permission-groups">@for (group of permissionGroups(); track group.name) { <fieldset><legend>{{ group.name }}</legend><div class="permission-grid">@for (permission of group.codes; track permission) { <label class="permission"><input type="checkbox" [checked]="selectedPermissions().includes(permission)" (change)="togglePermission(permission, $any($event.target).checked)"><span>{{ permission }}</span></label> }</div></fieldset> }</div>@if (permissionsChanged()) {
+          <div class="notice" aria-label="Ringkasan perubahan izin">
+            @if (addedPermissions().length) { <p>Ditambahkan {{ addedPermissions().join(', ') }}</p> }
+            @if (removedPermissions().length) { <p>Dicabut {{ removedPermissions().join(', ') }}</p> }
+          </div>
+        }
+        <div class="form-actions">
+          <a class="secondary-button" [routerLink]="routeBase + '/role/' + item.id" [queryParams]="listQuery">Batal</a>
+          <button class="primary-button" [disabled]="saving() || !permissionsChanged()" (click)="savePermissions()">{{ saving() ? 'Menyimpan…' : 'Simpan izin' }}</button>
+        </div></div> }
+      @else if (view() === 'role-permissions' && item.code !== 'TENANT_ADMIN') { <p class="notice" role="alert">Izin role ini berada di luar kewenangan Anda. Detail hanya baca.</p><h3>Izin</h3>@for (group of permissionGroups(item.permissions); track group.name) { <h4>{{ group.name }}</h4><ul class="permission-list">@for (permission of group.codes; track permission) { <li>{{ permission }}</li> }</ul> } }
+      @else { <h3>Izin</h3>@if (!item.permissions.length) { <p class="muted">Role ini belum memiliki izin.</p> } @else { @for (group of permissionGroups(item.permissions); track group.name) { <h4>{{ group.name }}</h4><ul class="permission-list">@for (permission of group.codes; track permission) { <li>{{ permission }}</li> }</ul> } }@if (canEditCurrentRole) { <a class="primary-button" [routerLink]="routeBase + '/role/' + item.id + '/izin'" [queryParams]="listQuery">Ubah izin</a> } }
     </article> }
   }
 
-  @if (confirmAction()) { <dialog #confirmDialog class="confirm-dialog" aria-labelledby="confirm-title" (cancel)="$event.preventDefault(); confirmAction.set('')"><h2 id="confirm-title">{{ confirmAction() === 'reset' ? 'Reset password' : confirmAction() === 'deactivate' ? 'Nonaktifkan akun' : confirmAction() === 'activate' ? 'Aktifkan kembali' : 'Arsipkan akun' }}</h2><p>{{ account()?.username }} · {{ confirmAction() === 'reset' ? 'Password sementara baru akan diterbitkan dan sesi lama dicabut.' : confirmAction() === 'deactivate' ? 'Akun tidak dapat login dan sesi lama dicabut.' : confirmAction() === 'activate' ? 'Akun dapat login kembali. Sesi sebelumnya tetap dicabut.' : 'Akun diarsipkan permanen dan tidak dapat diaktifkan kembali.' }}</p><div class="form-actions"><button class="secondary-button" [disabled]="actionBusy()" (click)="confirmAction.set('')">Batal</button><button class="danger-button" [disabled]="actionBusy()" (click)="executeAction()">{{ actionBusy() ? 'Memproses…' : (confirmAction() === 'reset' ? 'Reset password' : confirmAction() === 'deactivate' ? 'Nonaktifkan akun' : confirmAction() === 'activate' ? 'Aktifkan kembali' : 'Arsipkan akun') }}</button></div></dialog> }
+  @if (view() === 'staff-role-edit' && canChangeRole) {
+    <dialog #assignmentDialog class="confirm-dialog" aria-labelledby="assign-title" (cancel)="$event.preventDefault(); cancelRoleAssignment()">
+      <h2 id="assign-title">Ubah role · {{ account()?.username }}</h2>
+      <p>Role saat ini {{ roleLabel(account()?.roleCode ?? '') }}</p>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (optionsLoading()) { <p role="status">Memuat role…</p> }
+      @if (optionsFailed()) { <button type="button" class="link-button" (click)="loadAllRoles()">Coba lagi</button> }
+      @else if (!optionsLoading() && !assignableRoles.length) { <p>Tidak ada role yang dapat Anda tetapkan.</p> }
+      <form (submit)="$event.preventDefault(); assignRole()">
+        <label>Role baru
+          <select required [value]="selectedRoleId()" (change)="selectedRoleId.set(inputValue($event))">
+            <option value="">Pilih role</option>
+            @for (candidate of assignableRoles; track candidate.id) { <option [value]="candidate.id">{{ candidate.name }} ({{ roleLabel(candidate.code) }})</option> }
+          </select>
+        </label>
+        @if (roleCodeFor(selectedRoleId()) === 'TENANT_ADMIN') {
+          <label>Nomor HP untuk pemulihan<input type="tel" maxlength="32" required [value]="phone()" (input)="phone.set(inputValue($event))"></label>
+        } @else if (account()?.roleCode === 'TENANT_ADMIN' && selectedRoleId()) {
+          <p>Akun ini akan kehilangan role Admin Tenant dan memakai izin role baru.</p>
+        }
+        <div class="form-actions">
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancelRoleAssignment()">Batal</button>
+          <button class="primary-button" [disabled]="saving() || optionsLoading() || !canSaveRoleAssignment">{{ saving() ? 'Menyimpan…' : 'Simpan role' }}</button>
+        </div>
+      </form>
+    </dialog>
+  }
+  @if (confirmAction() && (actionBusy() || canAct(confirmAction()))) { <dialog #confirmDialog class="confirm-dialog" aria-labelledby="confirm-title" (cancel)="$event.preventDefault(); cancelAccountAction()"><h2 id="confirm-title">{{ confirmAction() === 'reset' ? 'Reset password' : confirmAction() === 'deactivate' ? 'Nonaktifkan akun' : confirmAction() === 'activate' ? 'Aktifkan kembali' : 'Arsipkan akun' }}</h2><p>{{ account()?.username }} · {{ confirmAction() === 'reset' ? 'Password sementara baru akan diterbitkan dan sesi lama dicabut.' : confirmAction() === 'deactivate' ? 'Akun tidak dapat login dan sesi lama dicabut.' : confirmAction() === 'activate' ? 'Akun dapat login kembali. Sesi sebelumnya tetap dicabut.' : 'Akun diarsipkan permanen dan tidak dapat diaktifkan kembali.' }}</p><div class="form-actions"><button class="secondary-button" [disabled]="actionBusy()" (click)="confirmAction.set('')">Batal</button><button class="danger-button" [disabled]="actionBusy()" (click)="executeAction()">{{ actionBusy() ? 'Memproses…' : (confirmAction() === 'reset' ? 'Reset password' : confirmAction() === 'deactivate' ? 'Nonaktifkan akun' : confirmAction() === 'activate' ? 'Aktifkan kembali' : 'Arsipkan akun') }}</button></div></dialog> }
   @if (credentials(); as result) { <dialog #credentialsDialog class="confirm-dialog credentials-dialog" aria-labelledby="credentials-title" (cancel)="$event.preventDefault(); closeCredentials()"><h2 id="credentials-title">Password sementara tersedia</h2><p>Akun <strong>{{ result.username }}</strong> · <a [href]="location.origin + storeAdminUrl">{{ location.origin }}{{ storeAdminUrl }}</a></p><label>Password sementara<div class="password-value"><input readonly [type]="passwordVisible() ? 'text' : 'password'" [value]="result.password"><button class="secondary-button" (click)="passwordVisible.update(value => !value)">{{ passwordVisible() ? 'Sembunyikan' : 'Tampilkan password' }}</button></div></label><p class="muted">Salin password sebelum menutup dialog. Setelah ditutup, password ini tidak dapat dilihat lagi. Pengguna harus mengganti password saat login.</p><div class="form-actions"><button class="secondary-button" (click)="copyPassword()">Salin password</button><button class="primary-button" (click)="closeCredentials()">Selesai</button></div></dialog> }
 </section>

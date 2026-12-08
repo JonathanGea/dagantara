@@ -1,4 +1,3 @@
-import { Component } from '@angular/core';
 import { Route, Routes } from '@angular/router';
 import { ProductPreview } from './features/product-management/product-preview';
 import { StaffList } from './features/user-management/staff-list';
@@ -6,16 +5,11 @@ import { InventoryPage } from './features/inventory/inventory-page';
 import { StoreIdentityPage } from './features/store-settings/store-identity-page';
 import { navigation, productsPage, settingsPage } from './layout/navigation';
 
-@Component({
-  template: '<p class="text-sm text-neutral-500">Belum ada data contoh di halaman ini.</p>',
-})
-class SectionPreview {}
-
 const sections: Route[] = navigation.flatMap((group) =>
   group.pages.map((page) => ({
     path: page.path,
     title: `${page.label} | Dagantara`,
-    component: page === productsPage || page.path === 'katalog/kategori' ? ProductPreview : page.path.startsWith('inventaris/') ? InventoryPage : page.path === 'tim-akses/staf' ? StaffList : SectionPreview,
+    component: page.path.startsWith('tim-akses/') ? StaffList : page.path.startsWith('inventaris/') ? InventoryPage : ProductPreview,
     data: { page, group: group.label },
   })),
 );
