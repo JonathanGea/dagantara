@@ -12,7 +12,7 @@ interface ApiEnvelope<T> {
 }
 
 export class AccessRequestFailure extends Error {
-  constructor(readonly status: number, readonly detail = '') {
+  constructor(readonly status: number, readonly detail = '', readonly code = '') {
     super(detail || `HTTP ${status}`);
   }
 }
@@ -66,19 +66,21 @@ export class TenantAdminAccess {
   get authorizationToken(): string { return this.token; }
 
   async refresh(): Promise<string[]> {
+    const token = this.token;
     this.clearPermissions();
     try {
       const result = await this.request<{ permissionCodes: string[] }>('auth/access');
       const codes = result.data.permissionCodes ?? [];
-      this.setPermissions(codes);
+      if (this.token === token) this.setPermissions(codes);
       return codes;
     } catch (error) {
-      if (error instanceof AccessRequestFailure && error.status === 403) this.setDenied();
+      if (this.token === token && error instanceof AccessRequestFailure && error.status === 403) this.setDenied();
       throw error;
     }
   }
 
   async request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<{ data: T; meta?: ApiEnvelope<T>['meta'] }> {
+    const token = this.token;
     let response: Response;
     try {
       response = await fetch(`${this.prefix}/api/v1/${path}`, {
@@ -91,16 +93,18 @@ export class TenantAdminAccess {
       throw new Error('NETWORK');
     }
     if (response.status === 401) {
-      this.unauthorized.next();
+      if (this.token === token) this.unauthorized.next();
       throw new AccessRequestFailure(401);
     }
     if (!response.ok) {
       let detail = '';
+      let code = '';
       try {
-        const problem = await response.json() as { detail?: string; title?: string };
+        const problem = await response.json() as { detail?: string; title?: string; errorCode?: string };
         detail = problem.detail?.trim() || problem.title?.trim() || '';
+        code = problem.errorCode ?? '';
       } catch { /* The status still identifies the expected failure. */ }
-      throw new AccessRequestFailure(response.status, detail);
+      throw new AccessRequestFailure(response.status, detail, code);
     }
     const envelope = await response.json() as ApiEnvelope<T>;
     return { data: envelope.data, meta: envelope.meta };

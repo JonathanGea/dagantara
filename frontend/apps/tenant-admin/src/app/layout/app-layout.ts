@@ -194,7 +194,7 @@ export class AppLayout {
     if (path.startsWith('katalog/')) return this.sessionAccess.hasPermission('catalog.read');
     if (path.startsWith('inventaris/')) return this.sessionAccess.hasPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
     if (path === 'tim-akses/staf') return this.sessionAccess.hasPermission('users.read') || (this.sessionAccess.hasPermission('users.create') && this.sessionAccess.hasPermission('users.role.assign'));
-    if (path === 'tim-akses/role') return this.sessionAccess.hasPermission('roles.create') || this.sessionAccess.hasPermission('roles.permissions.update');
+    if (path === 'tim-akses/role') return this.sessionAccess.hasPermission('users.role.assign') || this.sessionAccess.hasPermission('roles.create') || this.sessionAccess.hasPermission('roles.permissions.update');
     return path === settingsPage.path && this.sessionAccess.hasPermission('store_settings.manage');
   }
 
