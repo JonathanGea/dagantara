@@ -1,6 +1,12 @@
 import { Component, input } from '@angular/core';
 
 const paths = {
+  store: 'M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-5h6v5',
+  platform: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  plus: 'M12 5v14M5 12h14',
+  shield: 'm12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6z',
+  help: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.1-1.5 2.5M12 17h.01',
+  exit: 'M10 4H4v16h6m-1-8h12m-4-4 4 4-4 4',
   catalog: 'm12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5',
   inventory: 'M4 7h16v13H4zM3 3h18v4H3zM10 11h4',
   team: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',

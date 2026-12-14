@@ -1,4 +1,4 @@
-<a class="skip-link" href="#app-main">Ke konten utama</a>
+<a class="skip-link" href="#app-main" (click)="$event.preventDefault(); pageContent.focus()">Ke konten utama</a>
 
 <div class="app-layout" [class.compact]="compact() && !isMobile()">
   @if (isMobile()) {
@@ -47,6 +47,9 @@
     </header>
 
     <main #pageContent id="app-main" class="page" tabindex="-1">
+      @if (active()) {
+        <span class="page-icon" aria-hidden="true"><app-icon [name]="pageIcon()" /></span>
+      }
       @if (title(); as pageTitle) {
         @if (active()?.page?.path !== 'tim-akses/staf' && active()?.page?.path !== 'tim-akses/role') { <h1>{{ pageTitle }}</h1> }
       }
@@ -58,7 +61,7 @@
 
 <ng-template #sidebar let-mode>
   <div class="store">
-    <span class="store-mark" aria-hidden="true">{{ storeName.slice(0, 2).toLocaleUpperCase() }}</span>
+    <span class="store-mark" aria-hidden="true"><app-icon name="store" /></span>
     <div class="store-name"><strong>{{ storeName }}</strong><span>Tenant Admin</span></div>
     @if (mode === 'mobile') {
       <button type="button" class="icon-button drawer-close" aria-label="Tutup menu" autofocus (click)="closeDrawer()">
@@ -93,8 +96,11 @@
         <p class="empty-menu" role="status">Menu tidak ditemukan.</p>
       }
     } @else {
-      <p class="section-label">Operasional</p>
+
       @for (group of visibleNavigation; track group.label; let index = $index) {
+        @if (index === 0 && group.icon !== 'team') {
+          <p class="section-label">Operasional</p>
+        }
         @if (group.icon === 'team') {
           <p class="section-label section-start">Pengelolaan</p>
         }
@@ -124,6 +130,7 @@
           </div>
         </div>
       }
+      @if (hasPageAccess(settingsPage.path)) {
       <div class="nav-group">
         <a class="nav-item settings-link" [class.active-indicator]="active()?.page?.path === settingsPage.path"
           [attr.aria-current]="active()?.page?.path === settingsPage.path ? 'page' : null"
@@ -134,6 +141,7 @@
           <span class="rail-tooltip" aria-hidden="true">{{ settingsPage.label }}</span>
         }
       </div>
+      }
     }
   </nav>
 

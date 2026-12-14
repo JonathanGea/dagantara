@@ -11,7 +11,7 @@ interface Pagination { page: number; size: number; totalElements: number; totalP
   imports: [PlatformShell, RouterLink],
   template: `
     <pa-shell [username]="access.username()">
-      <section class="page-heading"><div><p class="eyebrow">Platform / Operator</p><h1>Operator platform</h1><p class="description">Akun internal Dagantara. Daftar ini hanya mencakup operator platform.</p></div></section>
+      <section class="page-heading"><div><h1>Operator platform</h1><p class="description">Akun internal Dagantara. Daftar ini hanya mencakup operator platform.</p></div></section>
       <section class="table-card" aria-labelledby="operators-title">
         <div class="card-heading"><div><h2 id="operators-title">Daftar operator</h2><p>{{ totalLabel() }}</p></div><button class="quiet-button" [disabled]="busy()" (click)="load(page())">Muat ulang</button></div>
         @if (busy() && !hasLoaded()) {

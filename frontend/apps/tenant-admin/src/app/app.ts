@@ -1,3 +1,4 @@
+import { Icon } from '../../../../shared/admin/icon';
 import { AfterViewInit, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
@@ -11,42 +12,42 @@ interface LoginResult { accessToken: string; passwordChangeRequired: boolean; }
 
 @Component({
   selector: 'app-root',
-  imports: [AppLayout],
+  imports: [AppLayout, Icon],
   template: `
-    @if (state() === 'loading') { <main class="auth-card" role="status">Memeriksa sesi toko…</main> }
+    @if (state() !== 'app') {
+      <header class="auth-brand"><span class="admin-monogram" aria-hidden="true">D</span><strong>Dagantara</strong><span class="context">Tenant Admin</span></header>
+    }
+    @if (state() === 'loading') { <main class="auth-page" role="status">Memeriksa sesi toko…</main> }
     @if (state() === 'login') {
       <main class="auth-page"><section class="auth-card" aria-labelledby="auth-title">
-        <p class="brand">Dagantara <span>· {{ storeName() }}</span></p><h1 id="auth-title">{{ storeName() === 'Toko' ? 'Masuk ke Admin Toko' : 'Masuk ke Admin ' + storeName() }}</h1>
+        <span class="access-icon" aria-hidden="true"><app-icon name="store" /></span><h1 id="auth-title">{{ storeName() === 'Toko' ? 'Masuk ke Admin Toko' : 'Masuk ke Admin ' + storeName() }}</h1>
         <form (submit)="login($event)" novalidate>
           <label>Username<input name="username" autocomplete="username" required [value]="username()" (input)="username.set(inputValue($event))"></label>
-          <label>Password<div class="password-field"><input name="password" [type]="showLoginPassword() ? 'text' : 'password'" autocomplete="current-password" required [value]="password()" (input)="password.set(inputValue($event))"><button type="button" class="text-button" (click)="showLoginPassword.update(v => !v)">{{ showLoginPassword() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
+          <label>Password<div class="password-field"><input name="password" [type]="showLoginPassword() ? 'text' : 'password'" autocomplete="current-password" required [value]="password()" (input)="password.set(inputValue($event))"><button type="button" class="reveal" (click)="showLoginPassword.update(v => !v)">{{ showLoginPassword() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button class="primary-button" [disabled]="busy()">{{ busy() ? 'Memeriksa…' : 'Masuk' }}</button>
-        </form><p class="help-link">Butuh bantuan? Hubungi Help Center</p>
+        </form><p class="auth-foot">Butuh bantuan? Hubungi Help Center</p>
       </section></main>
     }
     @if (state() === 'password') {
-      <main class="auth-page"><section class="auth-card" aria-labelledby="password-title"><p class="brand">Dagantara · {{ storeName() }}</p><h1 id="password-title">Buat password baru</h1><p class="muted">Password sementara hanya memberi akses untuk mengganti password.</p>
+      <main class="auth-page"><section class="auth-card" aria-labelledby="password-title"><span class="access-icon" aria-hidden="true"><app-icon name="store" /></span><h1 id="password-title">Buat password baru</h1><p class="muted">Password sementara hanya memberi akses untuk mengganti password.</p>
         <form (submit)="changePassword($event)" novalidate>
           <p class="muted">Password sementara telah diverifikasi saat masuk. Buat password baru untuk mengaktifkan sesi biasa.</p>
-          <label>Password baru<div class="password-field"><input name="newPassword" [type]="showNew() ? 'text' : 'password'" autocomplete="new-password" required [value]="newPassword()" (input)="newPassword.set(inputValue($event))"><button type="button" class="text-button" (click)="showNew.update(v => !v)">{{ showNew() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
-          <label>Ulangi password baru<div class="password-field"><input name="confirmPassword" [type]="showConfirm() ? 'text' : 'password'" autocomplete="new-password" required [value]="confirmPassword()" (input)="confirmPassword.set(inputValue($event))"><button type="button" class="text-button" (click)="showConfirm.update(v => !v)">{{ showConfirm() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
+          <label>Password baru<div class="password-field"><input name="newPassword" [type]="showNew() ? 'text' : 'password'" autocomplete="new-password" required [value]="newPassword()" (input)="newPassword.set(inputValue($event))"><button type="button" class="reveal" (click)="showNew.update(v => !v)">{{ showNew() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
+          <label>Ulangi password baru<div class="password-field"><input name="confirmPassword" [type]="showConfirm() ? 'text' : 'password'" autocomplete="new-password" required [value]="confirmPassword()" (input)="confirmPassword.set(inputValue($event))"><button type="button" class="reveal" (click)="showConfirm.update(v => !v)">{{ showConfirm() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button class="primary-button" [disabled]="busy()">{{ busy() ? 'Menyimpan…' : 'Simpan password baru' }}</button>
-        </form><button class="link-button" (click)="logout()">Kembali ke login</button>
+        </form><button class="secondary-button" (click)="logout()">Kembali ke login</button>
       </section></main>
     }
     @if (state() === 'denied') { <main class="auth-page"><section class="auth-card"><h1>Akses ditolak</h1><p role="alert">Sesi ini tidak berlaku untuk URL toko ini. Masuk kembali melalui URL toko yang benar.</p><button class="primary-button" (click)="logout()">Ke login toko</button></section></main> }
-    @if (state() === 'access-error') { <main class="auth-page"><section class="auth-card"><h1>Izin belum dapat dimuat</h1><p class="error" role="alert">{{ accessError() }}</p><p class="muted">Navigasi dan data akun ditahan sampai izin sesi berhasil diperiksa.</p><button class="primary-button" (click)="retryAccess()">Coba lagi</button><button class="link-button" (click)="logout()">Keluar</button></section></main> }
+    @if (state() === 'access-error') { <main class="auth-page"><section class="auth-card"><h1>Izin belum dapat dimuat</h1><p class="error" role="alert">{{ accessError() }}</p><p class="muted">Navigasi dan data akun ditahan sampai izin sesi berhasil diperiksa.</p><button class="primary-button" (click)="retryAccess()">Coba lagi</button><button class="secondary-button" (click)="logout()">Keluar</button></section></main> }
     @if (state() === 'app') {
       <app-layout [storeName]="storeName()" [accountName]="username()">
       </app-layout>
     }
   `,
-  styles: [`
-    :host{display:block;min-height:100dvh;color:var(--color-text);font:14px/1.5 system-ui,sans-serif}.auth-page{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--color-page)}.auth-card{box-sizing:border-box;width:min(100%,440px);padding:32px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface);box-shadow:0 8px 32px #0000000a}.brand{color:var(--color-primary);font-weight:700}.brand span{color:var(--color-text-muted)}h1{margin:8px 0 24px;font-size:26px;line-height:1.2}form{display:grid;gap:18px}label{display:grid;gap:7px;font-weight:600}input{box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-page);color:var(--color-text);font:inherit}.password-field{position:relative}.password-field input{padding-right:112px}.text-button{position:absolute;right:7px;top:5px;min-height:32px;border:0;background:transparent;color:var(--color-primary);cursor:pointer}.primary-button{min-height:44px;padding:10px 16px;border:0;border-radius:7px;background:var(--color-primary);color:var(--color-surface);font:inherit;font-weight:700;cursor:pointer}.primary-button:disabled{opacity:.6}.help-link{display:inline-block;margin-top:18px;color:var(--color-primary)}.error{padding:10px;border-radius:7px;background:#b4231815;color:#b42318}.muted{color:var(--color-text-muted)}
-    input:focus-visible,button:focus-visible,a:focus-visible,.table-scroll:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
-  `],
+  styleUrl: '../../../../shared/admin/access.css',
 })
 export class App implements AfterViewInit {
   private readonly router = inject(Router);

@@ -1,0 +1,41 @@
+:root {
+  --admin-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --admin-sidebar-width: 240px;
+  --admin-header-height: 48px;
+  --admin-gutter: clamp(24px, 3vw, 48px);
+  --admin-title: clamp(30px, 3vw, 38px);
+  --admin-radius: 4px;
+  --admin-canvas: light-dark(#fff, #202120);
+  --admin-sidebar: light-dark(#f6f6f5, #191a19);
+  --admin-text: light-dark(#292a28, #efefec);
+  --admin-muted: light-dark(#60615e, #b4b5b1);
+  --admin-line: light-dark(#e4e4e1, #3c3d39);
+  --admin-control: light-dark(#898a85, #797b74);
+  --admin-hover: light-dark(#eaeae7, #30312f);
+  --admin-selected: light-dark(#e3e3df, #3a3b37);
+  --admin-focus: light-dark(#245b85, #97caee);
+  --admin-ink: light-dark(#30312f, #e4e4df);
+  --admin-on-ink: light-dark(#fff, #202120);
+  --admin-error: light-dark(#9e302c, #ffb4ae);
+  --admin-error-bg: light-dark(#fbefed, #402825);
+  font-family: var(--admin-font);
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+button:enabled { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+.admin-monogram {
+  display: inline-grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: var(--admin-radius);
+  background: var(--admin-ink);
+  color: var(--admin-on-ink);
+  font: bold 22px/1 Georgia, serif;
+}
+@media (max-width: 760px) {
+  :root { --admin-gutter: 16px; }
+}

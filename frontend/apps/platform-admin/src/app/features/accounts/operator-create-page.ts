@@ -13,7 +13,7 @@ interface Credentials { id: string; username: string; temporaryPassword: string;
   template: `
     <pa-shell [username]="access.username()">
       <a class="detail-link" routerLink="/operators">← Kembali ke operator</a>
-      <section class="page-heading"><div><p class="eyebrow">Platform / Operator</p><h1>Buat operator</h1><p class="description">Buat akun platform dengan satu role aktif. Operator baru wajib mengganti password sementara saat masuk.</p></div></section>
+      <section class="page-heading"><div><h1>Buat operator</h1><p class="description">Buat akun platform dengan satu role aktif. Operator baru wajib mengganti password sementara saat masuk.</p></div></section>
       <form class="card" (submit)="create($event)" novalidate>
         <div class="form-grid">
           <div class="field full"><label for="username">Username</label><input #usernameField id="username" name="username" autocomplete="off" maxlength="128" required [value]="username()" (input)="username.set(value($event)); formError.set('')" [attr.aria-invalid]="!!usernameError()" [attr.aria-describedby]="usernameError() ? 'username-error' : null"><p class="hint">Maksimum 128 karakter.</p>@if (usernameError()) { <p id="username-error" class="error" role="alert">{{ usernameError() }}</p> }</div>

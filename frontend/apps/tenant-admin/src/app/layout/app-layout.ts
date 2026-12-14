@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
 import type { PreviewProduct } from '../features/product-management/product-preview';
-import { Icon } from './icon';
+import { Icon } from '../../../../../shared/admin/icon';
 import { navigation, productsPage, settingsPage, NavigationPage } from './navigation';
 import { TenantAdminAccess } from '../core/tenant-admin-access';
 
@@ -71,6 +71,9 @@ export class AppLayout {
     searchablePages.filter((page) => this.hasPageAccess(page.path) && `${page.label} ${page.group}`.toLowerCase().includes(this.menuQuery())),
   );
   protected readonly title = computed(() => this.active()?.product?.name ?? this.active()?.page.label ?? '');
+  protected readonly pageIcon = computed(() =>
+    navigation.find((group) => group.label === this.active()?.group)?.icon ?? 'settings',
+  );
   protected readonly sidebarLabel = computed(() =>
     this.compact() ? 'Lebarkan sidebar' : 'Ringkas sidebar',
   );
@@ -190,7 +193,7 @@ export class AppLayout {
     return this.accountName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase() ?? '').join('') || 'U';
   }
 
-  private hasPageAccess(path: string): boolean {
+  protected hasPageAccess(path: string): boolean {
     if (path.startsWith('katalog/')) return this.sessionAccess.hasPermission('catalog.read');
     if (path.startsWith('inventaris/')) return this.sessionAccess.hasPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
     if (path === 'tim-akses/staf') return this.sessionAccess.hasPermission('users.read') || (this.sessionAccess.hasPermission('users.create') && this.sessionAccess.hasPermission('users.role.assign'));

@@ -11,7 +11,7 @@ interface Pagination { page: number; size: number; totalElements: number; totalP
   imports: [PlatformShell],
   template: `
     <pa-shell [username]="access.username()">
-      <section class="page-heading"><div><p class="eyebrow">Platform / Tenant</p><h1>Tenant</h1><p class="description">Toko yang telah diprovisioning di Dagantara</p></div></section>
+      <section class="page-heading"><div><h1>Tenant</h1><p class="description">Toko yang telah diprovisioning di Dagantara</p></div></section>
       <section class="table-card" aria-labelledby="tenants-title">
         <div class="card-heading"><div><h2 id="tenants-title">Daftar tenant</h2><p>{{ totalLabel() }}</p></div></div>
         @if (busy() && !hasLoaded()) { <div class="loading" role="status" aria-label="Memuat tenant"><span></span><span></span><span></span></div> }

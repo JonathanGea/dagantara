@@ -1,38 +1,46 @@
-import { AfterViewInit, Component, HostListener, input } from '@angular/core';
+import { AfterViewInit, Component, HostListener, inject, input, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { PlatformAdminAccess } from '../core/platform-admin-access';
-import { inject } from '@angular/core';
+import { Icon } from '../../../../../shared/admin/icon';
+
+const compactSidebar = signal(false);
 
 @Component({
   selector: 'pa-shell',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, Icon],
   template: `
     @if (access.permissionState() === 'ready' && !access.passwordChangeRequired()) {
-    <div class="shell" [class.drawer-open]="drawerOpen">
+    <a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">Ke konten utama</a>
+    <div class="shell" [class.drawer-open]="drawerOpen" [class.compact]="compact() && !isMobile">
       @if (drawerOpen) { <button class="drawer-backdrop" tabindex="-1" aria-hidden="true" (click)="closeDrawer()"></button> }
-      <aside class="sidebar" [attr.inert]="isMobile && !drawerOpen ? '' : null" [attr.role]="drawerOpen ? 'dialog' : 'complementary'" [attr.aria-modal]="drawerOpen ? 'true' : null" aria-label="Navigasi Admin Platform">
-        <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">D</span><span><strong>Dagantara</strong><small>Admin Platform</small></span>
-          <button class="icon-button drawer-close" aria-label="Tutup menu" (click)="closeDrawer()">×</button></div>
+      <aside id="platform-sidebar" class="sidebar" [attr.inert]="isMobile && !drawerOpen ? '' : null" [attr.role]="drawerOpen ? 'dialog' : 'complementary'" [attr.aria-modal]="drawerOpen ? 'true' : null" aria-label="Navigasi Admin Platform">
+        <div class="brand-lockup"><span class="admin-monogram" aria-hidden="true">D</span><span class="brand-name"><strong>Dagantara</strong><small>Admin Platform</small></span>
+          <button class="icon-button drawer-close" aria-label="Tutup menu" (click)="closeDrawer()"><app-icon name="close" /></button></div>
         <nav aria-label="Menu utama">
           @if (canSeeAccounts()) {
-          <p class="nav-label">OPERATOR &amp; AKSES</p>
-          @if (access.hasPermission('users.read')) { <a routerLink="/operators" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">◫</span>Operator</a> }
-          @if (canCreateOperator()) { <a routerLink="/operators/new" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">＋</span>Buat operator</a> }
-          @if (canSeeRoles()) { <a routerLink="/roles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">◇</span>Role</a> }
+          <p class="nav-label">Operator &amp; akses</p>
+          @if (access.hasPermission('users.read')) { <a aria-label="Operator" title="Operator" routerLink="/operators" [class.active]="sectionLabel() === 'Operator'" [attr.aria-current]="sectionLabel() === 'Operator' ? 'page' : null" (click)="closeDrawer(false)"><app-icon name="team" /><span class="link-label">Operator</span></a> }
+          @if (canCreateOperator()) { <a aria-label="Buat operator" title="Buat operator" routerLink="/operators/new" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><app-icon name="plus" /><span class="link-label">Buat operator</span></a> }
+          @if (canSeeRoles()) { <a aria-label="Role" title="Role" routerLink="/roles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><app-icon name="shield" /><span class="link-label">Role</span></a> }
           }
-          @if (access.hasPermission('tenants.provision')) { <p class="nav-label">TOKO</p><a routerLink="/pengajuan-toko" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">▣</span>Pengajuan toko</a> }
-          @if (access.hasPermission('tenants.read')) { @if (!access.hasPermission('tenants.provision')) { <p class="nav-label">TOKO</p> } <a routerLink="/tenants" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">▤</span>Tenant</a> }
-          @if (access.hasPermission('tenants.admins.password.reset')) { <p class="nav-label">BANTUAN</p><a routerLink="/help-center" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><span class="nav-icon" aria-hidden="true">⌕</span>Help Center</a> }
+          @if (access.hasPermission('tenants.provision')) { <p class="nav-label">Toko</p><a aria-label="Pengajuan toko" title="Pengajuan toko" routerLink="/pengajuan-toko" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><app-icon name="store" /><span class="link-label">Pengajuan toko</span></a> }
+          @if (access.hasPermission('tenants.read')) { @if (!access.hasPermission('tenants.provision')) { <p class="nav-label">Toko</p> } <a aria-label="Tenant" title="Tenant" routerLink="/tenants" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><app-icon name="catalog" /><span class="link-label">Tenant</span></a> }
+          @if (access.hasPermission('tenants.admins.password.reset')) { <p class="nav-label">Bantuan</p><a aria-label="Help Center" title="Help Center" routerLink="/help-center" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeDrawer(false)"><app-icon name="help" /><span class="link-label">Help Center</span></a> }
         </nav>
-        <div class="sidebar-foot"><span class="platform-dot"></span>Area platform</div>
+        <div class="sidebar-foot">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="account-name"><strong>{{ username() }}</strong><small>Operator platform</small></span>
+          <button class="icon-button" aria-label="Keluar" title="Keluar" (click)="logout()"><app-icon name="exit" /></button>
+        </div>
       </aside>
       <div class="workspace">
         <header class="topbar">
-          <button class="icon-button menu-trigger" aria-label="Buka menu" (click)="openDrawer()">☰</button>
-          <div class="breadcrumb"><span>Platform</span><span class="crumb-separator" aria-hidden="true">/</span><span class="crumb-current">{{ sectionLabel() }}</span></div>
-          <div class="account-menu"><span class="avatar" aria-hidden="true">{{ initials() }}</span><span class="account-name">{{ username() }}<small>Operator platform</small></span><button class="text-link" (click)="logout()">Keluar</button></div>
+          <button class="icon-button menu-trigger" aria-controls="platform-sidebar"
+            [attr.aria-expanded]="isMobile ? drawerOpen : !compact()" [attr.aria-label]="toggleLabel()" [title]="toggleLabel()"
+            (click)="isMobile ? openDrawer() : toggleCompact()"><app-icon name="sidebar" /></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb"><app-icon name="platform" /><span>Platform</span><span class="crumb-separator" aria-hidden="true">/</span><span class="crumb-current">{{ sectionLabel() }}</span></nav>
         </header>
-        <main class="workspace-content" id="main-content" tabindex="-1" [attr.inert]="drawerOpen ? '' : null"><ng-content /></main>
+        <main #mainContent class="workspace-content" id="main-content" tabindex="-1" [attr.inert]="drawerOpen ? '' : null"><span class="page-icon" aria-hidden="true"><app-icon [name]="sectionIcon()" /></span><ng-content /></main>
       </div>
     </div>
     } @else {
@@ -45,6 +53,20 @@ export class PlatformShell implements AfterViewInit {
   readonly username = input.required<string>();
   protected readonly access = inject(PlatformAdminAccess);
   private readonly router = inject(Router);
+  protected readonly compact = compactSidebar;
+  protected toggleCompact(): void { this.compact.update(value => !value); }
+  protected toggleLabel(): string {
+    return this.isMobile ? 'Buka menu' : this.compact() ? 'Lebarkan sidebar' : 'Ringkas sidebar';
+  }
+  protected sectionIcon() {
+    switch (this.sectionLabel()) {
+      case 'Tenant': return 'catalog';
+      case 'Pengajuan toko': return 'store';
+      case 'Role': return 'shield';
+      case 'Help Center': return 'help';
+      default: return 'team';
+    }
+  }
   protected drawerOpen = false;
   protected isMobile = window.matchMedia('(max-width: 760px)').matches;
   protected canCreateOperator(): boolean { return this.access.hasPermission('users.create') && this.access.hasPermission('users.role.assign'); }
@@ -82,7 +104,10 @@ export class PlatformShell implements AfterViewInit {
     }, 0);
   }
 
-  @HostListener('window:resize') onResize(): void { this.isMobile = window.matchMedia('(max-width: 760px)').matches; }
+  @HostListener('window:resize') onResize(): void {
+    this.isMobile = window.matchMedia('(max-width: 760px)').matches;
+    if (!this.isMobile) this.drawerOpen = false;
+  }
 
   @HostListener('document:keydown', ['$event']) onDrawerKeydown(event: KeyboardEvent): void {
     if (!this.drawerOpen) return;

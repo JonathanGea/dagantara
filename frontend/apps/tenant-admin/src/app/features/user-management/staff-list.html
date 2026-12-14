@@ -1,6 +1,6 @@
 <section class="staff-page" aria-labelledby="staff-title">
   <header class="page-heading">
-    <div><p class="eyebrow">Tim &amp; Akses</p><h1 id="staff-title">{{ view().startsWith('role') ? 'Role' : 'Staf' }}</h1><p class="muted">{{ view().startsWith('role') ? 'Role dan izin di ' : 'Akun di ' }}{{ access.storeName() }}</p></div>
+    <div><h1 id="staff-title">{{ view().startsWith('role') ? 'Role' : 'Staf' }}</h1><p class="muted">{{ view().startsWith('role') ? 'Role dan izin di ' : 'Akun di ' }}{{ access.storeName() }}</p></div>
     <div class="heading-actions">
       @if (view() === 'staff' && canCreateStaff) { <a class="primary-button" [routerLink]="routeBase + '/staf/tambah'" [queryParams]="listQuery">Tambah staf</a> }
       @if (view() === 'roles' && canCreateRole) { <a class="primary-button" [routerLink]="routeBase + '/role/tambah'" [queryParams]="listQuery">Tambah role</a> }
@@ -18,13 +18,18 @@
   @if (access.permissionState() === 'unknown') { <p class="notice" role="status">Memeriksa akses…</p> }
   @else if (view() === 'staff' && !canReadUsers && !canCreateStaff) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin users.read diperlukan untuk melihat akun.</p></div> }
   @else if (view().startsWith('role') && !canReadRoles) { <div class="notice" role="alert"><h2>Akses ditolak</h2><p>Izin pengelolaan role diperlukan untuk membuka halaman ini.</p></div> }
-  @else if (loading()) { <p class="notice" role="status">Memuat {{ view().startsWith('role') ? 'role' : 'staf' }}…</p> }
+  @else if (loading()) {
+    <div class="notice loading" role="status">
+      Memuat {{ view().startsWith('role') ? 'role' : 'staf' }}…
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </div>
+  }
 
   @else if (view() === 'staff' && canReadUsers) {
     @if (accounts().length === 0 && !error()) { <p class="notice">Belum ada akun staf</p> }
     @if (accounts().length > 0) {
       <div class="table-scroll" role="region" aria-label="Daftar staf" tabindex="0"><table><thead><tr><th>Username</th><th>Role aktif</th><th>Status</th><th>Perlindungan</th><th>Aksi</th></tr></thead><tbody>
-        @for (item of accounts(); track item.id) { <tr><td>{{ item.username }}</td><td>{{ roleLabel(item.roleCode) }}</td><td>{{ statusLabel(item.status) }}</td><td>{{ protectedLabel(item) }}</td><td><a [routerLink]="routeBase + '/staf/' + item.id" [queryParams]="listQuery">Detail</a></td></tr> }
+        @for (item of accounts(); track item.id) { <tr><td class="username">{{ item.username }}</td><td><span class="role-tag">{{ roleLabel(item.roleCode) }}</span></td><td><span class="status-tag" [class.active]="item.status === 'ACTIVE'">{{ statusLabel(item.status) }}</span></td><td>{{ protectedLabel(item) }}</td><td><a [routerLink]="routeBase + '/staf/' + item.id" [queryParams]="listQuery">Detail</a></td></tr> }
       </tbody></table></div>
       <nav class="pagination" aria-label="Halaman daftar staf"><span class="muted">{{ total() }} akun · Halaman {{ page() + 1 }} dari {{ totalPages() }}</span><button class="link-button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">Sebelumnya</button><button class="link-button" [disabled]="page() + 1 >= totalPages()" (click)="goToPage(page() + 1)">Berikutnya</button></nav>
     }
