@@ -44,3 +44,5 @@
   .icon-button, .sidebar nav a { min-height: 44px; }
   .workspace-content { padding-block: 24px 40px; }
 }
+
+.shell[hidden], .skip-link[hidden] { display: none; }

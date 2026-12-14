@@ -1,15 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-access';
-import { PlatformShell } from '../../layout/platform-shell';
 import { Operator } from './operator-types';
 import { OperatorAccountActions } from '../accounts/operator-account-actions';
 
 @Component({
   standalone: true,
-  imports: [PlatformShell, RouterLink, OperatorAccountActions],
+  imports: [RouterLink, OperatorAccountActions],
   template: `
-    <pa-shell [username]="access.username()">
       <a class="back-link" routerLink="/operators"><span aria-hidden="true">←</span> Kembali ke operator</a>
       @if (busy()) { <div class="detail-loading" role="status">Memuat detail operator…</div> }
       @else if (notFound()) { <section class="state-panel"><p class="eyebrow">Platform / Operator</p><h1>Operator tidak ditemukan</h1><p>Periksa kembali tautan atau kembali ke daftar operator.</p><a class="primary-link" routerLink="/operators">Kembali ke daftar</a></section> }
@@ -23,7 +21,6 @@ import { OperatorAccountActions } from '../accounts/operator-account-actions';
         </section>
         <operator-account-actions [operator]="operator" (changed)="load()" />
       }
-    </pa-shell>
   `,
   styleUrl: './operator-pages.css',
 })

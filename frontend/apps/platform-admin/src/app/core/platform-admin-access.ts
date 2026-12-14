@@ -18,6 +18,8 @@ export class PlatformAdminAccess {
   readonly permissionState = signal<'unknown' | 'ready' | 'denied'>('unknown');
   readonly username = signal('');
   readonly passwordChangeRequired = signal(false);
+  private refreshVersion = 0;
+  private pendingRefresh?: Promise<string[]>;
   private readonly tokenValue = signal('');
   private readonly tokenKey = `dagantara.pa.session:${location.host}`;
 
@@ -52,28 +54,47 @@ export class PlatformAdminAccess {
     sessionStorage.removeItem(this.tokenKey);
   }
 
-  clearPermissions(): void { this.permissionCodes.set([]); this.permissionState.set('unknown'); }
+  clearPermissions(): void {
+    this.refreshVersion++;
+    this.pendingRefresh = undefined;
+    this.permissionCodes.set([]);
+    this.permissionState.set('unknown');
+  }
 
   markPasswordChanged(): void {
     this.passwordChangeRequired.set(false);
     this.persistSession();
   }
 
-  async refresh(): Promise<string[]> {
-    this.clearPermissions();
+  refresh(reason: 'navigation' | 'reset' = 'reset'): Promise<string[]> {
+    if (reason === 'navigation' && this.pendingRefresh) return this.pendingRefresh;
+    if (reason === 'reset') this.clearPermissions();
+    const version = ++this.refreshVersion;
+    this.pendingRefresh = this.loadPermissions(version);
+    return this.pendingRefresh;
+  }
+
+  private async loadPermissions(version: number): Promise<string[]> {
     try {
       const result = await this.request<{ permissionCodes: string[] }>('auth/access');
+      if (version !== this.refreshVersion) return [];
       const codes = [...new Set(result.data.permissionCodes ?? [])];
       this.permissionCodes.set(codes);
       this.permissionState.set('ready');
       return codes;
     } catch (error) {
-      if (error instanceof AccessFailure && error.status === 403) this.permissionState.set('denied');
+      if (version === this.refreshVersion) {
+        this.permissionCodes.set([]);
+        this.permissionState.set(error instanceof AccessFailure && error.status === 403 ? 'denied' : 'unknown');
+      }
       throw error;
+    } finally {
+      if (version === this.refreshVersion) this.pendingRefresh = undefined;
     }
   }
 
   async request<T>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<{ data: T; meta?: ApiEnvelope<T>['meta'] }> {
+    const token = this.token();
     let response: Response;
     try {
       response = await fetch(`/api/v1/${path}`, {
@@ -87,7 +108,7 @@ export class PlatformAdminAccess {
       });
     } catch { throw new Error('NETWORK'); }
     if (response.status === 401) {
-      if (path !== 'auth/login') { this.clearSession(); this.unauthorized.next(); }
+      if (path !== 'auth/login' && token === this.token()) { this.clearSession(); this.unauthorized.next(); }
       throw new AccessFailure(401);
     }
     if (!response.ok) {

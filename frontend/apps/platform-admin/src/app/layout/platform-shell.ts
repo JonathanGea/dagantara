@@ -1,5 +1,5 @@
-import { AfterViewInit, Component, HostListener, inject, input, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, HostListener, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PlatformAdminAccess } from '../core/platform-admin-access';
 import { Icon } from '../../../../../shared/admin/icon';
 
@@ -7,11 +7,11 @@ const compactSidebar = signal(false);
 
 @Component({
   selector: 'pa-shell',
-  imports: [RouterLink, RouterLinkActive, Icon],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon],
   template: `
-    @if (access.permissionState() === 'ready' && !access.passwordChangeRequired()) {
-    <a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">Ke konten utama</a>
-    <div class="shell" [class.drawer-open]="drawerOpen" [class.compact]="compact() && !isMobile">
+    @let available = access.permissionState() === 'ready' && !access.passwordChangeRequired();
+    <a [hidden]="!available" class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">Ke konten utama</a>
+    <div [hidden]="!available" class="shell" [class.drawer-open]="drawerOpen" [class.compact]="compact() && !isMobile">
       @if (drawerOpen) { <button class="drawer-backdrop" tabindex="-1" aria-hidden="true" (click)="closeDrawer()"></button> }
       <aside id="platform-sidebar" class="sidebar" [attr.inert]="isMobile && !drawerOpen ? '' : null" [attr.role]="drawerOpen ? 'dialog' : 'complementary'" [attr.aria-modal]="drawerOpen ? 'true' : null" aria-label="Navigasi Admin Platform">
         <div class="brand-lockup"><span class="admin-monogram" aria-hidden="true">D</span><span class="brand-name"><strong>Dagantara</strong><small>Admin Platform</small></span>
@@ -40,18 +40,18 @@ const compactSidebar = signal(false);
             (click)="isMobile ? openDrawer() : toggleCompact()"><app-icon name="sidebar" /></button>
           <nav class="breadcrumb" aria-label="Breadcrumb"><app-icon name="platform" /><span>Platform</span><span class="crumb-separator" aria-hidden="true">/</span><span class="crumb-current">{{ sectionLabel() }}</span></nav>
         </header>
-        <main #mainContent class="workspace-content" id="main-content" tabindex="-1" [attr.inert]="drawerOpen ? '' : null"><span class="page-icon" aria-hidden="true"><app-icon [name]="sectionIcon()" /></span><ng-content /></main>
+        <main #mainContent class="workspace-content" id="main-content" tabindex="-1" [attr.inert]="drawerOpen ? '' : null"><span class="page-icon" aria-hidden="true"><app-icon [name]="sectionIcon()" /></span><router-outlet (activate)="focusHeading()" /></main>
       </div>
     </div>
-    } @else {
+    @if (!available) {
       <main class="access-check" role="status">Memeriksa akses…</main>
     }
   `,
   styleUrl: './platform-shell.css',
 })
-export class PlatformShell implements AfterViewInit {
-  readonly username = input.required<string>();
+export class PlatformShell {
   protected readonly access = inject(PlatformAdminAccess);
+  protected readonly username = this.access.username;
   private readonly router = inject(Router);
   protected readonly compact = compactSidebar;
   protected toggleCompact(): void { this.compact.update(value => !value); }
@@ -73,7 +73,7 @@ export class PlatformShell implements AfterViewInit {
   protected canSeeRoles(): boolean { return ['users.create', 'users.role.assign', 'roles.create', 'roles.permissions.update'].some(code => this.access.hasPermission(code)); }
   protected canSeeAccounts(): boolean { return this.access.hasPermission('users.read') || this.canCreateOperator() || this.canSeeRoles(); }
   protected sectionLabel(): string {
-    const path = this.router.url.split(/[?#]/, 1)[0];
+    const path = (this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url).split(/[?#]/, 1)[0];
     if (path.startsWith('/help-center')) return 'Help Center';
     if (path.startsWith('/pengajuan-toko')) return 'Pengajuan toko';
     if (path.startsWith('/tenants')) return 'Tenant';
@@ -82,7 +82,7 @@ export class PlatformShell implements AfterViewInit {
     return 'Operator';
   }
 
-  ngAfterViewInit(): void {
+  protected focusHeading(): void {
     window.setTimeout(() => {
       const heading = document.querySelector<HTMLElement>('#main-content h1');
       if (heading) { heading.tabIndex = -1; heading.focus(); }

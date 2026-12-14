@@ -1,7 +1,6 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-access';
-import { PlatformShell } from '../../layout/platform-shell';
 import { Operator } from '../operators/operator-types';
 
 interface Role { id: string; code: string; name: string; permissionCodes: string[]; }
@@ -9,9 +8,8 @@ interface Credentials { id: string; username: string; temporaryPassword: string;
 
 @Component({
   standalone: true,
-  imports: [PlatformShell, RouterLink],
+  imports: [RouterLink],
   template: `
-    <pa-shell [username]="access.username()">
       <a class="detail-link" routerLink="/operators">← Kembali ke operator</a>
       <section class="page-heading"><div><h1>Buat operator</h1><p class="description">Buat akun platform dengan satu role aktif. Operator baru wajib mengganti password sementara saat masuk.</p></div></section>
       <form class="card" (submit)="create($event)" novalidate>
@@ -23,7 +21,6 @@ interface Credentials { id: string; username: string; temporaryPassword: string;
         <div class="actions"><button class="primary-button" [disabled]="busy() || rolesBusy() || !roles().length">{{ busy() ? 'Membuat…' : 'Buat operator' }}</button><a class="secondary-button" routerLink="/operators">Batal</a></div>
       </form>
       <dialog #credentialDialog aria-labelledby="credential-title" (close)="clearCredential()"><h2 id="credential-title">Operator dibuat</h2>@if (credential(); as created) { <p>Akun <strong>{{ created.username }}</strong> siap masuk di Platform Admin. Password sementara hanya tampil pada layar ini.</p><div class="credential" [class.masked]="!showPassword()">{{ showPassword() ? created.temporaryPassword : '••••••••••••' }}</div><p class="hint">Sampaikan password ini secara aman. Saat login pertama, operator wajib menggantinya.</p><div class="actions"><button class="secondary-button" (click)="showPassword.update(v => !v)">{{ showPassword() ? 'Sembunyikan' : 'Tampilkan' }}</button><button class="secondary-button" (click)="copyPassword()">Salin</button><button class="primary-button" (click)="finish()">Selesai</button></div><p class="sr-only" role="status">{{ announcement() }}</p> }</dialog>
-    </pa-shell>
   `,
   styleUrl: './account-pages.css',
 })

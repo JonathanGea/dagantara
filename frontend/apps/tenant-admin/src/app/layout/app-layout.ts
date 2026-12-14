@@ -48,10 +48,10 @@ export class AppLayout {
   private popoverTrigger?: HTMLButtonElement;
 
   protected readonly navigation = navigation;
-  protected get visibleNavigation(): typeof navigation {
-    return navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
-      .filter((group) => group.pages.length > 0) as unknown as typeof navigation;
-  }
+  protected readonly visibleNavigation = computed(() =>
+    navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
+      .filter((group) => group.pages.length > 0),
+  );
   protected readonly productsPage = productsPage;
   protected readonly settingsPage = settingsPage;
   protected readonly theme = signal(this.readThemePreference());
@@ -194,11 +194,11 @@ export class AppLayout {
   }
 
   protected hasPageAccess(path: string): boolean {
-    if (path.startsWith('katalog/')) return this.sessionAccess.hasPermission('catalog.read');
-    if (path.startsWith('inventaris/')) return this.sessionAccess.hasPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
-    if (path === 'tim-akses/staf') return this.sessionAccess.hasPermission('users.read') || (this.sessionAccess.hasPermission('users.create') && this.sessionAccess.hasPermission('users.role.assign'));
-    if (path === 'tim-akses/role') return this.sessionAccess.hasPermission('users.role.assign') || this.sessionAccess.hasPermission('roles.create') || this.sessionAccess.hasPermission('roles.permissions.update');
-    return path === settingsPage.path && this.sessionAccess.hasPermission('store_settings.manage');
+    if (path.startsWith('katalog/')) return this.sessionAccess.hasNavigationPermission('catalog.read');
+    if (path.startsWith('inventaris/')) return this.sessionAccess.hasNavigationPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
+    if (path === 'tim-akses/staf') return this.sessionAccess.hasNavigationPermission('users.read') || (this.sessionAccess.hasNavigationPermission('users.create') && this.sessionAccess.hasNavigationPermission('users.role.assign'));
+    if (path === 'tim-akses/role') return this.sessionAccess.hasNavigationPermission('users.role.assign') || this.sessionAccess.hasNavigationPermission('roles.create') || this.sessionAccess.hasNavigationPermission('roles.permissions.update');
+    return path === settingsPage.path && this.sessionAccess.hasNavigationPermission('store_settings.manage');
   }
 
   protected showGroup(group: string, mode: string): boolean {

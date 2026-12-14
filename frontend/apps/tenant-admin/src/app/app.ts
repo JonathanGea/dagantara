@@ -5,7 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { filter, fromEvent } from 'rxjs';
 import { AppLayout } from './layout/app-layout';
-import { TenantAdminAccess } from './core/tenant-admin-access';
+import { AccessRequestFailure, TenantAdminAccess } from './core/tenant-admin-access';
 
 interface Envelope<T> { success: boolean; data: T; meta?: { totalElements: number; totalPages: number; page: number }; }
 interface LoginResult { accessToken: string; passwordChangeRequired: boolean; }
@@ -59,11 +59,16 @@ export class App implements AfterViewInit {
   protected readonly newPassword = signal(''); protected readonly confirmPassword = signal(''); protected readonly error = signal(''); protected readonly busy = signal(false);
   protected readonly accessError = signal('Izin sesi gagal dimuat. Coba lagi.');
   protected readonly showLoginPassword = signal(false); protected readonly showNew = signal(false); protected readonly showConfirm = signal(false);
-  protected readonly permissions = signal<string[]>([]); protected readonly canReadStaff = signal(false);
   private token = ''; private changeRequired = false; private accessRequest = 0;
   private readonly prefix = this.findPrefix(); private readonly tokenKey = `dagantara.ta.session:${location.host}`;
   constructor() {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      if (this.findPrefix() !== this.prefix) {
+        this.sessionAccess.clearPermissions();
+        this.state.set('loading');
+        window.location.reload();
+        return;
+      }
       if (this.state() === 'app' && this.token) void this.refreshAccess();
       else if (this.state() === 'login') this.scheduleAuthTitle('Masuk');
       else if (this.state() === 'password') this.scheduleAuthTitle('Buat password baru');
@@ -113,38 +118,35 @@ export class App implements AfterViewInit {
       this.error.set(e instanceof Error && e.message === 'PASSWORD_CHANGE_STILL_REQUIRED' ? 'Password berubah, tetapi sesi biasa belum tersedia. Masuk kembali atau hubungi Help Center.' : 'Password berubah. Silakan masuk kembali dengan password baru.');
     } finally { this.busy.set(false); }
   }
-  protected logout(): void { sessionStorage.removeItem(this.tokenKey); this.accessRequest++; this.token = ''; this.sessionAccess.clearSession(); this.changeRequired = false; this.permissions.set([]); this.canReadStaff.set(false); this.state.set('login'); this.error.set(''); this.password.set(''); this.newPassword.set(''); this.confirmPassword.set(''); this.setPageTitle('Masuk'); }
+  protected logout(): void { sessionStorage.removeItem(this.tokenKey); this.accessRequest++; this.token = ''; this.sessionAccess.clearSession(); this.changeRequired = false; this.state.set('login'); this.error.set(''); this.password.set(''); this.newPassword.set(''); this.confirmPassword.set(''); this.setPageTitle('Masuk'); }
   protected async retryAccess(): Promise<void> { if (this.token) await this.refreshAccess(); }
   private async loadAccess(): Promise<void> {
-    const token = this.token; const requestId = ++this.accessRequest;
-    this.state.set('loading'); this.setPageTitle('Memeriksa sesi');
-    try {
-      const result = await this.request<{ permissionCodes: string[] }>('auth/access');
-      if (token !== this.token || requestId !== this.accessRequest) return;
-      this.permissions.set(result.permissionCodes ?? []); this.canReadStaff.set(this.permissions().includes('users.read')); this.sessionAccess.setPermissions(this.permissions());
-      this.state.set('app'); this.setPageTitle('Tenant Admin');
-    } catch (e) {
-      if (token !== this.token || requestId !== this.accessRequest) return;
-      if (e instanceof HttpFailure && e.status === 403) { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.setDenied(); this.state.set('denied'); this.setPageTitle('Akses ditolak'); }
-      else if (e instanceof HttpFailure && e.status === 401) this.logout();
-      else { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.clearPermissions(); this.accessError.set('Izin sesi gagal dimuat. Periksa koneksi lalu coba lagi.'); this.state.set('access-error'); this.setPageTitle('Izin gagal dimuat'); }
-    }
+    this.state.set('loading');
+    this.setPageTitle('Memeriksa sesi');
+    await this.refreshAccess();
   }
+
   private async refreshAccess(): Promise<void> {
-    const token = this.token; const requestId = ++this.accessRequest;
-    this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.clearPermissions();
+    const requestId = ++this.accessRequest;
     try {
-      const result = await this.request<{ permissionCodes: string[] }>('auth/access');
-      if (token !== this.token || requestId !== this.accessRequest || !['app', 'access-error'].includes(this.state())) return;
-      this.permissions.set(result.permissionCodes ?? []); this.canReadStaff.set(this.permissions().includes('users.read')); this.sessionAccess.setPermissions(this.permissions());
-      this.state.set('app'); this.setPageTitle('Tenant Admin');
-    } catch (e) {
-      if (token !== this.token || requestId !== this.accessRequest) return;
-      if (e instanceof HttpFailure && e.status === 401) this.logout();
-      else if (e instanceof HttpFailure && e.status === 403) { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.setDenied(); this.state.set('denied'); this.setPageTitle('Akses ditolak'); }
-      else { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.clearPermissions(); this.accessError.set('Izin sesi gagal dimuat. Periksa koneksi lalu coba lagi.'); this.state.set('access-error'); this.setPageTitle('Izin gagal dimuat'); }
+      const applied = await this.sessionAccess.refresh('navigation');
+      if (!applied || requestId !== this.accessRequest) return;
+      this.state.set('app');
+      this.setPageTitle('Tenant Admin');
+    } catch (error) {
+      if (requestId !== this.accessRequest) return;
+      if (error instanceof AccessRequestFailure && error.status === 403) {
+        this.state.set('denied');
+        this.setPageTitle('Akses ditolak');
+      } else if (error instanceof AccessRequestFailure && error.status === 401) {
+        this.logout();
+      } else {
+        this.state.set('access-error');
+        this.setPageTitle('Izin gagal dimuat');
+      }
     }
   }
+
   private async request<T>(path: string, options: { method?: string; body?: string; auth?: boolean } = {}): Promise<T> { let response: Response; try { response = await fetch(`${this.prefix}/api/v1/${path}`, { method: options.method ?? 'GET', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...((options.auth ?? true) && this.token ? { Authorization: `Bearer ${this.token}` } : {}) }, body: options.body, cache: 'no-store' }); } catch { throw new Error('NETWORK'); } if (response.status === 401) { if (!path.endsWith('auth/login')) this.logout(); throw new HttpFailure(401); } if (!response.ok) throw new HttpFailure(response.status); if (response.status === 204) return undefined as T; const envelope = await response.json() as Envelope<T>; return envelope.data; }
   private isServiceFailure(error: unknown): boolean { return error instanceof Error && (error.message === 'NETWORK' || error instanceof HttpFailure && error.status >= 500); }
   private setPageTitle(title: string): void { this.pageTitle.setTitle(`${title} | Dagantara`); }

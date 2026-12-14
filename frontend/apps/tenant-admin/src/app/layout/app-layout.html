@@ -97,7 +97,7 @@
       }
     } @else {
 
-      @for (group of visibleNavigation; track group.label; let index = $index) {
+      @for (group of visibleNavigation(); track group.label; let index = $index) {
         @if (index === 0 && group.icon !== 'team') {
           <p class="section-label">Operasional</p>
         }

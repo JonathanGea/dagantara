@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 
 interface ApiEnvelope<T> {
@@ -21,9 +21,11 @@ export class AccessRequestFailure extends Error {
 export class TenantAdminAccess {
   readonly unauthorized = new Subject<void>();
   readonly storeName = signal('Toko');
-  readonly permissionCodes = signal<string[]>([]);
+  private readonly confirmedCodes = signal<string[]>([]);
+  readonly permissionCodes = computed(() => this.permissionState() === 'ready' ? this.confirmedCodes() : []);
   readonly permissionState = signal<'unknown' | 'ready' | 'denied'>('unknown');
   private token = '';
+  private refreshVersion = 0;
   private readonly prefix = this.findPrefix();
 
   setToken(token: string): void {
@@ -36,19 +38,14 @@ export class TenantAdminAccess {
     this.clearPermissions();
   }
 
+  hasNavigationPermission(code: string): boolean {
+    return this.confirmedCodes().includes(code);
+  }
+
   clearPermissions(): void {
-    this.permissionCodes.set([]);
+    this.refreshVersion++;
+    this.confirmedCodes.set([]);
     this.permissionState.set('unknown');
-  }
-
-  setPermissions(codes: string[]): void {
-    this.permissionCodes.set([...new Set(codes)]);
-    this.permissionState.set('ready');
-  }
-
-  setDenied(): void {
-    this.permissionCodes.set([]);
-    this.permissionState.set('denied');
   }
 
   hasPermission(code: string): boolean {
@@ -65,16 +62,20 @@ export class TenantAdminAccess {
 
   get authorizationToken(): string { return this.token; }
 
-  async refresh(): Promise<string[]> {
-    const token = this.token;
-    this.clearPermissions();
+  async refresh(reason: 'navigation' | 'reset' = 'reset'): Promise<boolean> {
+    const version = ++this.refreshVersion;
+    if (reason === 'reset') this.confirmedCodes.set([]);
+    this.permissionState.set('unknown');
     try {
       const result = await this.request<{ permissionCodes: string[] }>('auth/access');
-      const codes = result.data.permissionCodes ?? [];
-      if (this.token === token) this.setPermissions(codes);
-      return codes;
+      if (version !== this.refreshVersion) return false;
+      this.confirmedCodes.set([...new Set(result.data.permissionCodes ?? [])]);
+      this.permissionState.set('ready');
+      return true;
     } catch (error) {
-      if (this.token === token && error instanceof AccessRequestFailure && error.status === 403) this.setDenied();
+      if (version !== this.refreshVersion) return false;
+      this.confirmedCodes.set([]);
+      this.permissionState.set(error instanceof AccessRequestFailure && error.status === 403 ? 'denied' : 'unknown');
       throw error;
     }
   }
