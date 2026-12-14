@@ -6,8 +6,7 @@ Bilang **lanjutkan** untuk mengerjakan baris pertama yang belum dicentang. Buka 
 
 ## Lanjutkan
 
-- [ ] `CHK-DATA` · Dokumen · Data wajib checkout tamu · [Prompt](progress-prompts.md#chk-data) <a id="checkout-management"></a>
-- Prasyarat terpenuhi: CM-01–CM-03 dan CART-06 sudah disepakati. Implementasi API Cart juga sudah selesai. Lihat [peta dependensi](development-dependencies.md#pekerjaan-awal-mvp).
+- [x] `CHK-DATA` · Dokumen · Data wajib checkout tamu · [Prompt](progress-prompts.md#chk-data) · [Keputusan di draf Checkout](../specs/checkout-management.md#data-wajib-checkout-tamu) <a id="checkout-management"></a>
 
 Jalur berikut juga siap dimulai secara terpisah berdasarkan prasyarat di [peta dependensi](development-dependencies.md#prasyarat-untuk-todo):
 
@@ -17,7 +16,7 @@ Jalur berikut juga siap dimulai secara terpisah berdasarkan prasyarat di [peta d
 - `UI-PA-ACCOUNTS` — implementasi pengelolaan operator, role platform, dan Help Center. Desain, akses Platform Admin, dan API User Management sudah tersedia.
 - `UI-ONBOARD` dan `UI-TENANTS` — desain alur onboarding dan pengelolaan status toko. Akses Platform Admin dan API terkait sudah tersedia.
 
-Untuk backend transaksi, selesaikan `CHK-DATA` lebih dulu. Setelah itu `TX-CONTRACT` dan `ADR-SPEC` dapat dibahas paralel. Pekerjaan sesudahnya masih bergantung pada kontrak tersebut dan keputusan DEP-03, DEP-05, DEP-06, serta DEP-07. `SF-SPEC` dan penerimaan MVP belum siap karena menunggu integrasi transaksi `TX-AT` dan `CUS-AT`.
+Untuk backend transaksi, `TX-CONTRACT` dan `ADR-SPEC` siap dibahas paralel karena `CHK-DATA` selesai. Pekerjaan sesudahnya masih bergantung pada kontrak tersebut dan keputusan DEP-03, DEP-05, DEP-06, serta DEP-07. `SF-SPEC` dan penerimaan MVP belum siap karena menunggu integrasi transaksi `TX-AT` dan `CUS-AT`.
 
 ## Backend transaksi
 
