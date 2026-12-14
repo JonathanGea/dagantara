@@ -1,6 +1,6 @@
 # Checkout Management
 
-> **Status — Draf awal.** Bahas keputusan pembuka lewat prompt di [Progres Modul](../planning/progress.md#checkout-management). Implementasi mengikuti spesifikasi yang sudah disetujui.
+> **Status — Draf awal.** Data wajib checkout tamu telah disepakati di [CHK-DATA](../planning/progress.md#checkout-management). Finalisasi spesifikasi Checkout dilacak di [CHK-SPEC](../planning/progress-prompts.md#chk-spec).
 
 ## Problem Statement
 
@@ -16,18 +16,26 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 ## Implementation Decisions
 
-**Keputusan pembuka.** Data apa yang wajib diisi pembeli sebelum bisa membuat pesanan?
-
 **Aturan identitas.** Checkout menerima keranjang tamu dari toko yang sama dan meneruskan identitas serta kontak tamu untuk disimpan pada pesanan. Ikuti [CM-01 sampai CM-03](customer-management.md#implementation-decisions).
 
 **Validasi keranjang.** Periksa kembali kelayakan produk dan varian serta kecukupan stok saat pembeli mengirim pesanan. Tolak pengiriman bila ada item yang tidak bisa dipenuhi. Ikuti [CART-06](cart-management.md#item-dan-ketersediaan) dan verifikasi melalui [CART-AT-06](cart-management.md#testing-decisions).
 
 **Rujukan pembahasan.** [DEP-05 dan DEP-07](../planning/development-dependencies.md#open-decisions--blockers)
 
+### Data wajib checkout tamu
+
+**Identitas dan kontak pembeli.** Nama pembeli dan nomor HP wajib diisi sebelum pesanan dapat dibuat. Nomor HP menjadi kontak utama. Pembeli boleh memberikan email sebagai kontak tambahan. Setiap pesanan menyimpan nama, nomor HP, dan email jika diisi, sesuai [CM-03](customer-management.md#implementation-decisions).
+
+**Alamat tujuan.** Semua pesanan tamu v1 memakai pengiriman dan memerlukan alamat tujuan sebelum pesanan dapat dibuat. Kolom minimum alamat serta nilai yang diteruskan ke Order dibahas di [ADR-SPEC](../planning/progress-prompts.md#adr-spec).
+
 ## Testing Decisions
 
-Tetapkan kondisi, tindakan, dan hasil yang harus terlihat setelah perilaku disepakati. Gunakan Bruno untuk penerimaan kontrak HTTP bila termasuk dalam cakupan.
+Verifikasi keputusan CHK-DATA setelah API Checkout dan Order terintegrasi. Jalankan `bru run --env Local` dari `bruno/` dan periksa respons serta keadaan pesanan yang tersimpan.
+
+- Dengan keranjang dari toko yang sama, semua item tersedia, dan syarat checkout lain terpenuhi, kirim nama, nomor HP, dan alamat tujuan tanpa email. Checkout berhasil dan pesanan menyimpan identitas serta kontak yang diberikan. Ulangi dengan email untuk memastikan pesanan juga menyimpan email jika diisi. Gunakan [CM-AT-01 sampai CM-AT-03](customer-management.md#testing-decisions) untuk penerimaan integrasi identitas tamu.
+- Ulangi pengiriman dengan masing-masing isian wajib dikosongkan secara terpisah. Checkout menolak setiap permintaan dan tidak membuat pesanan.
+- Isi semua data wajib, lalu kurangi stok atau tarik produk atau varian sebelum pembeli mengirim pesanan. Checkout menolak permintaan dan tidak membuat pesanan, sesuai [CART-AT-06](cart-management.md#testing-decisions).
 
 ## Out of Scope
 
-Catat fitur dan variasi alur yang ditunda setelah cakupan versi pertama disepakati.
+Ambil sendiri di luar cakupan Checkout v1.
