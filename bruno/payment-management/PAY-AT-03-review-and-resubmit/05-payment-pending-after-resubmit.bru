@@ -1,0 +1,23 @@
+meta {
+  name: PAY-AT-03 corrected image returns to pending review
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{orderId}}/payment
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+tests {
+  test("Replacement proof clears correction reason and waits for review", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.proofStatus).to.equal("PENDING");
+    expect(res.body.data.reviewReason).to.equal(null);
+  });
+}

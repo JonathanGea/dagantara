@@ -1,0 +1,22 @@
+meta {
+  name: PAY-AT-04 replay same approval
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/tenant/orders/{{orderId}}/payment/approve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{reviewerToken}}
+}
+
+tests {
+  test("Approval retry is idempotent", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.success).to.equal(true);
+  });
+}

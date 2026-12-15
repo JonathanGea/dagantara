@@ -21,6 +21,7 @@ public enum TenantPermission {
     RECEIVE_INVENTORY("inventory.receive"),
     CORRECT_INVENTORY("inventory.correct"),
     MANAGE_STORE_SETTINGS("store_settings.manage"),
+    VERIFY_PAYMENTS("payments.verify"),
     MANAGE_SHIPPING("shipping.manage"),
     MANAGE_FULFILLMENT("shipping.fulfill");
 

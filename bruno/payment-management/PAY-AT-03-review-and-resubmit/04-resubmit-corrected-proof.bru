@@ -1,0 +1,28 @@
+meta {
+  name: PAY-AT-03 guest resubmits corrected image
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{orderId}}/payment/proofs
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+body:multipart-form {
+  proof: @file({{proofPath}}) @contentType(image/png)
+}
+
+tests {
+  test("Corrected image is accepted after a correction request", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.url).to.equal(undefined);
+    bru.setVar("proofId",res.body.data.id);
+  });
+}

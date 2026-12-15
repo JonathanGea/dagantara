@@ -1,0 +1,21 @@
+meta {
+  name: PAY-AT-07 guest token cannot read another order payment
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{foreignOrderId}}/payment
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+tests {
+  test("Foreign guest proof is indistinguishable from missing order", function () {
+    expect(res.status).to.equal(404);
+  });
+}
