@@ -50,6 +50,10 @@ public class SecurityConfig {
                 cartMutations);
         var storefront = new OrRequestMatcher(
                 cart,
+                paths.matcher(HttpMethod.GET, "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment"),
+                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment"),
+                paths.matcher(HttpMethod.POST, "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment/proofs"),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment/proofs"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_LOGO + "/{logoId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_LOGO + "/{logoId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS),
@@ -62,8 +66,6 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/guest"),
                 paths.matcher(HttpMethod.GET, "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/fulfillment/guest"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/fulfillment/guest"),
-                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment"),
-                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment/proofs"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_PAGE_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_PAGE_PRODUCTS + STOREFRONT_PAGE_PRODUCT_ID),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_PAGE_PRODUCTS),

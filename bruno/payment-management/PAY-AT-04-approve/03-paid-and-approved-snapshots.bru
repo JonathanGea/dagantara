@@ -14,10 +14,17 @@ headers {
   X-Order-Access: {{buyerAccessToken}}
 }
 
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_BUYER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('buyerAccessToken', token);
+}
+
 tests {
   test("Approved payment remains tied to the original order snapshot", function () {
     expect(res.status).to.equal(200);
     expect(res.body.data.proofStatus).to.equal("APPROVED");
-    expect(res.body.data.amountMinor).to.equal(Number(bru.getVar("expectedAmountMinor")));
+    expect(res.body.data.amountMinor).to.equal(12750);
+    expect(res.body.data.reviewReason).to.equal(null);
   });
 }

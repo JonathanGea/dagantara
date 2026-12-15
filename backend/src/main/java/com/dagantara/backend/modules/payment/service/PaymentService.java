@@ -56,7 +56,7 @@ public class PaymentService {
             boolean first="NOT_SUBMITTED".equals(current.proofStatus());
             payments.insertProof(tenantId,orderId,id,stored);
             if(payments.markPending(tenantId,orderId)!=1) throw conflict();
-            mutation.setProofPending(true,first?"PAYMENT_PROOF_RECEIVED":"PAYMENT_PROOF_RESUBMITTED","PENDING");
+            mutation.setProofPending(true,first?"PAYMENT_PROOF_RECEIVED":"PAYMENT_PROOF_RESUBMITTED","PENDING",null);
             cleanupAfterCompletion(stored.objectKey(),false);
         } catch (RuntimeException failure) {
             storage.discard(stored.objectKey());
@@ -91,7 +91,7 @@ public class PaymentService {
             throw new ApiException(HttpStatus.BAD_REQUEST,"VALIDATION_ERROR","A review reason is required");
         if(payments.find(tenantId,orderId).filter(p->"PENDING".equals(p.proofStatus())).isEmpty()) throw conflict();
         if(payments.requestChanges(tenantId,orderId,reason.trim())!=1) throw conflict();
-        mutation.setProofPending(false,"PAYMENT_CHANGES_REQUESTED","CHANGES_REQUESTED");
+        mutation.setProofPending(false,"PAYMENT_CHANGES_REQUESTED","CHANGES_REQUESTED",reason.trim());
     }
 
     @Transactional

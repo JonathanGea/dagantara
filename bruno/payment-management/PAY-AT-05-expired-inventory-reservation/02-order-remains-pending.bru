@@ -1,0 +1,29 @@
+meta {
+  name: PAY-AT-05 order remains pending after reservation commit failure
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{orderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_BUYER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('buyerAccessToken', token);
+}
+
+tests {
+  test("Order state and proof projection remain pending", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.transactionStatus).to.equal("PENDING_PAYMENT");
+    expect(res.body.data.proofStatus).to.equal("PENDING");
+  });
+}

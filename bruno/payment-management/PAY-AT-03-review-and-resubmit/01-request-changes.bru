@@ -18,6 +18,12 @@ body:json {
   {"reason":"Please upload the full transfer receipt."}
 }
 
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_REVIEWER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('reviewerToken', token);
+}
+
 tests {
   test("Authorized staff requests an actionable correction", function () {
     expect(res.status).to.equal(200);
