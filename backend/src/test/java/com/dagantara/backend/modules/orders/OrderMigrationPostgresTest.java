@@ -54,7 +54,7 @@ class OrderMigrationPostgresTest {
         admin=JdbcClient.create(new DriverManagerDataSource(url,user,password)); admin.sql("CREATE SCHEMA "+schema).update();
         String scoped=url+(url.contains("?")?"&":"?")+"currentSchema="+schema;
         var source=new DriverManagerDataSource(scoped,user,password);
-        new ResourceDatabasePopulator(m("01-platform-accounts"),m("02-tenant-onboarding"),m("03-platform-operators"),m("04-tenant-accounts"),m("05-help-center-recovery"),m("06-product-catalog"),m("07-product-media"),m("08-inventory-receipts"),m("09-inventory-corrections"),m("10-store-settings"),m("11-store-settings-logo"),m("12-tenant-management"),m("13-cart-management"),m("14-shipping-management"),m("15-inventory-stock-reservation"),m("16-order-management")).execute(source);
+        new ResourceDatabasePopulator(m("01-platform-accounts"),m("02-tenant-onboarding"),m("03-platform-operators"),m("04-tenant-accounts"),m("05-help-center-recovery"),m("06-product-catalog"),m("07-product-media"),m("08-inventory-receipts"),m("09-inventory-corrections"),m("10-store-settings"),m("11-store-settings-logo"),m("12-tenant-management"),m("13-cart-management"),m("14-shipping-management"),m("15-inventory-stock-reservation"),m("16-order-management"),m("17-payment-management"),m("18-checkout-management")).execute(source);
         jdbc=JdbcClient.create(source);
         byte[] jwtKey=new byte[32];new SecureRandom().nextBytes(jwtKey);
         application=new SpringApplicationBuilder(DagantaraApplication.class).run(
@@ -70,6 +70,12 @@ class OrderMigrationPostgresTest {
         assertEquals(1,admin.sql("SELECT count(*) FROM information_schema.tables WHERE table_schema=:s AND table_name='orders'").param("s",schema).query(Integer.class).single());
         assertEquals(3,admin.sql("SELECT count(*) FROM information_schema.tables WHERE table_schema=:s AND table_name IN ('order_items','order_addresses','order_history')").param("s",schema).query(Integer.class).single());
         assertEquals(1,admin.sql("SELECT count(*) FROM pg_indexes WHERE schemaname=:s AND indexname='orders_tenant_created_idx'").param("s",schema).query(Integer.class).single());
+    }
+    @Test void checkoutMigrationAddsProcessingLockAndStableReplayKey(){
+        assertEquals(1,jdbc.sql("SELECT count(*) FROM information_schema.columns WHERE table_schema=:s AND table_name='guest_carts' AND column_name='processed_order_id'").param("s",schema).query(Integer.class).single());
+        assertEquals(1,jdbc.sql("SELECT count(*) FROM information_schema.tables WHERE table_schema=:s AND table_name='checkout_attempts'").param("s",schema).query(Integer.class).single());
+        assertEquals(1,jdbc.sql("SELECT count(*) FROM information_schema.table_constraints WHERE table_schema=:s AND table_name='checkout_attempts' AND constraint_type='PRIMARY KEY'").param("s",schema).query(Integer.class).single());
+        assertEquals(0,jdbc.sql("SELECT count(*) FROM information_schema.columns WHERE table_schema=:s AND table_name='checkout_attempts' AND column_name IN ('guest_access_token_hash','checkout_lock_version')").param("s",schema).query(Integer.class).single());
     }
     @Test void accessAndGuestTokenAreTenantScoped(){
         var a=fixture();var b=fixture();var oa=insertOrder(a.tenant,"guest-token-A","ORD-A");var ob=insertOrder(b.tenant,"guest-token-B","ORD-B");

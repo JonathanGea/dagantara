@@ -28,7 +28,7 @@ public class CartRepository {
     }
 
     public int markProcessed(UUID tenantId, UUID cartId, UUID orderId) {
-        return jdbc.sql("UPDATE guest_carts SET processed_order_id=:order, checkout_lock_version=checkout_lock_version+1 WHERE tenant_id=:tenant AND id=:cart AND processed_order_id IS NULL")
+        return jdbc.sql("UPDATE guest_carts SET processed_order_id=:order WHERE tenant_id=:tenant AND id=:cart AND processed_order_id IS NULL")
                 .param("order",orderId).param("tenant",tenantId).param("cart",cartId).update();
     }
 
