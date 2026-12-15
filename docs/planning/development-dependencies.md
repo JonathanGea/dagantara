@@ -192,7 +192,7 @@ Each agent owns its module files and tests. Shared DTOs, migrations, auth middle
 
 | ID | Decision needed | Blocks |
 | --- | --- | --- |
-| DEP-03 | Reservation duration, expiration and payment verification timing | Inventory/Order/Payment integration |
+| DEP-03 | Resolved in [Inventory Stock Reservation](../specs/inventory-stock-reservation.md) | Inventory/Order/Payment integration follows INV-RES-01 through INV-RES-05 |
 | DEP-05 | Shipping fee calculation, origin and delivery methods for MVP | Checkout/Shipping |
 | DEP-06 | Order/payment/shipping state machine and cancellation rules | Order/Payment/Shipping |
 | DEP-07 | Money, price snapshots, discount/tax treatment | Checkout/Order and Cart price integration |

@@ -61,7 +61,7 @@ Setelah API terintegrasi, jalankan `bru run --env Local` dari `bruno/`. Periksa 
 
 - Pembatalan setelah **Dibayar** dan pengembalian dana.
 - Detail bukti, tindakan verifikasi, dan penanganan transfer yang memerlukan tindak lanjut, yang dibahas di PAY-SPEC.
-- Durasi reservasi, kedaluwarsa saat bukti sedang diperiksa, serta mekanisme tahan, lepas, dan komit stok, yang dibahas di INV-RES-SPEC setelah PAY-SPEC.
+- Durasi reservasi, kedaluwarsa saat bukti sedang diperiksa, serta mekanisme tahan, lepas, dan komit stok dirinci di [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md).
 - Perhitungan ongkir dan status pemenuhan terperinci, yang dibahas di SHP-SPEC, serta snapshot alamat yang dibahas di ADR-SPEC.
 
 ## Further Notes

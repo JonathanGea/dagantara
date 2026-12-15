@@ -112,7 +112,7 @@ Gunakan Bruno dengan `bru run --env Local` dari direktori `bruno/`. Untuk alur p
 
 ## Further Notes
 
-Implementasi penerimaan membutuhkan kontrak varian dan SKU yang stabil dari Product Management serta tenant dan permission dari User Management. Dukungan reservasi dapat dirancang bersama Cart, Checkout, dan Order ketika aturan pemesanan sudah dibahas. [Development Dependencies](../planning/development-dependencies.md)
+Implementasi penerimaan membutuhkan kontrak varian dan SKU yang stabil dari Product Management serta tenant dan permission dari User Management. Integrasi reservasi mengikuti [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md), termasuk penggunaan stok tersedia untuk Storefront dan penolakan koreksi yang mengurangi saldo di bawah kuantitas yang masih ditahan.
 
 ## Implementation Tickets
 

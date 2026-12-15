@@ -6,13 +6,17 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 Bagian ini memuat pekerjaan dokumen yang prasyaratnya sudah terpenuhi.
 
-- [ ] `INV-RES-SPEC` · Dokumen · Sepakati durasi dan kedaluwarsa reservasi, aturan menahan, melepas, dan mengomit stok, serta hasil yang diharapkan saat permintaan bersamaan. Prasyarat `TX-CONTRACT` dan `PAY-SPEC` sudah selesai. · [Prompt](progress-prompts.md#inv-res-spec) <a id="reservasi-stok"></a>
+- [ ] `ORD-SPEC` · Dokumen · Siklus dan pembacaan pesanan · [Prompt](progress-prompts.md#ord-spec) <a id="order-management"></a>
 
 ## Implementasi siap dimulai
 
 - [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
+- [ ] `INV-RES` · Implementasi · [Reservasi stok](#reservasi-stok) · [Prompt](progress-prompts.md#inv-res)
+- [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
 
 ## Keputusan transaksi yang sudah disepakati
+
+- [x] `INV-RES-SPEC` · Dokumen · Tenggat 24 jam, kedaluwarsa, tahan, lepas, komit, dan hasil permintaan bersamaan disepakati. · [Prompt](progress-prompts.md#inv-res-spec) · [Spec Reservasi Stok](../specs/inventory-stock-reservation.md) <a id="reservasi-stok"></a>
 
 - [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
 - [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
@@ -52,10 +56,7 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `ORD-SPEC` · Dokumen · Siklus dan pembacaan pesanan · [Prompt](progress-prompts.md#ord-spec) <a id="order-management"></a>
 - [ ] `CHK-SPEC` · Dokumen · Validasi checkout hingga pengiriman pesanan · [Prompt](progress-prompts.md#chk-spec)
-- [ ] `INV-RES` · Implementasi · Reservasi stok · [Prompt](progress-prompts.md#inv-res)
-- [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
 - [ ] `ORD-API` · Implementasi · Pembuatan, pembacaan, dan siklus pesanan · [Prompt](progress-prompts.md#ord-api)
 - [ ] `CHK-API` · Implementasi · Validasi checkout dan pengiriman pesanan · [Prompt](progress-prompts.md#chk-api)
 - [ ] `TX-AT` · Verifikasi transaksi lintas modul · [Prompt](progress-prompts.md#tx-at)

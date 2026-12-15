@@ -57,7 +57,7 @@ Untuk penerimaan kontrak HTTP, jalankan `bru run --env Local` dari `bruno/`. Per
 - Payment gateway, dompet digital, tunai, pengembalian dana, dan metode selain Transfer Bank Manual.
 - Pengelolaan rekening tujuan toko dan antarmuka Checkout/admin terperinci; sumber instruksi transfer tujuan perlu ditetapkan pada kontrak Checkout.
 - Status pesanan untuk pembayaran parsial atau lebih bayar.
-- Durasi, kedaluwarsa, dan mekanisme tahan, lepas, serta komit reservasi yang dirinci pada INV-RES-SPEC.
+- Durasi, kedaluwarsa, dan mekanisme tahan, lepas, serta komit reservasi dirinci di [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md).
 
 ## Further Notes
 

@@ -18,6 +18,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Product Management](specs/product-management.md)
 - [Tenant Management — Penonaktifan dan Aktivasi Kembali Tenant](specs/tenant-management.md)
 - [Inventory Management](specs/inventory-management.md)
+- [Inventory — Reservasi Stok Pesanan Checkout](specs/inventory-stock-reservation.md)
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)

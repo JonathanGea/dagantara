@@ -418,6 +418,11 @@
         "draft":  false
     },
     {
+        "path":  "specs/inventory-stock-reservation.md",
+        "title":  "Inventory — Reservasi Stok Pesanan Checkout",
+        "draft":  false
+    },
+    {
         "path":  "specs/notification-management.md",
         "title":  "Notification Management",
         "draft":  true
@@ -2368,7 +2373,7 @@ Each agent owns its module files and tests. Shared DTOs, migrations, auth middle
 
 | ID | Decision needed | Blocks |
 | --- | --- | --- |
-| DEP-03 | Reservation duration, expiration and payment verification timing | Inventory/Order/Payment integration |
+| DEP-03 | Resolved in [Inventory Stock Reservation](../specs/inventory-stock-reservation.md) | Inventory/Order/Payment integration follows INV-RES-01 through INV-RES-05 |
 | DEP-05 | Shipping fee calculation, origin and delivery methods for MVP | Checkout/Shipping |
 | DEP-06 | Order/payment/shipping state machine and cancellation rules | Order/Payment/Shipping |
 | DEP-07 | Money, price snapshots, discount/tax treatment | Checkout/Order and Cart price integration |
@@ -2488,13 +2493,17 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 Bagian ini memuat pekerjaan dokumen yang prasyaratnya sudah terpenuhi.
 
-- [ ] `INV-RES-SPEC` · Dokumen · Sepakati durasi dan kedaluwarsa reservasi, aturan menahan, melepas, dan mengomit stok, serta hasil yang diharapkan saat permintaan bersamaan. Prasyarat `TX-CONTRACT` dan `PAY-SPEC` sudah selesai. · [Prompt](progress-prompts.md#inv-res-spec) <a id="reservasi-stok"></a>
+- [ ] `ORD-SPEC` · Dokumen · Siklus dan pembacaan pesanan · [Prompt](progress-prompts.md#ord-spec) <a id="order-management"></a>
 
 ## Implementasi siap dimulai
 
 - [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
+- [ ] `INV-RES` · Implementasi · [Reservasi stok](#reservasi-stok) · [Prompt](progress-prompts.md#inv-res)
+- [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
 
 ## Keputusan transaksi yang sudah disepakati
+
+- [x] `INV-RES-SPEC` · Dokumen · Tenggat 24 jam, kedaluwarsa, tahan, lepas, komit, dan hasil permintaan bersamaan disepakati. · [Prompt](progress-prompts.md#inv-res-spec) · [Spec Reservasi Stok](../specs/inventory-stock-reservation.md) <a id="reservasi-stok"></a>
 
 - [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
 - [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
@@ -2534,10 +2543,7 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `ORD-SPEC` · Dokumen · Siklus dan pembacaan pesanan · [Prompt](progress-prompts.md#ord-spec) <a id="order-management"></a>
 - [ ] `CHK-SPEC` · Dokumen · Validasi checkout hingga pengiriman pesanan · [Prompt](progress-prompts.md#chk-spec)
-- [ ] `INV-RES` · Implementasi · Reservasi stok · [Prompt](progress-prompts.md#inv-res)
-- [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
 - [ ] `ORD-API` · Implementasi · Pembuatan, pembacaan, dan siklus pesanan · [Prompt](progress-prompts.md#ord-api)
 - [ ] `CHK-API` · Implementasi · Validasi checkout dan pengiriman pesanan · [Prompt](progress-prompts.md#chk-api)
 - [ ] `TX-AT` · Verifikasi transaksi lintas modul · [Prompt](progress-prompts.md#tx-at)
@@ -3953,6 +3959,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Product Management](specs/product-management.md)
 - [Tenant Management — Penonaktifan dan Aktivasi Kembali Tenant](specs/tenant-management.md)
 - [Inventory Management](specs/inventory-management.md)
+- [Inventory — Reservasi Stok Pesanan Checkout](specs/inventory-stock-reservation.md)
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
@@ -4414,12 +4421,60 @@ Gunakan Bruno dengan `bru run --env Local` dari direktori `bruno/`. Untuk alur p
 
 ## Further Notes
 
-Implementasi penerimaan membutuhkan kontrak varian dan SKU yang stabil dari Product Management serta tenant dan permission dari User Management. Dukungan reservasi dapat dirancang bersama Cart, Checkout, dan Order ketika aturan pemesanan sudah dibahas. [Development Dependencies](../planning/development-dependencies.md)
+Implementasi penerimaan membutuhkan kontrak varian dan SKU yang stabil dari Product Management serta tenant dan permission dari User Management. Integrasi reservasi mengikuti [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md), termasuk penggunaan stok tersedia untuk Storefront dan penolakan koreksi yang mengurangi saldo di bawah kuantitas yang masih ditahan.
 
 ## Implementation Tickets
 
 - [Inventory 01 — Penerimaan beberapa SKU dan saldo](../tickets/inventory-management/01-penerimaan-dan-saldo.md)
 - [Inventory 02 — Koreksi penerimaan dan agregat stok](../tickets/inventory-management/02-koreksi-dan-agregat.md)
+</script>
+<script type="text/markdown" data-doc="specs/inventory-stock-reservation.md">
+# Inventory — Reservasi Stok Pesanan Checkout
+
+## Problem Statement
+
+Pembeli perlu kepastian bahwa stok yang berhasil dipesan tetap tersedia selama waktu pembayaran. Toko perlu menawarkan kembali stok setelah tenggat dan memastikan dua pesanan tidak memakai unit yang sama.
+
+## Solution
+
+Checkout yang berhasil menahan semua unit pesanan selama 24 jam. Toko melepas stok saat pembatalan yang sah atau kedaluwarsa, dan mengomit stok ketika staf menyetujui pembayaran sebelum tenggat.
+
+## User Stories
+
+1. Sebagai pembeli tamu, saya bisa melihat tenggat reservasi pesanan agar tahu sampai kapan stok ditahan.
+2. Sebagai pembeli yang berebut unit terakhir, saya menerima pesanan dengan stok yang ditahan atau diberi tahu bahwa stok tidak cukup agar bisa menyesuaikan keranjang.
+3. Sebagai staf toko, saya bisa melihat reservasi yang kedaluwarsa saat memeriksa bukti transfer agar tahu bahwa pembayaran pesanan tersebut tidak bisa disetujui.
+4. Sebagai petugas Inventory, saya mendapat penolakan jika koreksi akan membuat saldo lebih kecil daripada stok yang masih ditahan agar reservasi aktif tetap terpenuhi.
+
+## Implementation Decisions
+
+- **INV-RES-01 — Pembentukan dan tenggat.** Checkout membuat pesanan **Menunggu Pembayaran** dan menahan seluruh kuantitas dalam satu transaksi sesuai TX-01. Gunakan identitas tenant, gudang, dan UUID varian Inventory. Simpan tenggat sebagai waktu pembuatan pesanan menurut server ditambah 24 jam. Reservasi hanya dapat dikomit sebelum tenggat. Pada saat waktu server sama dengan atau melewati tenggat, unit kembali tersedia. Retry mengikuti TX-02 dan mempertahankan tenggat awal.
+- **INV-RES-02 — Bukti dan kedaluwarsa.** Unggah, permintaan perbaikan, dan kirim ulang bukti tidak memengaruhi tenggat. Kedaluwarsa berlaku juga saat bukti diperiksa. Pesanan tetap **Menunggu Pembayaran** dan pembeli serta staf yang memiliki akses pesanan dapat melihat keterangan **Reservasi kedaluwarsa**. Staf dapat menyelesaikan peninjauan, tetapi persetujuan gagal setelah reservasi kedaluwarsa. Ketersediaan dan persetujuan harus memperhitungkan tenggat meskipun pencatatan kedaluwarsa belum selesai.
+- **INV-RES-03 — Komit dan pembatalan.** Persetujuan oleh staf berwenang mengubah pesanan **Menunggu Pembayaran** menjadi **Dibayar** dan mengurangi saldo serta kuantitas yang ditahan dalam satu transaksi jika reservasi masih aktif. Pembatalan mengikuti TX-05, termasuk syarat menyelesaikan pemeriksaan bukti lebih dahulu. Pembatalan mengubah pesanan menjadi **Dibatalkan** dan melepas reservasi yang masih aktif dalam satu transaksi. Komit dan pelepasan berlaku paling banyak sekali. Kegagalan menyisakan keadaan yang konsisten.
+- **INV-RES-04 — Saldo dan ketersediaan.** Stok tersedia per varian adalah saldo gudang tenant dikurangi kuantitas yang masih ditahan. Storefront, Cart, dan Checkout memakai stok tersedia dengan aturan publikasi dan tenant yang berlaku. Pelepasan menambah stok tersedia tanpa mengubah saldo. Komit mengurangi saldo dan kuantitas yang ditahan dengan jumlah yang sama. Koreksi yang membuat saldo lebih rendah dari kuantitas yang masih ditahan ditolak seluruhnya dengan `409`.
+- **INV-RES-05 — Persaingan transaksi.** Terapkan keputusan stok dan status secara atomik terhadap keadaan terkini. Jika dua pengiriman keranjang berbeda memperebutkan unit terakhir, satu berhasil dan satu menerima respons stok tidak cukup. Tidak ada prioritas berdasarkan waktu kedatangan. Pengiriman keranjang yang sama mengikuti TX-02. Persetujuan, pembatalan, dan kedaluwarsa tidak dapat menghasilkan lebih dari satu hasil akhir reservasi. Jika persetujuan kalah dari kedaluwarsa, saldo tidak berkurang dan pesanan tidak menjadi **Dibayar**. Pembatalan sah sesudah kedaluwarsa tetap dapat mengubah status pesanan tanpa pelepasan kedua.
+
+## Testing Decisions
+
+Gunakan `bru run --env Local` dari `bruno/` untuk memeriksa respons HTTP serta status pesanan dan ketersediaan setelah aksi. Gunakan pengujian transaksi PostgreSQL untuk aksi bersamaan dan waktu yang dapat dikendalikan untuk memeriksa batas tenggat.
+
+| ID | Kondisi dan aksi | Hasil teramati |
+| --- | --- | --- |
+| INV-RES-AT-01 | Kirim Checkout beberapa varian dengan stok cukup, lalu ulangi dengan kunci dan isi yang sama. Kirim keranjang lain dengan satu varian kekurangan stok. | Checkout pertama memiliki satu pesanan dan satu reservasi dengan tenggat 24 jam. Retry mengembalikan pesanan dan tenggat semula. Checkout yang gagal tidak meninggalkan pesanan, reservasi, atau perubahan saldo. |
+| INV-RES-AT-02 | Unggah bukti, minta perbaikan, dan kirim ulang. Saat bukti masih diperiksa, baca ketersediaan sebelum dan tepat pada tenggat serta coba menyetujui pembayaran pada tenggat. | Tenggat tetap. Tepat pada tenggat, unit tersedia kembali dan persetujuan gagal. Pembeli dan staf berhak akses melihat **Menunggu Pembayaran** dan **Reservasi kedaluwarsa**. |
+| INV-RES-AT-03 | Setujui pesanan aktif sebelum tenggat dan ulangi. Untuk pesanan lain, coba batalkan selama pemeriksaan, lalu batalkan setelah pemeriksaan selesai. Ulangi pembatalan dan periksa pula pembatalan setelah kedaluwarsa. | Persetujuan menghasilkan **Dibayar** dan mengurangi saldo sekali. Pembatalan selama pemeriksaan gagal. Pembatalan yang sah menghasilkan **Dibatalkan** dan hanya melepas stok jika masih aktif. |
+| INV-RES-AT-04 | Jalankan dua Checkout yang masing-masing meminta unit terakhir. Ulangi dengan satu keranjang dan kunci yang sama maupun berbeda sesuai TX-02. | Untuk dua keranjang, satu pesanan berhasil dan satu mendapat respons stok tidak cukup. Untuk satu keranjang, paling banyak satu pesanan dan satu reservasi terbentuk. Stok tersedia tidak negatif. |
+| INV-RES-AT-05 | Jalankan persetujuan dan pembatalan yang memenuhi syarat secara bersamaan. Jalankan persetujuan bersamaan dengan kedaluwarsa dan uji kedua urutan keputusan. | Hanya satu hasil akhir reservasi. Komit sebelum tenggat menghasilkan **Dibayar** dan saldo berkurang sekali. Jika kedaluwarsa berlaku lebih dahulu, persetujuan gagal, saldo tetap, dan stok tersedia kembali. |
+| INV-RES-AT-06 | Dengan saldo 5 dan 4 unit ditahan, coba koreksi saldo menjadi 3. Baca kembali saldo dan ketersediaan. Coba akses pesanan dan stok tenant lain. | Koreksi gagal dengan `409`, saldo tetap 5, dan stok tersedia tetap 1. Akses lintas tenant ditolak tanpa membuka data atau mengubah status dan saldo. |
+
+## Out of Scope
+
+- Penanganan dana yang sudah ditransfer ketika reservasi kedaluwarsa.
+- Pengiriman, pengembalian barang, dan perubahan aturan pembayaran di luar Transfer Bank Manual v1.
+
+## Further Notes
+
+Keputusan ini menyelesaikan [INV-RES-SPEC](../planning/progress.md#reservasi-stok) dan merinci [DEP-03](../planning/development-dependencies.md#open-decisions--blockers) berdasarkan [TX-CONTRACT](transaction-contract.md) dan [PAY-SPEC](payment-management.md). Gunakan aturan saldo dan identitas varian dari [Inventory Management](inventory-management.md) serta pemeriksaan item dari [Cart Management](cart-management.md).
 </script>
 <script type="text/markdown" data-doc="specs/notification-management.md">
 # Notification Management
@@ -4545,7 +4600,7 @@ Untuk penerimaan kontrak HTTP, jalankan `bru run --env Local` dari `bruno/`. Per
 - Payment gateway, dompet digital, tunai, pengembalian dana, dan metode selain Transfer Bank Manual.
 - Pengelolaan rekening tujuan toko dan antarmuka Checkout/admin terperinci; sumber instruksi transfer tujuan perlu ditetapkan pada kontrak Checkout.
 - Status pesanan untuk pembayaran parsial atau lebih bayar.
-- Durasi, kedaluwarsa, dan mekanisme tahan, lepas, serta komit reservasi yang dirinci pada INV-RES-SPEC.
+- Durasi, kedaluwarsa, dan mekanisme tahan, lepas, serta komit reservasi dirinci di [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md).
 
 ## Further Notes
 
@@ -5489,7 +5544,7 @@ Setelah API terintegrasi, jalankan `bru run --env Local` dari `bruno/`. Periksa 
 
 - Pembatalan setelah **Dibayar** dan pengembalian dana.
 - Detail bukti, tindakan verifikasi, dan penanganan transfer yang memerlukan tindak lanjut, yang dibahas di PAY-SPEC.
-- Durasi reservasi, kedaluwarsa saat bukti sedang diperiksa, serta mekanisme tahan, lepas, dan komit stok, yang dibahas di INV-RES-SPEC setelah PAY-SPEC.
+- Durasi reservasi, kedaluwarsa saat bukti sedang diperiksa, serta mekanisme tahan, lepas, dan komit stok dirinci di [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md).
 - Perhitungan ongkir dan status pemenuhan terperinci, yang dibahas di SHP-SPEC, serta snapshot alamat yang dibahas di ADR-SPEC.
 
 ## Further Notes
