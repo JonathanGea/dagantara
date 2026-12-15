@@ -68,7 +68,7 @@ public class InventoryReservationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransitionResult release(UUID tenantId, UUID orderId) {
         Reservation reservation = requireReservation(tenantId, orderId);
-        if (reservation.state() != State.ACTIVE) return result(reservation, false);
+        if (reservation.state() != State.ACTIVE) return result(orderId, reservation, false);
         Instant now = clock.instant();
         State finalState = now.isBefore(reservation.expiresAt()) ? State.RELEASED : State.EXPIRED;
         boolean changed = reservations.finalize(tenantId, reservation.id(), finalState);
@@ -81,16 +81,12 @@ public class InventoryReservationService {
         if (reservation.state() != State.ACTIVE) throw expiredOrFinal(reservation);
         // Read time after waiting on the row lock; commit at expires_at is forbidden.
         Instant now = clock.instant();
-        if (!now.isBefore(reservation.expiresAt())) {
-            throw expiredOrFinal(reservation);
-        }
+        if (!now.isBefore(reservation.expiresAt())) throw expired();
         var lines = reservations.lines(tenantId, reservation.id());
         reservations.lockVariants(tenantId, lines.stream().map(line -> line.variantId()).toList());
         // Locking variants can wait; check the deadline again at the commit decision point.
         now = clock.instant();
-        if (!now.isBefore(reservation.expiresAt())) {
-            throw expiredOrFinal(reservation);
-        }
+        if (!now.isBefore(reservation.expiresAt())) throw expired();
         for (var line : lines) {
             if (!stock.subtractForCommit(tenantId, reservation.warehouseId(), line.variantId(), line.quantity())) {
                 throw insufficientStock();
@@ -111,9 +107,9 @@ public class InventoryReservationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransitionResult expireLockedOrder(UUID tenantId, UUID orderId) {
         Reservation reservation = requireReservation(tenantId, orderId);
-        if (reservation.state() != State.ACTIVE) return result(reservation, false);
+        if (reservation.state() != State.ACTIVE) return result(orderId, reservation, false);
         Instant now = clock.instant();
-        if (now.isBefore(reservation.expiresAt())) return result(reservation, false);
+        if (now.isBefore(reservation.expiresAt())) return result(orderId, reservation, false);
         boolean changed = reservations.finalize(tenantId, reservation.id(), State.EXPIRED);
         return new TransitionResult(orderId, changed ? State.EXPIRED : reservation.state(), changed, reservation.expiresAt());
     }
@@ -125,8 +121,12 @@ public class InventoryReservationService {
         return reservation;
     }
 
-    private static TransitionResult result(Reservation reservation, boolean changed) {
-        return new TransitionResult(null, reservation.state(), changed, reservation.expiresAt());
+    private static TransitionResult result(UUID orderId, Reservation reservation, boolean changed) {
+        return new TransitionResult(orderId, reservation.state(), changed, reservation.expiresAt());
+    }
+
+    private static ApiException expired() {
+        return new ApiException(HttpStatus.CONFLICT, "RESERVATION_EXPIRED", "Reservation has expired");
     }
 
     private static ApiException expiredOrFinal(Reservation reservation) {

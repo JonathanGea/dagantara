@@ -579,6 +579,22 @@ class InventoryPostgresTest {
         assertEquals(expiryOrder, expired.orderId());
         assertEquals(2L, quantity(owner, expiryItem));
 
+        Product overdueItem = product(owner, "OVERDUE-ITEM");
+        inventory.receive(owner, "overdue-seed", request(line(overdueItem.variant().sku(), 1)));
+        UUID overdueOrder = UUID.randomUUID();
+        reservations.reserve(owner.tenantId(), overdueOrder, Map.of(overdueItem.variant().id(), 1L),
+                java.time.Instant.now().minus(Duration.ofDays(2)));
+        assertEquals("RESERVATION_EXPIRED", assertThrows(ApiException.class,
+                () -> reservations.commit(owner.tenantId(), overdueOrder)).getErrorCode());
+        var repeatedRelease = reservations.release(owner.tenantId(), overdueOrder);
+        assertEquals(overdueOrder, repeatedRelease.orderId());
+        assertEquals(InventoryReservationRepository.State.EXPIRED, repeatedRelease.state());
+        assertEquals(true, repeatedRelease.changed());
+        var unchangedRelease = reservations.release(owner.tenantId(), overdueOrder);
+        assertEquals(overdueOrder, unchangedRelease.orderId());
+        assertEquals(InventoryReservationRepository.State.EXPIRED, unchangedRelease.state());
+        assertEquals(false, unchangedRelease.changed());
+
         Product protectedItem = product(owner, "PROTECTED-STOCK");
         var protectedReceipt = inventory.receive(owner, "protected-seed", request(line(protectedItem.variant().sku(), 5)));
         UUID heldOrder = UUID.randomUUID();
@@ -591,6 +607,26 @@ class InventoryPostgresTest {
         assertEquals(5L, quantity(owner, protectedItem));
         assertEquals(1L, reservationsAvailable(owner.tenantId(), protectedItem.variant().id()));
 
+    }
+
+    @Test
+    void correctionAndReserveSerializeOnSortedVariantLock() throws Exception {
+        AccountSession owner = createOwner(true);
+        Product item = product(owner, "CORRECTION-RESERVATION-RACE");
+        var receipt = inventory.receive(owner, "race-seed", request(line(item.variant().sku(), 5)));
+        UUID orderId = UUID.randomUUID();
+        UUID lineId = receipt.lines().getFirst().id();
+        try (ExecutorService workers = Executors.newSingleThreadExecutor()) {
+            var correction = transactions.execute(status -> {
+                reservations.reserve(owner.tenantId(), orderId, Map.of(item.variant().id(), 4L), java.time.Instant.now());
+                var blockedCorrection = whileCurrentTransactionHoldsLocks(workers, () -> inventory.correct(owner,
+                        receipt.id(), "race-correction", correction("lower to three", lineId, 3)));
+                return blockedCorrection;
+            });
+            assertRejectedFuture("STOCK_BALANCE_CONFLICT", correction);
+        }
+        assertEquals(5L, quantity(owner, item));
+        assertEquals(1L, reservationsAvailable(owner.tenantId(), item.variant().id()));
     }
 
     private AccountSession createOwner(boolean permissionsSeeded) {

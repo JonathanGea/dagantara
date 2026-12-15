@@ -20,7 +20,7 @@ public class InventoryReservationRepository {
     public void lockVariants(UUID tenantId, Collection<UUID> variantIds) {
         if (variantIds.isEmpty()) return;
         var sortedIds = variantIds.stream().distinct().sorted().toList();
-        List<UUID> found = jdbc.sql("SELECT id FROM product_variants WHERE tenant_id = :tenantId AND id = ANY (:ids) ORDER BY id FOR UPDATE")
+        List<UUID> found = jdbc.sql("SELECT id FROM product_variants WHERE tenant_id = :tenantId AND id = ANY (:ids) ORDER BY id FOR NO KEY UPDATE")
                 .param("tenantId", tenantId).param("ids", new SqlArrayValue("uuid", sortedIds.toArray()))
                 .query(UUID.class).list();
         if (found.size() != sortedIds.size()) throw new IllegalArgumentException("Variant is not owned by tenant");
@@ -55,6 +55,10 @@ public class InventoryReservationRepository {
                 INSERT INTO inventory_stock_balances (tenant_id, warehouse_id, variant_id, quantity)
                 VALUES (:tenantId, :warehouseId, :variantId, 0) ON CONFLICT (warehouse_id, variant_id) DO NOTHING
                 """).param("tenantId", tenantId).param("warehouseId", warehouseId).param("variantId", variantId).update();
+    }
+
+    public void lockVariantIds(UUID tenantId, Collection<UUID> variantIds) {
+        lockVariants(tenantId, variantIds);
     }
 
     public Reservation lock(UUID tenantId, UUID orderId) {
