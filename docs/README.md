@@ -27,6 +27,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory](specs/transaction-contract.md)
 - [Payment Management — Transfer Bank Manual dan Verifikasi](specs/payment-management.md)
 - [Shipping Management — Ongkir Checkout dan Pemenuhan Pesanan v1](specs/shipping-management.md)
+- [Order Management — Siklus dan Akses Pesanan Tamu v1](specs/order-management.md)
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 
