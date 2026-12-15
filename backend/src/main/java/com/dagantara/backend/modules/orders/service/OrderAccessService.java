@@ -49,6 +49,12 @@ public class OrderAccessService {
         else requireGuest(tenantId,orderId,((OrderActor.Guest)actor).accessToken(),OrderAction.READ);
         return orders.fulfillment(tenantId,orderId).orElseThrow(OrderAccessService::notFound);
     }
+    public com.dagantara.backend.modules.orders.dto.OrderDtos.PaymentContext paymentContext(UUID tenantId,UUID orderId,OrderActor actor){
+        if(actor instanceof OrderActor.Staff s) requireStaff(tenantId,orderId,s.account(),OrderAction.PAYMENT_REVIEW);
+        else requireGuest(tenantId,orderId,((OrderActor.Guest)actor).accessToken(),OrderAction.READ);
+        var o=orders.find(tenantId,orderId).orElseThrow(OrderAccessService::notFound);
+        return new com.dagantara.backend.modules.orders.dto.OrderDtos.PaymentContext(tenantId,orderId,o.transactionStatus(),o.currency(),o.totalIdr(),o.paymentMethod(),o.transferInstructions(),o.reservationExpiresAt(),o.reservationExpired(),o.proofStatus(),o.reviewReason());
+    }
     @Transactional
     public OrderView dispatch(UUID tenantId, UUID orderId, AccountSession staff, String carrier, String trackingNumber) {
         requireStaff(tenantId,orderId,staff,OrderAction.FULFILL);
