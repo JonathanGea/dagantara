@@ -50,6 +50,8 @@ springdoc:
 app:
   store-settings:
     logo-directory: ${APP_STORE_SETTINGS_LOGO_DIRECTORY:store-logos}
+  payment:
+    proof-directory: ${APP_PAYMENT_PROOF_DIRECTORY:payment-proofs}
   tenant:
     platform-host: ${APP_PLATFORM_HOST:localhost}
   cors:
