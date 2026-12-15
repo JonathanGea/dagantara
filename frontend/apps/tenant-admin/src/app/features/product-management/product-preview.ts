@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
@@ -78,7 +79,7 @@ export class ProductPreview {
   private viewKind: 'products' | 'categories' = 'products';
 
   constructor() {
-    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => void this.syncRoute());
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => void this.syncRoute());
     effect(() => { const state = this.access.permissionState(); if (state === 'ready') void this.syncRoute(); });
     queueMicrotask(() => void this.syncRoute());
   }

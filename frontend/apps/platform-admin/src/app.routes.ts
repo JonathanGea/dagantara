@@ -12,67 +12,38 @@ import { HelpCenterPage } from './app/features/accounts/help-center-page';
 import { TenantApplicationListPage, TenantApplicationDetailPage, TenantProvisioningPage, PublicTenantApplicationPage } from './app/features/onboarding/tenant-onboarding-pages';
 import { TenantListPage } from './app/features/tenants/tenant-list-page';
 
-const requireOperatorRead: CanActivateFn = async () => {
-  const access = inject(PlatformAdminAccess);
-  const router = inject(Router);
-  if (!access.token()) return router.parseUrl('/login');
-  try {
-    await access.refresh('navigation');
-  } catch (error) {
-    if (error instanceof AccessFailure && error.status === 403) return router.parseUrl('/denied');
-    if (error instanceof AccessFailure && error.status === 401) return router.parseUrl('/login');
-    return router.parseUrl('/access-error');
-  }
-  return access.hasPermission('users.read') ? true : router.parseUrl('/denied');
-};
+function requireAccess(check: (access: PlatformAdminAccess) => boolean, denied = '/denied'): CanActivateFn {
+  return async (_route, target) => {
+    const access = inject(PlatformAdminAccess);
+    const router = inject(Router);
+    if (!access.token() || access.passwordChangeRequired()) return router.parseUrl('/login');
+    try {
+      await access.refresh('navigation');
+      return check(access) || router.parseUrl(denied);
+    } catch (error) {
+      if (access.passwordChangeRequired()) return router.parseUrl('/login');
+      if (error instanceof AccessFailure && error.status === 403) return router.parseUrl(denied);
+      if (!access.token()) return router.parseUrl('/login');
+      if (access.permissionState() !== 'unavailable') return false;
+      access.retryUrl = target.url;
+      const inWorkspace = router.routerState.snapshot.root.firstChild?.data['adminWorkspace'];
+      return inWorkspace && access.hasSnapshot() ? false : router.parseUrl('/access-error');
+    }
+  };
+}
 
-const requireTenantRead: CanActivateFn = async () => {
-  const access = inject(PlatformAdminAccess);
-  const router = inject(Router);
-  if (!access.token()) return router.parseUrl('/login');
-  try {
-    await access.refresh('navigation');
-    return access.hasPermission('tenants.read') ? true : router.parseUrl('/denied?scope=tenants');
-  } catch (error) {
-    if (error instanceof AccessFailure && error.status === 403) return router.parseUrl('/denied?scope=tenants');
-    if (error instanceof AccessFailure && error.status === 401) return router.parseUrl('/login');
-    return router.parseUrl('/access-error');
-  }
-};
-
-const requireAny = (...permissions: string[]): CanActivateFn => async () => {
-  const access = inject(PlatformAdminAccess);
-  const router = inject(Router);
-  if (!access.token()) return router.parseUrl('/login');
-  try {
-    await access.refresh('navigation');
-    return permissions.some(code => access.hasPermission(code)) ? true : router.parseUrl('/denied');
-  } catch (error) {
-    if (error instanceof AccessFailure && error.status === 403) return router.parseUrl('/denied');
-    if (error instanceof AccessFailure && error.status === 401) return router.parseUrl('/login');
-    return router.parseUrl('/access-error');
-  }
-};
-
-const requireAll = (...permissions: string[]): CanActivateFn => async () => {
-  const access = inject(PlatformAdminAccess);
-  const router = inject(Router);
-  if (!access.token()) return router.parseUrl('/login');
-  try {
-    await access.refresh('navigation');
-    return permissions.every(code => access.hasPermission(code)) ? true : router.parseUrl('/denied');
-  } catch (error) {
-    if (error instanceof AccessFailure && error.status === 403) return router.parseUrl('/denied');
-    if (error instanceof AccessFailure && error.status === 401) return router.parseUrl('/login');
-    return router.parseUrl('/access-error');
-  }
-};
+const requireAny = (...codes: string[]) => requireAccess(access => codes.some(code => access.hasPermission(code)));
+const requireAll = (...codes: string[]) => requireAccess(access => codes.every(code => access.hasPermission(code)));
+const requireTenantRead = requireAccess(access => access.hasPermission('tenants.read'), '/denied?scope=tenants');
+const requireOperatorRead = requireAll('users.read');
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', title: 'Masuk ke Admin Platform | Dagantara', component: LoginPage },
   { path: 'ajukan-toko', title: 'Ajukan toko | Dagantara', component: PublicTenantApplicationPage },
   { path: '', component: PlatformShell, data: { adminWorkspace: true }, children: [
+    { path: 'denied', title: 'Akses ditolak | Dagantara', component: AccessMessagePage,
+      canMatch: [() => inject(PlatformAdminAccess).hasSnapshot()], data: { kind: 'denied', inline: true } },
     { path: 'pengajuan-toko', title: 'Pengajuan toko | Dagantara', component: TenantApplicationListPage, canActivate: [requireAll('tenants.provision')] },
     { path: 'pengajuan-toko/onboarding-langsung', title: 'Onboarding langsung | Dagantara', component: TenantProvisioningPage, canActivate: [requireAll('tenants.provision')] },
     { path: 'pengajuan-toko/:applicationId', title: 'Detail pengajuan toko | Dagantara', component: TenantApplicationDetailPage, canActivate: [requireAll('tenants.provision')] },
@@ -86,6 +57,12 @@ export const routes: Routes = [
     { path: 'help-center', title: 'Help Center | Dagantara', component: HelpCenterPage, canActivate: [requireAll('tenants.admins.password.reset')] },
   ].map(route => ({ ...route, runGuardsAndResolvers: 'always' as const })) },
   { path: 'denied', title: 'Akses ditolak | Dagantara', component: AccessMessagePage, data: { kind: 'denied' } },
-  { path: 'access-error', title: 'Izin belum dapat dimuat | Dagantara', component: AccessMessagePage, data: { kind: 'error' } },
+  { path: 'access-error', title: 'Izin belum dapat dimuat | Dagantara', component: AccessMessagePage, data: { kind: 'error' },
+    canActivate: [() => {
+      const access = inject(PlatformAdminAccess);
+      const router = inject(Router);
+      return !(access.hasSnapshot() && access.permissionState() === 'unavailable' &&
+        router.routerState.snapshot.root.firstChild?.data['adminWorkspace']);
+    }] },
   { path: '**', redirectTo: 'login' },
 ];

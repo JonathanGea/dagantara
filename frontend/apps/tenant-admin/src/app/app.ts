@@ -43,7 +43,7 @@ interface LoginResult { accessToken: string; passwordChangeRequired: boolean; }
     @if (state() === 'denied') { <main class="auth-page"><section class="auth-card"><h1>Akses ditolak</h1><p role="alert">Sesi ini tidak berlaku untuk URL toko ini. Masuk kembali melalui URL toko yang benar.</p><button class="primary-button" (click)="logout()">Ke login toko</button></section></main> }
     @if (state() === 'access-error') { <main class="auth-page"><section class="auth-card"><h1>Izin belum dapat dimuat</h1><p class="error" role="alert">{{ accessError() }}</p><p class="muted">Navigasi dan data akun ditahan sampai izin sesi berhasil diperiksa.</p><button class="primary-button" (click)="retryAccess()">Coba lagi</button><button class="secondary-button" (click)="logout()">Keluar</button></section></main> }
     @if (state() === 'app') {
-      <app-layout [storeName]="storeName()" [accountName]="username()">
+      <app-layout (retryAccess)="retryAccess()" [retrying]="retrying()" [verifiedUrl]="verifiedUrl()" [storeName]="storeName()" [accountName]="username()">
       </app-layout>
     }
   `,
@@ -119,7 +119,14 @@ export class App implements AfterViewInit {
     } finally { this.busy.set(false); }
   }
   protected logout(): void { sessionStorage.removeItem(this.tokenKey); this.accessRequest++; this.token = ''; this.sessionAccess.clearSession(); this.changeRequired = false; this.state.set('login'); this.error.set(''); this.password.set(''); this.newPassword.set(''); this.confirmPassword.set(''); this.setPageTitle('Masuk'); }
-  protected async retryAccess(): Promise<void> { if (this.token) await this.refreshAccess(); }
+  protected readonly verifiedUrl = signal('');
+  protected readonly retrying = signal(false);
+  protected async retryAccess(): Promise<void> {
+    if (!this.token || this.retrying()) return;
+    this.retrying.set(true);
+    try { await this.refreshAccess(); }
+    finally { this.retrying.set(false); }
+  }
   private async loadAccess(): Promise<void> {
     this.state.set('loading');
     this.setPageTitle('Memeriksa sesi');
@@ -129,19 +136,25 @@ export class App implements AfterViewInit {
   private async refreshAccess(): Promise<void> {
     const requestId = ++this.accessRequest;
     try {
-      const applied = await this.sessionAccess.refresh('navigation');
+      const applied = await this.sessionAccess.refresh();
       if (!applied || requestId !== this.accessRequest) return;
+      this.verifiedUrl.set(this.router.url);
       this.state.set('app');
       this.setPageTitle('Tenant Admin');
     } catch (error) {
       if (requestId !== this.accessRequest) return;
-      if (error instanceof AccessRequestFailure && error.status === 403) {
+      if (error instanceof AccessRequestFailure && error.code === 'PASSWORD_CHANGE_REQUIRED' && error.status === 403) {
+        this.changeRequired = true;
+        this.saveSession();
+        this.state.set('password');
+        this.setPageTitle('Buat password baru');
+      } else if (error instanceof AccessRequestFailure && error.status === 403) {
         this.state.set('denied');
         this.setPageTitle('Akses ditolak');
       } else if (error instanceof AccessRequestFailure && error.status === 401) {
         this.logout();
       } else {
-        this.state.set('access-error');
+        this.state.set(this.sessionAccess.hasSnapshot() ? 'app' : 'access-error');
         this.setPageTitle('Izin gagal dimuat');
       }
     }

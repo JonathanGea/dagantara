@@ -21,7 +21,7 @@ export class App {
     fromEvent(document, 'visibilitychange').subscribe(() => {
       const workspace = this.router.routerState.snapshot.root.firstChild;
       if (document.visibilityState === 'visible' && workspace?.data['adminWorkspace'] && !this.router.currentNavigation()) {
-        void this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload', replaceUrl: true });
+        void this.router.navigateByUrl(this.access.retryUrl ?? this.router.url, { onSameUrlNavigation: 'reload', replaceUrl: true });
       }
     });
   }

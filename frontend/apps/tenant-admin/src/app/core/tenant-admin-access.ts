@@ -21,9 +21,10 @@ export class AccessRequestFailure extends Error {
 export class TenantAdminAccess {
   readonly unauthorized = new Subject<void>();
   readonly storeName = signal('Toko');
-  private readonly confirmedCodes = signal<string[]>([]);
-  readonly permissionCodes = computed(() => this.permissionState() === 'ready' ? this.confirmedCodes() : []);
-  readonly permissionState = signal<'unknown' | 'ready' | 'denied'>('unknown');
+  private readonly confirmedCodes = signal<string[] | null>(null);
+  readonly hasSnapshot = computed(() => this.confirmedCodes() !== null);
+  readonly permissionCodes = computed(() => this.permissionState() === 'ready' ? this.confirmedCodes() ?? [] : []);
+  readonly permissionState = signal<'unknown' | 'ready' | 'denied' | 'unavailable'>('unknown');
   private token = '';
   private refreshVersion = 0;
   private readonly prefix = this.findPrefix();
@@ -39,12 +40,12 @@ export class TenantAdminAccess {
   }
 
   hasNavigationPermission(code: string): boolean {
-    return this.confirmedCodes().includes(code);
+    return this.confirmedCodes()?.includes(code) ?? false;
   }
 
   clearPermissions(): void {
     this.refreshVersion++;
-    this.confirmedCodes.set([]);
+    this.confirmedCodes.set(null);
     this.permissionState.set('unknown');
   }
 
@@ -62,10 +63,9 @@ export class TenantAdminAccess {
 
   get authorizationToken(): string { return this.token; }
 
-  async refresh(reason: 'navigation' | 'reset' = 'reset'): Promise<boolean> {
+  async refresh(): Promise<boolean> {
     const version = ++this.refreshVersion;
-    if (reason === 'reset') this.confirmedCodes.set([]);
-    this.permissionState.set('unknown');
+    if (this.permissionState() !== 'unavailable') this.permissionState.set('unknown');
     try {
       const result = await this.request<{ permissionCodes: string[] }>('auth/access');
       if (version !== this.refreshVersion) return false;
@@ -74,8 +74,12 @@ export class TenantAdminAccess {
       return true;
     } catch (error) {
       if (version !== this.refreshVersion) return false;
-      this.confirmedCodes.set([]);
-      this.permissionState.set(error instanceof AccessRequestFailure && error.status === 403 ? 'denied' : 'unknown');
+      if (error instanceof AccessRequestFailure && error.status === 403) {
+        this.clearPermissions();
+        this.permissionState.set('denied');
+      } else {
+        this.permissionState.set('unavailable');
+      }
       throw error;
     }
   }
@@ -101,9 +105,9 @@ export class TenantAdminAccess {
       let detail = '';
       let code = '';
       try {
-        const problem = await response.json() as { detail?: string; title?: string; errorCode?: string };
+        const problem = await response.json() as { detail?: string; title?: string; code?: string; errorCode?: string };
         detail = problem.detail?.trim() || problem.title?.trim() || '';
-        code = problem.errorCode ?? '';
+        code = problem.errorCode ?? problem.code ?? '';
       } catch { /* The status still identifies the expected failure. */ }
       throw new AccessRequestFailure(response.status, detail, code);
     }

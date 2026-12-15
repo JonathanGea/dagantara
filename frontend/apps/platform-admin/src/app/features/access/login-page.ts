@@ -76,6 +76,10 @@ export class LoginPage {
         this.password.set('');
         this.submitted.set(false);
         this.error.set('Username atau password tidak valid.');
+      } else if (this.access.passwordChangeRequired()) {
+        return;
+      } else if (this.access.token() && this.access.permissionState() === 'unavailable') {
+        await this.router.navigateByUrl('/access-error');
       } else if (error instanceof Error && error.message === 'NETWORK' || error instanceof AccessFailure && error.status >= 500) {
         this.error.set('Tidak dapat menghubungi layanan. Coba lagi.');
       } else if (error instanceof AccessFailure && error.status === 403) {

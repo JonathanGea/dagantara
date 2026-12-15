@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 
 interface ApiEnvelope<T> {
@@ -14,8 +14,12 @@ export class AccessFailure extends Error {
 @Injectable({ providedIn: 'root' })
 export class PlatformAdminAccess {
   readonly unauthorized = new Subject<void>();
-  readonly permissionCodes = signal<string[]>([]);
-  readonly permissionState = signal<'unknown' | 'ready' | 'denied'>('unknown');
+  private readonly confirmedCodes = signal<string[] | null>(null);
+  readonly hasSnapshot = computed(() => this.confirmedCodes() !== null);
+  readonly permissionCodes = computed(() => this.permissionState() === 'ready' ? this.confirmedCodes() ?? [] : []);
+  retryUrl: string | null = null;
+  hasNavigationPermission(code: string): boolean { return this.confirmedCodes()?.includes(code) ?? false; }
+  readonly permissionState = signal<'unknown' | 'ready' | 'denied' | 'unavailable'>('unknown');
   readonly username = signal('');
   readonly passwordChangeRequired = signal(false);
   private refreshVersion = 0;
@@ -57,7 +61,8 @@ export class PlatformAdminAccess {
   clearPermissions(): void {
     this.refreshVersion++;
     this.pendingRefresh = undefined;
-    this.permissionCodes.set([]);
+    this.confirmedCodes.set(null);
+    this.retryUrl = null;
     this.permissionState.set('unknown');
   }
 
@@ -68,7 +73,7 @@ export class PlatformAdminAccess {
 
   refresh(reason: 'navigation' | 'reset' = 'reset'): Promise<string[]> {
     if (reason === 'navigation' && this.pendingRefresh) return this.pendingRefresh;
-    if (reason === 'reset') this.clearPermissions();
+    if (this.permissionState() !== 'unavailable') this.permissionState.set('unknown');
     const version = ++this.refreshVersion;
     this.pendingRefresh = this.loadPermissions(version);
     return this.pendingRefresh;
@@ -79,13 +84,22 @@ export class PlatformAdminAccess {
       const result = await this.request<{ permissionCodes: string[] }>('auth/access');
       if (version !== this.refreshVersion) return [];
       const codes = [...new Set(result.data.permissionCodes ?? [])];
-      this.permissionCodes.set(codes);
+      this.confirmedCodes.set(codes);
+      this.retryUrl = null;
       this.permissionState.set('ready');
       return codes;
     } catch (error) {
       if (version === this.refreshVersion) {
-        this.permissionCodes.set([]);
-        this.permissionState.set(error instanceof AccessFailure && error.status === 403 ? 'denied' : 'unknown');
+        if (error instanceof AccessFailure && error.status === 403) {
+          this.clearPermissions();
+          this.permissionState.set('denied');
+          if (error.code === 'PASSWORD_CHANGE_REQUIRED') {
+            this.passwordChangeRequired.set(true);
+            this.persistSession();
+          }
+        } else {
+          this.permissionState.set('unavailable');
+        }
       }
       throw error;
     } finally {

@@ -39,3 +39,5 @@ button:disabled { cursor: not-allowed; }
 @media (max-width: 760px) {
   :root { --admin-gutter: 16px; }
 }
+
+nav[aria-disabled="true"] { opacity: .55; }

@@ -1,9 +1,10 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, Input, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Input, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
 import type { PreviewProduct } from '../features/product-management/product-preview';
+import { AccessRecovery } from '../../../../../shared/admin/access-recovery';
 import { Icon } from '../../../../../shared/admin/icon';
 import { navigation, productsPage, settingsPage, NavigationPage } from './navigation';
 import { TenantAdminAccess } from '../core/tenant-admin-access';
@@ -25,7 +26,7 @@ const searchablePages = [
 
 @Component({
   selector: 'app-layout',
-  imports: [NgTemplateOutlet, RouterLink, RouterOutlet, Icon],
+  imports: [NgTemplateOutlet, RouterLink, RouterOutlet, Icon, AccessRecovery],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.css',
   host: {
@@ -37,7 +38,7 @@ export class AppLayout {
   @Input() storeName = 'Toko';
   @Input() accountName = 'Pengguna';
   private readonly router = inject(Router);
-  private readonly sessionAccess = inject(TenantAdminAccess);
+  protected readonly sessionAccess = inject(TenantAdminAccess);
   private readonly document = inject(DOCUMENT);
   private readonly browser = this.document.defaultView!;
   private readonly mobileQuery = this.browser.matchMedia('(max-width: 760px)');
@@ -47,6 +48,13 @@ export class AppLayout {
   private readonly sidebarToggle = viewChild<ElementRef<HTMLButtonElement>>('sidebarToggle');
   private popoverTrigger?: HTMLButtonElement;
 
+  readonly verifiedUrl = input.required<string>();
+  protected canKeepPage(): boolean {
+    return this.sessionAccess.permissionState() === 'ready' || this.verifiedUrl() === this.router.url;
+  }
+  readonly retryAccess = output<void>();
+  readonly retrying = input(false);
+  protected readonly offline = computed(() => this.sessionAccess.permissionState() === 'unavailable');
   protected readonly navigation = navigation;
   protected readonly visibleNavigation = computed(() =>
     navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
