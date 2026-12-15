@@ -58,8 +58,13 @@ public class PaymentRepository {
                 .optional().orElseThrow(PaymentRepository::notFound);
     }
 
-    public void requestChanges(UUID tenantId, UUID orderId, String reason) {
-        jdbc.sql("""
+    public Optional<UUID> latestProofId(UUID tenantId,UUID orderId) {
+        return jdbc.sql("SELECT id FROM order_payment_proofs WHERE tenant_id=:tenant AND order_id=:order ORDER BY uploaded_at DESC,id DESC LIMIT 1")
+                .param("tenant",tenantId).param("order",orderId).query(UUID.class).optional();
+    }
+
+    public int requestChanges(UUID tenantId, UUID orderId, String reason) {
+        return jdbc.sql("""
                 UPDATE order_payments SET proof_status='CHANGES_REQUESTED',review_reason=:reason,
                     reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP
                 WHERE tenant_id=:tenant AND order_id=:order AND proof_status='PENDING'
@@ -74,19 +79,15 @@ public class PaymentRepository {
                 """).param("tenant",tenantId).param("order",orderId).update();
     }
 
-    public void markPending(UUID tenantId, UUID orderId) {
-        jdbc.sql("""
+    public int markPending(UUID tenantId, UUID orderId) {
+        return jdbc.sql("""
                 UPDATE order_payments SET proof_status='PENDING', review_reason=NULL,
                     reviewed_at=NULL, updated_at=CURRENT_TIMESTAMP
                 WHERE tenant_id=:tenant AND order_id=:order AND proof_status IN ('NOT_SUBMITTED','CHANGES_REQUESTED','PENDING')
                 """).param("tenant", tenantId).param("order", orderId).update();
     }
 
-    public record Instructions(String bankName, String accountNumber, String accountHolder) {
-        public String snapshotText() {
-            return bankName + " / " + accountNumber + " / " + accountHolder;
-        }
-    }
+    public record Instructions(String bankName, String accountNumber, String accountHolder) { }
     public record StoredSummary(String method,String currency,long amountMinor,String proofStatus,String reviewReason,
                                 java.time.Instant reviewedAt,String transferInstructions) { }
     public record Proof(UUID id,String objectKey,String contentType,long byteSize,java.time.Instant uploadedAt) { }

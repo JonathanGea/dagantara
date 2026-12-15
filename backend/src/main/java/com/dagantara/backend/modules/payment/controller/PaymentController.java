@@ -2,15 +2,16 @@ package com.dagantara.backend.modules.payment.controller;
 
 import com.dagantara.backend.common.api.ApiResponse;
 import com.dagantara.backend.modules.payment.dto.PaymentDtos.Proof;
-import com.dagantara.backend.modules.payment.repository.PaymentRepository.Summary;
+import com.dagantara.backend.modules.payment.dto.PaymentDtos.ReviewSummary;
+import com.dagantara.backend.modules.payment.dto.PaymentDtos.Summary;
 import com.dagantara.backend.modules.payment.service.PaymentService;
 import com.dagantara.backend.modules.tenants.service.TenantRequestContext;
 import com.dagantara.backend.modules.users.dto.AccountSession;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.Part;
 import java.util.UUID;
+import java.util.List;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,8 +42,9 @@ public class PaymentController {
     @PostMapping(path="/{shopSlug:[a-z0-9-]+}/api/v1/orders/{orderId}/payment/proofs",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<Proof>> submit(@PathVariable UUID orderId,
             @RequestHeader(value="X-Order-Access",required=false) String token,
-            @RequestPart("proof") Part proof,HttpServletRequest request) {
-        var result=payments.submit(tenantId(request),orderId,token,proof);
+            @RequestPart("proof") List<Part> proof,HttpServletRequest request) {
+        if(proof.size()!=1) throw new com.dagantara.backend.common.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,"INVALID_PAYMENT_PROOF","Exactly one image is required");
+        var result=payments.submit(tenantId(request),orderId,token,proof.getFirst());
         return ResponseEntity.status(201).cacheControl(CacheControl.noStore())
                 .header("Referrer-Policy","no-referrer").body(ApiResponse.success("Payment proof received",result));
     }
@@ -54,6 +56,13 @@ public class PaymentController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Referrer-Policy","no-referrer")
                 .header("X-Content-Type-Options","nosniff")
                 .contentType(MediaType.parseMediaType(proof.contentType())).body(proof.bytes());
+    }
+
+    @GetMapping("/{shopSlug:[a-z0-9-]+}/api/v1/tenant/orders/{orderId}/payment")
+    public ResponseEntity<ApiResponse<ReviewSummary>> reviewSummary(@PathVariable UUID orderId,
+            @RequestAttribute(ACCOUNT_ATTRIBUTE) AccountSession actor) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Payment review",payments.reviewSummary(actor.tenantId(),orderId,actor)));
     }
 
     @PostMapping("/{shopSlug:[a-z0-9-]+}/api/v1/tenant/orders/{orderId}/payment/request-changes")

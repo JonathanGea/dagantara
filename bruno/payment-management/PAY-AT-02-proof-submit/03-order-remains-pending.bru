@@ -1,0 +1,23 @@
+meta {
+  name: PAY-AT-02 order remains pending after proof upload
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{orderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+tests {
+  test("Proof receipt does not approve or change the order", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.transactionStatus).to.equal("PENDING_PAYMENT");
+    expect(res.body.data.totalIdr).to.equal(12750);
+  });
+}

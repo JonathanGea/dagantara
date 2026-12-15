@@ -55,12 +55,6 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code='payments.verify'
 WHERE r.tenant_id IS NOT NULL AND r.code='TENANT_ADMIN'
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
--- Keep the legacy bootstrap file usable when run against a clean development database.
-INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code='payments.verify'
-WHERE r.tenant_id IS NULL AND r.code='SUPERADMIN'
-ON CONFLICT (role_id, permission_id) DO NOTHING;
-
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code='payments.verify'
 WHERE r.tenant_id IS NOT NULL AND r.code='TENANT_ADMIN'

@@ -1,0 +1,30 @@
+meta {
+  name: PAY-AT-02 pending payment summary and checkout amount snapshot
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{orderId}}/payment
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+tests {
+  test("Payment stays pending and uses stored checkout amount", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.orderId).to.be.a("string");
+    expect(res.body.data.method).to.equal("MANUAL_BANK_TRANSFER");
+    expect(res.body.data.proofStatus).to.equal("PENDING");
+    expect(res.body.data.amountMinor).to.equal(12750);
+    expect(res.body.data.transferInstructions.bankName).to.be.a("string");
+    expect(res.body.data.transferInstructions.accountNumber).to.be.a("string");
+    expect(res.body.data.transferInstructions.accountHolder).to.be.a("string");
+    expect(res.body.data.reservationExpired).to.equal(false);
+  });
+}

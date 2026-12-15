@@ -2,19 +2,21 @@
 
 Scenarios target the Order access and payment lock APIs described in [PAY-SPEC](../../docs/specs/payment-management.md), [ORD-SPEC](../../docs/specs/order-management.md), and [TX-CONTRACT](../../docs/specs/transaction-contract.md). Do not run against a shared development database; use the isolated `pay` database and `baseUrl` pointing at the backend connected to it.
 
-The Order API is being integrated separately. Payment proof submission, buyer read, review, approval, and tenant boundary assertions remain blocked until its `OrderAccessService` and `OrderPaymentLockService` are present; the scenarios below define the intended HTTP acceptance points and must be wired to the agreed routes after that commit.
+The HTTP cases are in the `PAY-AT-*` folders. They require an isolated `pay` database, a ready order with active reservation, reviewer and limited staff tokens, guest access tokens, and an image file path supplied as Bruno variables. A checkout fixture must create a Payment snapshot together with the Order.
 
-`17-payment-management.sql` creates tenant-scoped instructions, immutable order charge/proof metadata, and seeds `payments.verify` for tenant admins and the legacy platform superadmin. Proof file bytes belong in the private `APP_PAYMENT_PROOF_DIRECTORY`; no public URL is stored or returned. Checkout/Order reads instructions with `PaymentRepository.instructions(tenantId)` at checkout and snapshots them into `orders.transfer_instructions`; Payment never changes that configuration. The payment row must use the order's immutable currency and total snapshot. `order_payments` has a composite FK to `orders(tenant_id,id)` and therefore migration 16 must run first.
+`17-payment-management.sql` creates tenant-scoped instructions, immutable order charge/proof metadata, and seeds `payments.verify` for existing tenant admins. New roles receive it through `TenantPermission.CODES`. Proof file bytes belong in the private `APP_PAYMENT_PROOF_DIRECTORY`; no public URL is stored or returned. Checkout reads instructions through `PaymentInstructionsService.forCheckout(UUID tenantId)` and snapshots them into Order as a JSON object with `bankName`, `accountNumber`, and `accountHolder`. Checkout calls `PaymentService.snapshot(UUID tenantId, UUID orderId, String currency, long amount, String transferInstructionsJson)` inside its outer transaction after `OrderCreationService.create`. Payment never changes operational account instructions. The payment row uses the order's immutable currency and total snapshot. `order_payments` has a composite FK to `orders(tenant_id,id)` and therefore migration 16 must run first.
+
+Run each scenario folder from `bruno/` with `bru run payment-management/PAY-AT-02-proof-submit --env Local --env-var shopSlug=<slug> --env-var orderId=<pending-order-id> --env-var buyerAccessToken=<guest-token> --env-var expectedAmountMinor=<snapshot-total> --env-var proofPath=<local-image>`. Set reviewer and limited staff tokens similarly for PAY-AT-03, PAY-AT-04, and PAY-AT-07. Use the redacted HTML reporter options in the Bruno skill for every run.
 
 ## PAY-AT mapping
 
 | Spec case | Bruno assertion planned |
 | --- | --- |
-| PAY-AT-01 | Checkout response offers only manual transfer; charge remains the checkout total after catalog edits. |
-| PAY-AT-02 | Valid guest proof accepted; response contains status only; order remains pending and no stock movement occurs. |
-| PAY-AT-03 | Authorized reviewer supplies a reason; guest sees the reason and replaces proof; pending order and reservation remain. |
-| PAY-AT-04/05 | Approval with a committable reservation transitions once; approval failure leaves order and stock unchanged. |
-| PAY-AT-06 | Cancellation waits for proof review; concurrency yields one order transition. |
-| PAY-AT-07 | Missing/foreign guest token, staff without review permission, and another tenant's order are denied without leaking proof or changing state. |
+| PAY-AT-01 | Checkout response offers only manual transfer; charge remains the checkout total after catalog edits. CHK route is not part of this task's available integration. |
+| PAY-AT-02 | Bruno verifies image submission, absence of public proof URL, payment's total/instruction snapshot, and that Order remains pending. Stock-effect assertion is not observable in the current Order/Inventory projection. |
+| PAY-AT-03 | Bruno verifies authorized correction request, guest-visible reason, pending Order, corrected image reupload, and pending proof status. |
+| PAY-AT-04/05 | Bruno scripts approval/replay snapshot assertions. Runtime approval is blocked until an `OrderReservationPort` implementation is available in the integration application. |
+| PAY-AT-06 | Covered by Order cancellation API and Order lock; no Bruno race run yet. |
+| PAY-AT-07 | Bruno verifies limited staff and foreign guest denial plus unchanged proof state. |
 
-The HTTP cases cannot be executed until checkout/order routes and the isolated `pay` DB integration fixture are available.
+The backend test `PaymentPostgresTest` creates an isolated schema and runs PAY-AT-02, PAY-AT-03, and PAY-AT-07 through Bruno on the running test backend. It does not run PAY-AT-04/05 until inventory commit integration is available.

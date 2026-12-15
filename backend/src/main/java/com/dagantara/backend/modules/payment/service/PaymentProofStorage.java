@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PaymentProofStorage {
     private static final Logger LOG = LoggerFactory.getLogger(PaymentProofStorage.class);
-    private static final int MAX_BYTES = 5 * 1024 * 1024;
+    private static final int MAX_BYTES = 2 * 1024 * 1024;
     private final Path directory;
 
     public PaymentProofStorage(@Value("${app.payment.proof-directory}") Path directory) {
@@ -98,7 +98,7 @@ public class PaymentProofStorage {
     }
     private static ApiException invalid() {
         return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAYMENT_PROOF",
-                "Payment proof must be a readable PNG, JPEG, or WebP image up to 5 MiB");
+                "Payment proof must be a readable PNG, JPEG, or WebP image up to 2 MiB");
     }
     private static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Resource not found"); }
 

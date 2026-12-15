@@ -47,6 +47,9 @@ public class SecurityConfig {
         var cart = new OrRequestMatcher(
                 paths.matcher(HttpMethod.GET, STOREFRONT_CART),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_CART),
+                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId}/guest"),
+                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId}/payment"),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + "/api/v1/orders/{orderId}/payment/proofs"),
                 cartMutations);
         var storefront = new OrRequestMatcher(
                 cart,
