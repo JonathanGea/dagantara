@@ -17,6 +17,7 @@ public enum TenantPermission {
     READ_CATALOG("catalog.read"),
     MANAGE_CATALOG("catalog.manage"),
     READ_INVENTORY("inventory.read"),
+    READ_ORDERS("orders.read"),
     RECEIVE_INVENTORY("inventory.receive"),
     CORRECT_INVENTORY("inventory.correct"),
     MANAGE_STORE_SETTINGS("store_settings.manage"),
