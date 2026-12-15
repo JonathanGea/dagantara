@@ -20,7 +20,9 @@
   --admin-error-bg: light-dark(#fbefed, #402825);
   font-family: var(--admin-font);
   font-variant-numeric: tabular-nums;
+  caret-color: transparent;
 }
+:read-write { caret-color: auto; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 button:enabled { cursor: pointer; }
