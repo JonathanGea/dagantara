@@ -27,20 +27,19 @@ public class CheckoutRepository {
                 rs.getString("variant_name"),rs.getString("sku"),rs.getLong("price_idr"))).list();
     }
 
-    /** Lock variant rows in Inventory's sorted order, then product rows holding publication and price. */
+    /** Follow Catalog's product-before-variant order and Inventory's UUID order for variants. */
     public void lockCatalog(UUID tenant,List<StoredItem> items) {
         var ids=items.stream().map(StoredItem::variantId).distinct().sorted().toList();
         if(ids.isEmpty()) return;
-        var found=jdbc.sql("SELECT id FROM product_variants WHERE tenant_id=:tenant AND id IN (:ids) ORDER BY id FOR NO KEY UPDATE")
-                .param("tenant",tenant).param("ids",ids).query(UUID.class).list();
-        if(found.size()!=ids.size()) return; // Current catalog validation returns an actionable unavailable result.
         var productIds=items.stream().map(StoredItem::productId).distinct().sorted().toList();
         jdbc.sql("SELECT id FROM products WHERE tenant_id=:tenant AND id IN (:ids) ORDER BY id FOR SHARE")
                 .param("tenant",tenant).param("ids",productIds).query(UUID.class).list();
+        jdbc.sql("SELECT id FROM product_variants WHERE tenant_id=:tenant AND id IN (:ids) ORDER BY id FOR NO KEY UPDATE")
+                .param("tenant",tenant).param("ids",ids).query(UUID.class).list();
     }
 
     public Optional<Attempt> attempt(UUID tenant,UUID cart,String key) {
-        return jdbc.sql("SELECT payload_hash,order_id,guest_access_token_hash FROM checkout_attempts WHERE tenant_id=:t AND cart_id=:c AND idempotency_key=:k")
+        return jdbc.sql("SELECT payload_hash,order_id FROM checkout_attempts WHERE tenant_id=:t AND cart_id=:c AND idempotency_key=:k")
             .param("t",tenant).param("c",cart).param("k",key)
             .query((rs,n)->new Attempt(rs.getBytes(1),rs.getObject(2,UUID.class))).optional();
     }

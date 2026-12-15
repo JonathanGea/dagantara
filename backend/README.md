@@ -198,6 +198,7 @@ psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/14-shipping-management.sql
 psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/15-inventory-stock-reservation.sql
 psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/16-order-management.sql
 psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/17-payment-management.sql
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/18-checkout-management.sql
 ```
 
 Konfigurasi operasional rekening aktif setiap tenant disimpan di `tenant_transfer_instructions` dengan nama bank, nomor rekening, dan nama pemilik rekening. Tetapkan `APP_PAYMENT_PROOF_DIRECTORY` ke direktori privat yang dapat ditulis oleh proses backend dan disimpan secara persisten. Pembacaan gambar bukti memakai API Payment dengan izin verifikasi tenant. [Spesifikasi Checkout](../docs/specs/checkout-management.md) · [Penerimaan Payment](../bruno/payment-management/README.md)
