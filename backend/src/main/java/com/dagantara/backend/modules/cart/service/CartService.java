@@ -50,6 +50,7 @@ public class CartService {
         }
         // Serialize writers on the cart before comparing the requested and stored quantities.
         UUID cartId = find(tenantId, token, true).orElse(null);
+        if(cartId!=null && carts.processed(tenantId,cartId)) throw new ApiException(HttpStatus.CONFLICT,"CART_ALREADY_PROCESSED","Cart has already been submitted");
         StoredItem stored = cartId == null ? null : carts.items(tenantId, cartId).stream()
                 .filter(item -> item.variantId().equals(variantId)).findFirst().orElse(null);
 
@@ -77,6 +78,7 @@ public class CartService {
     @Transactional
     public CartResponse delete(UUID tenantId, String token, UUID variantId) {
         return find(tenantId, token, true).map(id -> {
+            if(carts.processed(tenantId,id)) throw new ApiException(HttpStatus.CONFLICT,"CART_ALREADY_PROCESSED","Cart has already been submitted");
             carts.deleteItem(tenantId, id, variantId);
             return response(tenantId, id);
         }).orElseGet(() -> new CartResponse(List.of()));

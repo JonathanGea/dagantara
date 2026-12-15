@@ -21,6 +21,7 @@ import org.springframework.web.filter.CorsFilter;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_PRODUCTS;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CART;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CART_ITEM;
+import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CHECKOUT;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_LOGO;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCTS;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCT_ID;
@@ -43,7 +44,10 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.PUT, STOREFRONT_CART_ITEM),
                 paths.matcher(HttpMethod.PUT, STOREFRONT_SHOP + STOREFRONT_CART_ITEM),
                 paths.matcher(HttpMethod.DELETE, STOREFRONT_CART_ITEM),
-                paths.matcher(HttpMethod.DELETE, STOREFRONT_SHOP + STOREFRONT_CART_ITEM));
+                paths.matcher(HttpMethod.DELETE, STOREFRONT_SHOP + STOREFRONT_CART_ITEM),
+                paths.matcher(HttpMethod.POST, STOREFRONT_CHECKOUT),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + STOREFRONT_CHECKOUT + "/quote"),
+                paths.matcher(HttpMethod.POST, STOREFRONT_CHECKOUT + "/quote"));
         var cart = new OrRequestMatcher(
                 paths.matcher(HttpMethod.GET, STOREFRONT_CART),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_CART),
@@ -58,6 +62,10 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS + "/{productId}"),
                 paths.matcher(HttpMethod.POST, "/api/v1/storefront/shipping/quote"),
                 paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + "/api/v1/storefront/shipping/quote"),
+                paths.matcher(HttpMethod.POST, STOREFRONT_CHECKOUT),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + STOREFRONT_CHECKOUT),
+                paths.matcher(HttpMethod.POST, STOREFRONT_CHECKOUT + "/quote"),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + STOREFRONT_CHECKOUT + "/quote"),
                 paths.matcher(HttpMethod.GET, "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/guest"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/guest"),
                 paths.matcher(HttpMethod.GET, "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/fulfillment/guest"),

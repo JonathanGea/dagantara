@@ -16,10 +16,28 @@ public class CartRepository {
     }
 
     public Optional<UUID> find(UUID tenantId, byte[] tokenHash, boolean lock) {
-        String sql = "SELECT id FROM guest_carts WHERE tenant_id = :tenantId AND token_hash = :tokenHash";
+        String sql = "SELECT id FROM guest_carts WHERE tenant_id = :tenantId AND token_hash = :tokenHash AND processed_order_id IS NULL";
         return jdbc.sql(lock ? sql + " FOR UPDATE" : sql)
                 .param("tenantId", tenantId).param("tokenHash", tokenHash).query(UUID.class).optional();
     }
+
+    public Optional<CartState> lockCheckoutCart(UUID tenantId, byte[] tokenHash) {
+        return jdbc.sql("SELECT id, processed_order_id FROM guest_carts WHERE tenant_id=:tenant AND token_hash=:hash FOR UPDATE")
+                .param("tenant",tenantId).param("hash",tokenHash)
+                .query((rs,n)->new CartState(rs.getObject("id",UUID.class),rs.getObject("processed_order_id",UUID.class))).optional();
+    }
+
+    public int markProcessed(UUID tenantId, UUID cartId, UUID orderId) {
+        return jdbc.sql("UPDATE guest_carts SET processed_order_id=:order, checkout_lock_version=checkout_lock_version+1 WHERE tenant_id=:tenant AND id=:cart AND processed_order_id IS NULL")
+                .param("order",orderId).param("tenant",tenantId).param("cart",cartId).update();
+    }
+
+    public boolean processed(UUID tenantId,UUID cartId) {
+        return jdbc.sql("SELECT processed_order_id IS NOT NULL FROM guest_carts WHERE tenant_id=:t AND id=:c")
+                .param("t",tenantId).param("c",cartId).query(Boolean.class).single();
+    }
+
+    public record CartState(UUID id, UUID processedOrderId) { }
 
     public UUID create(UUID tenantId, byte[] tokenHash) {
         UUID id = UUID.randomUUID();
