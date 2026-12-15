@@ -11,11 +11,17 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 
 @Repository
 public class OrderRepository {
     private final JdbcClient jdbc;
-    public OrderRepository(JdbcClient jdbc) { this.jdbc = jdbc; }
+    private final ObjectMapper json;
+    @Autowired
+    public OrderRepository(JdbcClient jdbc,ObjectMapper json) { this.jdbc = jdbc;this.json=json; }
+    public OrderRepository(JdbcClient jdbc) { this(jdbc,new ObjectMapper()); }
 
     public Page<OrderSummary> list(UUID tenant, Pageable page) {
         var items = jdbc.sql("""
@@ -30,8 +36,8 @@ public class OrderRepository {
         return new PageImpl<>(items,page,total);
     }
     public Optional<OrderView> find(UUID tenant, UUID id) {
-        return jdbc.sql("SELECT * FROM orders WHERE tenant_id=:tenant AND id=:id")
-                .param("tenant",tenant).param("id",id).query(OrderRepository::map).optional()
+        return jdbc.sql("SELECT o.*, (SELECT r.state FROM inventory_stock_reservations r WHERE r.tenant_id=o.tenant_id AND r.order_id=o.id) AS reservation_state FROM orders o WHERE o.tenant_id=:tenant AND o.id=:id")
+                .param("tenant",tenant).param("id",id).query(this::map).optional()
                 .map(o -> withSnapshots(tenant,o));
     }
     public Optional<FulfillmentContext> fulfillment(UUID tenant, UUID id) {
@@ -42,13 +48,13 @@ public class OrderRepository {
         });
     }
     public Optional<OrderView> guest(UUID tenant, UUID id, byte[] tokenHash) {
-        return jdbc.sql("SELECT * FROM orders WHERE tenant_id=:tenant AND id=:id AND guest_token_hash=:hash")
+        return jdbc.sql("SELECT o.*, (SELECT r.state FROM inventory_stock_reservations r WHERE r.tenant_id=o.tenant_id AND r.order_id=o.id) AS reservation_state FROM orders o WHERE o.tenant_id=:tenant AND o.id=:id AND o.guest_token_hash=:hash")
                 .param("tenant",tenant).param("id",id).param("hash",tokenHash)
-                .query(OrderRepository::map).optional().map(o -> withSnapshots(tenant,o));
+                .query(this::map).optional().map(o -> withSnapshots(tenant,o));
     }
     public Optional<OrderView> lock(UUID tenant, UUID id) {
-        return jdbc.sql("SELECT * FROM orders WHERE tenant_id=:tenant AND id=:id FOR UPDATE")
-                .param("tenant",tenant).param("id",id).query(OrderRepository::map).optional();
+        return jdbc.sql("SELECT o.*, (SELECT r.state FROM inventory_stock_reservations r WHERE r.tenant_id=o.tenant_id AND r.order_id=o.id) AS reservation_state FROM orders o WHERE o.tenant_id=:tenant AND o.id=:id FOR UPDATE OF o")
+                .param("tenant",tenant).param("id",id).query(this::map).optional();
     }
     public List<OrderHistoryView> history(UUID tenant, UUID id) {
         return jdbc.sql("SELECT event_type,occurred_at,actor_type,actor_id,result FROM order_history WHERE tenant_id=:tenant AND order_id=:id ORDER BY event_number")
@@ -63,6 +69,7 @@ public class OrderRepository {
                 .param("tx",tx).param("f",fulfillment).param("t",tenant).param("id",id).update();
     }
     public void proofPending(UUID tenant,UUID id,boolean value){jdbc.sql("UPDATE orders SET proof_pending=:p WHERE tenant_id=:t AND id=:id").param("p",value).param("t",tenant).param("id",id).update();}
+    public void paymentSummary(UUID tenant,UUID id,String status,String reason){jdbc.sql("UPDATE orders SET payment_proof_status=:s,payment_review_reason=:r WHERE tenant_id=:t AND id=:id").param("s",status).param("r",reason).param("t",tenant).param("id",id).update();}
     public boolean proofPending(UUID tenant,UUID id){return jdbc.sql("SELECT proof_pending FROM orders WHERE tenant_id=:t AND id=:id").param("t",tenant).param("id",id).query(Boolean.class).single();}
     public void updateStatusOnly(UUID tenant,UUID id,String tx,String fulfillment){updateStatus(tenant,id,tx,fulfillment);}
     public void insert(UUID tenant,UUID id,String number,java.time.Instant created,byte[] tokenHash,String name,String phone,String email,String currency,long subtotal,String shippingMethod,long fee,String paymentMethod,String instructions,java.time.Instant expires){
@@ -70,7 +77,7 @@ public class OrderRepository {
                 INSERT INTO orders(tenant_id,id,order_number,created_at,transaction_status,guest_token_hash,buyer_name,buyer_phone,buyer_email,currency,subtotal_idr,shipping_method,shipping_fee_idr,total_idr,payment_method,transfer_instructions,reservation_expires_at)
                 VALUES(:t,:id,:n,:created,'PENDING_PAYMENT',:token,:name,:phone,:email,:currency,:subtotal,:method,:fee,:total,:pay,CAST(:instructions AS jsonb),:expires)
                 """)
-                .param("t",tenant).param("id",id).param("n",number).param("created",created).param("token",tokenHash).param("name",name).param("phone",phone).param("email",email).param("currency",currency).param("subtotal",subtotal).param("method",shippingMethod).param("fee",fee).param("total",subtotal+fee).param("pay",paymentMethod).param("instructions",instructions).param("expires",expires).update();
+                .param("t",tenant).param("id",id).param("n",number).param("created",java.time.OffsetDateTime.ofInstant(created,java.time.ZoneOffset.UTC)).param("token",tokenHash).param("name",name).param("phone",phone).param("email",email).param("currency",currency).param("subtotal",subtotal).param("method",shippingMethod).param("fee",fee).param("total",subtotal+fee).param("pay",paymentMethod).param("instructions",instructions).param("expires",java.time.OffsetDateTime.ofInstant(expires,java.time.ZoneOffset.UTC)).update();
     }
     public void insertAddress(UUID t,UUID o,String type,OrderAddressSnapshot a){jdbc.sql("INSERT INTO order_addresses(tenant_id,order_id,address_type,detail,province,city,district,postal_code,village,landmark) VALUES(:t,:o,:type,:detail,:province,:city,:district,:postal,:village,:landmark)").param("t",t).param("o",o).param("type",type).param("detail",a.detail()).param("province",a.province()).param("city",a.city()).param("district",a.district()).param("postal",a.postalCode()).param("village",a.village()).param("landmark",a.landmark()).update();}
     public void insertItem(UUID t,UUID o,int line,OrderItemSnapshot i){jdbc.sql("INSERT INTO order_items(tenant_id,order_id,line_number,variant_id,product_name,variant_name,sku,quantity,currency,unit_price_idr,subtotal_idr) VALUES(:t,:o,:line,:variant,:product,:variantName,:sku,:quantity,:currency,:price,:subtotal)").param("t",t).param("o",o).param("line",line).param("variant",i.variantId()).param("product",i.productName()).param("variantName",i.variantName()).param("sku",i.sku()).param("quantity",i.quantity()).param("currency",i.currency()).param("price",i.unitPriceIdr()).param("subtotal",i.subtotalIdr()).update();}
@@ -84,11 +91,16 @@ public class OrderRepository {
         var dest=addresses.stream().filter(a->a.type.equals("DESTINATION")).map(a->a.value).findFirst().orElse(null);
         var items=jdbc.sql("SELECT * FROM order_items WHERE tenant_id=:t AND order_id=:o ORDER BY line_number").param("t",tenant).param("o",o.id())
                 .query((r,n)->new OrderItemSnapshot(r.getObject("variant_id",UUID.class),r.getString("product_name"),r.getString("variant_name"),r.getString("sku"),r.getLong("quantity"),r.getString("currency"),r.getLong("unit_price_idr"),r.getLong("subtotal_idr"))).list();
-        return new OrderView(o.id(),o.orderNumber(),o.createdAt(),o.transactionStatus(),o.fulfillmentStatus(),o.buyerName(),o.buyerPhone(),o.buyerEmail(),o.currency(),o.subtotalIdr(),o.shippingMethod(),o.shippingFeeIdr(),o.totalIdr(),o.paymentMethod(),o.transferInstructions(),o.reservationExpiresAt(),o.reservationExpired(),dest,items,o.carrier(),o.trackingNumber());
+        return new OrderView(o.id(),o.orderNumber(),o.createdAt(),o.transactionStatus(),o.fulfillmentStatus(),o.buyerName(),o.buyerPhone(),o.buyerEmail(),o.currency(),o.subtotalIdr(),o.shippingMethod(),o.shippingFeeIdr(),o.totalIdr(),o.paymentMethod(),o.transferInstructions(),o.reservationExpiresAt(),o.reservationExpired(),dest,items,o.carrier(),o.trackingNumber(),o.proofStatus(),o.reviewReason());
     }
-    private static OrderView map(ResultSet r,int n) throws SQLException {
+    private OrderView map(ResultSet r,int n) throws SQLException {
         var created=r.getTimestamp("created_at").toInstant(); var expires=r.getTimestamp("reservation_expires_at").toInstant();
-        return new OrderView(r.getObject("id",UUID.class),r.getString("order_number"),created,r.getString("transaction_status"),r.getString("fulfillment_status"),r.getString("buyer_name"),r.getString("buyer_phone"),r.getString("buyer_email"),r.getString("currency"),r.getLong("subtotal_idr"),r.getString("shipping_method"),r.getLong("shipping_fee_idr"),r.getLong("total_idr"),r.getString("payment_method"),r.getObject("transfer_instructions"),expires, !expires.isAfter(java.time.Instant.now()),null,List.of(),r.getString("carrier"),r.getString("tracking_number"));
+        JsonNode instructions;
+        try { instructions=json.readTree(r.getString("transfer_instructions")); }
+        catch (java.io.IOException ex) { throw new SQLException("Invalid persisted transfer instruction JSON",ex); }
+        String status=r.getString("transaction_status");String reservationState=r.getString("reservation_state");
+        boolean expired="EXPIRED".equals(reservationState)||("PENDING_PAYMENT".equals(status)&&!expires.isAfter(java.time.Instant.now()));
+        return new OrderView(r.getObject("id",UUID.class),r.getString("order_number"),created,status,r.getString("fulfillment_status"),r.getString("buyer_name"),r.getString("buyer_phone"),r.getString("buyer_email"),r.getString("currency"),r.getLong("subtotal_idr"),r.getString("shipping_method"),r.getLong("shipping_fee_idr"),r.getLong("total_idr"),r.getString("payment_method"),instructions,expires,expired,null,List.of(),r.getString("carrier"),r.getString("tracking_number"),r.getString("payment_proof_status"),r.getString("payment_review_reason"));
     }
     private record AddressRow(String type, OrderAddressSnapshot value) { }
 }

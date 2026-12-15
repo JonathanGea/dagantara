@@ -34,11 +34,14 @@ CREATE TABLE orders (
     transfer_instructions jsonb NOT NULL,
     reservation_expires_at timestamptz NOT NULL,
     proof_pending boolean NOT NULL DEFAULT false,
+    payment_proof_status text NOT NULL DEFAULT 'NOT_SUBMITTED' CHECK (payment_proof_status IN ('NOT_SUBMITTED','PENDING','CHANGES_REQUESTED','APPROVED')),
+    payment_review_reason text,
     carrier text,
     tracking_number text,
     PRIMARY KEY (tenant_id, id),
     UNIQUE (tenant_id, order_number),
-    UNIQUE (tenant_id, id, created_at)
+    UNIQUE (tenant_id, id, created_at),
+    CHECK (payment_proof_status <> 'CHANGES_REQUESTED' OR payment_review_reason IS NOT NULL)
 );
 
 CREATE TABLE order_addresses (
@@ -84,6 +87,11 @@ CREATE TABLE order_history (
     PRIMARY KEY (tenant_id, order_id, event_number),
     FOREIGN KEY (tenant_id, order_id) REFERENCES orders(tenant_id, id) ON DELETE CASCADE
 );
+
+ALTER TABLE inventory_stock_reservations
+    ADD CONSTRAINT inventory_stock_reservations_order_fk
+    FOREIGN KEY (tenant_id, order_id) REFERENCES orders (tenant_id, id)
+    DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX orders_tenant_created_idx ON orders(tenant_id, created_at DESC, id);
 CREATE INDEX order_history_tenant_order_idx ON order_history(tenant_id, order_id, event_number);

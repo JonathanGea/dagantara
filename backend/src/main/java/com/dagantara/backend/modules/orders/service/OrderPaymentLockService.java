@@ -9,14 +9,14 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.ObjectProvider;
+import com.dagantara.backend.modules.inventory.service.InventoryReservationService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 
 @Service
 public class OrderPaymentLockService {
-    private final OrderRepository orders;private final OrderAccessService access;private final ObjectProvider<OrderReservationPort> reservations;
-    public OrderPaymentLockService(OrderRepository orders,OrderAccessService access,ObjectProvider<OrderReservationPort> reservations){this.orders=orders;this.access=access;this.reservations=reservations;}
+    private final OrderRepository orders;private final OrderAccessService access;private final InventoryReservationService reservations;
+    public OrderPaymentLockService(OrderRepository orders,OrderAccessService access,InventoryReservationService reservations){this.orders=orders;this.access=access;this.reservations=reservations;}
     @Transactional(propagation=Propagation.MANDATORY)
     public OrderPaymentMutation lockForProofMutation(UUID tenantId,UUID orderId,OrderActor actor,String guestToken,OrderAction action){
         UUID actorId=null;String actorType;
@@ -27,6 +27,7 @@ public class OrderPaymentLockService {
         var mutation=new OrderPaymentMutation(tenantId,orderId,actorId,actorType,order.transactionStatus(),order.totalIdr(),expiry,!expiry.isAfter(Instant.now()),new OrderPaymentMutation.OrderRepositoryAccess(){
             public boolean updatePending(UUID t,UUID o,boolean p){if(orders.proofPending(t,o)==p)return false;orders.proofPending(t,o,p);return true;}
             public void addHistory(UUID t,UUID o,String e,String a,UUID id,String r){orders.history(t,o,e,a,id,r);}
+            public void updatePaymentSummary(UUID t,UUID o,String s,String r){orders.paymentSummary(t,o,s,r);}
         });
         return mutation;
     }
@@ -37,9 +38,10 @@ public class OrderPaymentLockService {
         if("PAID".equals(order.transactionStatus()))return;
         if(!"PENDING_PAYMENT".equals(order.transactionStatus()) || !orders.proofPending(tenantId,orderId))throw conflict();
         if(!order.reservationExpiresAt().isAfter(Instant.now()))throw conflict();
-        reservations.getObject().commit(tenantId,orderId);
+        reservations.commit(tenantId,orderId);
         orders.updateStatus(tenantId,orderId,"PAID","READY_TO_SHIP");
         orders.proofPending(tenantId,orderId,false);
+        orders.paymentSummary(tenantId,orderId,"APPROVED",null);
         orders.history(tenantId,orderId,"PAYMENT_APPROVED","STAFF",staff.id(),"PAID");
     }
     @Transactional
@@ -48,7 +50,11 @@ public class OrderPaymentLockService {
         var order=orders.lock(tenantId,orderId).orElseThrow(OrderAccessService::notFound);
         if("CANCELLED".equals(order.transactionStatus()))return;
         if(!"PENDING_PAYMENT".equals(order.transactionStatus())||orders.proofPending(tenantId,orderId))throw conflict();
-        reservations.getObject().release(tenantId,orderId);
+        if(!order.reservationExpiresAt().isAfter(java.time.Instant.now())
+                && reservations.expireLockedOrder(tenantId,orderId).changed()) {
+            orders.history(tenantId,orderId,"ORDER_RESERVATION_EXPIRED","SYSTEM",null,"EXPIRED");
+        }
+        reservations.release(tenantId,orderId);
         orders.updateStatus(tenantId,orderId,"CANCELLED",null);
         orders.history(tenantId,orderId,"ORDER_CANCELLED","STAFF",staff.id(),"CANCELLED");
     }

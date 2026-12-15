@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.UUID;
-import org.springframework.beans.factory.ObjectProvider;
+import com.dagantara.backend.modules.inventory.service.InventoryReservationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,8 +16,8 @@ import org.springframework.transaction.annotation.Propagation;
 
 @Service
 public class OrderCreationService {
-    private final OrderRepository orders; private final ObjectProvider<OrderReservationPort> reservations;
-    public OrderCreationService(OrderRepository orders,ObjectProvider<OrderReservationPort> reservations){this.orders=orders;this.reservations=reservations;}
+    private final OrderRepository orders; private final InventoryReservationService reservations;
+    public OrderCreationService(OrderRepository orders,InventoryReservationService reservations){this.orders=orders;this.reservations=reservations;}
     /** Call within Checkout's transaction. Caller owns cart/idempotency lock and receives the raw guest token. */
     @Transactional(propagation=Propagation.MANDATORY)
     public OrderView create(CreateOrderCommand command){
@@ -28,7 +28,7 @@ public class OrderCreationService {
         orders.insertAddress(command.tenantId(),id,"ORIGIN",command.origin());
         orders.insertAddress(command.tenantId(),id,"DESTINATION",command.destination());
         int line=1; for(var item:command.items())orders.insertItem(command.tenantId(),id,line++,item);
-        reservations.getObject().reserve(command.tenantId(),id,command.reservationQuantities(),created);
+        reservations.reserve(command.tenantId(),id,command.reservationQuantities(),created);
         orders.history(command.tenantId(),id,"ORDER_CREATED","GUEST",null,"PENDING_PAYMENT");
         return orders.find(command.tenantId(),id).orElseThrow(OrderAccessService::notFound);
     }
