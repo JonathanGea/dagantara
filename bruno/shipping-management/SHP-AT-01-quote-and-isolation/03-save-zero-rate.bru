@@ -26,7 +26,5 @@ tests {
   test("Tarif nol sah dan konfigurasi tenant terbatas", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().data[0].feeIdr).to.equal(0);
-    bru.setVar("shippingProvince", "Jawa Barat");
-    bru.setVar("shippingCity", "Bandung");
   });
 }

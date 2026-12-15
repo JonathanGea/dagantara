@@ -1,0 +1,34 @@
+meta {
+  name: SHP-AT-04 Ubah asal setelah order dibuat
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/shp-a/api/v1/shipping/origin
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {
+    "detail": "Jl. Baru 99",
+    "province": "Jawa Barat",
+    "city": "Bogor",
+    "district": "Bogor Tengah",
+    "postalCode": "16121",
+    "village": null,
+    "landmark": null
+  }
+}
+
+tests {
+  test("Konfigurasi asal baru berlaku untuk quote berikutnya", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.detail).to.equal("Jl. Baru 99");
+  });
+}

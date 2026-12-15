@@ -1,0 +1,29 @@
+meta {
+  name: SHP-AT-05 Tamu melihat status siap dikirim
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/guest
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{shippingOrderAccess}}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  const access = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ACCESS");
+  if (!orderId || !access) throw new Error("Configure isolated order and guest access fixtures");
+  bru.setVar("shippingOrderId", orderId);
+  bru.setVar("shippingOrderAccess", access);
+}
+
+tests {
+  test("Tamu dengan bukti benar hanya melihat status pengiriman", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.deep.equal({ fulfillmentStatus: "READY_TO_SHIP", courierName: null, trackingNumber: null });
+  });
+}

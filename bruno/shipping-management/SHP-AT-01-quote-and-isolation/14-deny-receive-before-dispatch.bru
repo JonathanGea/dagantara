@@ -1,0 +1,32 @@
+meta {
+  name: SHP-AT-05 Tolak terima sebelum dikirim
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/receive
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Urutan aksi invalid ditolak tanpa perubahan", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().errorCode).to.equal("ORDER_STATE_CONFLICT");
+  });
+}

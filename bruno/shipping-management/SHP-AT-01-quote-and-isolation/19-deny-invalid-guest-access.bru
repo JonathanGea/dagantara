@@ -1,0 +1,26 @@
+meta {
+  name: SHP-AT-07 Tolak bukti akses tamu salah dan lintas tenant
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/guest
+  auth: none
+}
+
+headers {
+  X-Order-Access: wrong-access-proof
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Bukti akses yang salah ditolak tanpa data bocor", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

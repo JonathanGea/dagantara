@@ -1,0 +1,30 @@
+meta {
+  name: SHP-AT-05 Tamu melihat kurir dan resi
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/guest
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{shippingOrderAccess}}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  const access = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ACCESS");
+  if (!orderId || !access) throw new Error("Configure isolated order and guest access fixtures");
+  bru.setVar("shippingOrderId", orderId);
+  bru.setVar("shippingOrderAccess", access);
+}
+
+tests {
+  test("Tamu memperoleh status, kurir, dan resi tanpa data internal staf", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().data;
+    expect(data).to.deep.equal({ fulfillmentStatus: "SHIPPED", courierName: "Kurir Reguler", trackingNumber: "SHP-AT-TRACK-01" });
+  });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: SHP-AT-06 Ulangi konfirmasi diterima
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/receive
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Pengulangan penerimaan tidak menambah transisi", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.fulfillmentStatus).to.equal("RECEIVED");
+  });
+}
