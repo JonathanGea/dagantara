@@ -1,0 +1,24 @@
+meta {
+  name: CHK-AT-01 Buka snapshot dengan bukti akses
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/orders/{{checkoutOrderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{checkoutGuestToken}}
+}
+
+tests {
+  test("Bukti membuka pesanan yang sama dan petunjuk transfer", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({id: bru.getVar("checkoutOrderId"), totalIdr: 235000});
+    expect(res.body.data.transferInstructions.bankName).to.equal("Bank Fixture");
+    expect(res.body.data).not.to.have.property("origin");
+  });
+}

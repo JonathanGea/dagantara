@@ -1,0 +1,23 @@
+meta {
+  name: CHK-AT-01 Payment memakai tagihan snapshot
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/orders/{{checkoutOrderId}}/payment
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{checkoutGuestToken}}
+}
+
+tests {
+  test("Payment tersedia dengan tagihan yang sama dan status awal bukti", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({orderId: bru.getVar("checkoutOrderId"),
+      amountMinor: 235000, method: "MANUAL_BANK_TRANSFER", proofStatus: "NOT_SUBMITTED"});
+  });
+}

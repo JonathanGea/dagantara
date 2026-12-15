@@ -1,0 +1,38 @@
+meta {
+  name: CHK-AT-01 Buat pesanan tamu
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"local-guest-checkout","confirmationFingerprint":"{{checkoutFingerprint}}","buyerName":"Tamu Checkout","buyerPhone":"081234567890","buyerEmail":"guest@example.test","destination":{"detail":"Jalan Tujuan 2","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519","village":"Blang Gele","landmark":"Gedung Uji"}}
+}
+
+tests {
+  test("Pesanan menunggu pembayaran dengan snapshot dan tenggat 24 jam", function () {
+    expect(res.status).to.equal(200);
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+    const result = res.body.data;
+    const order = result.order;
+    expect(order).to.include({transactionStatus: "PENDING_PAYMENT", totalIdr: 235000,
+      shippingFeeIdr: 0, buyerName: "Tamu Checkout", buyerEmail: "guest@example.test"});
+    expect(order.destination).to.include({city: "Aceh Tengah", village: "Blang Gele", landmark: "Gedung Uji"});
+    expect(order.transferInstructions).to.include({bankName: "Bank Fixture", accountHolder: "Tenant Fixture"});
+    expect(Date.parse(order.reservationExpiresAt) - Date.parse(order.createdAt)).to.equal(86400000);
+    expect(/^[A-Za-z0-9_-]{43}$/.test(result.guestAccessToken)).to.equal(true);
+    bru.setVar("checkoutOrderId", order.id);
+    bru.setVar("checkoutDeadline", order.reservationExpiresAt);
+    bru.setVar("checkoutGuestToken", result.guestAccessToken);
+  });
+}

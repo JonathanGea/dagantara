@@ -1,0 +1,22 @@
+meta {
+  name: CHK-AT-06 Tolak bukti akses pada tenant lain
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/cart-toko-b/api/v1/orders/{{checkoutOrderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{checkoutGuestToken}}
+}
+
+tests {
+  test("Tenant lain tidak dapat membuka snapshot", function () {
+    expect(res.status).to.equal(404);
+    expect(res.body).not.to.have.property("data");
+  });
+}
