@@ -11,7 +11,6 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
-import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +24,7 @@ public class CheckoutController {
     public ResponseEntity<ApiResponse<CheckoutResponses.Quote>> quote(HttpServletRequest request,
             @PathVariable(required=false) String shopSlug,@Valid @RequestBody CheckoutRequests.Quote body){
         var result=checkout.quote(tenant(request),cartToken(request,shopSlug),body.destination());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success("Checkout quote",result));
+        return ResponseEntity.ok().body(ApiResponse.success("Checkout quote",result));
     }
 
     @PostMapping({ApiRoutes.STOREFRONT_CHECKOUT,ApiRoutes.STOREFRONT_SHOP+ApiRoutes.STOREFRONT_CHECKOUT})
@@ -33,7 +32,7 @@ public class CheckoutController {
             @PathVariable(required=false) String shopSlug,@Valid @RequestBody CheckoutRequests.Submit body){
         var base=checkout.submit(tenant(request),cartToken(request,shopSlug),body);
         var result=new CheckoutResponses.Result(base.order(),base.guestAccessToken(),(shopSlug==null?"":"/"+shopSlug)+"/api/v1/orders/"+base.order().id()+"/guest");
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Referrer-Policy","no-referrer")
+        return ResponseEntity.ok().header("Referrer-Policy","no-referrer")
                 .body(ApiResponse.success("Checkout submitted",result));
     }
     @ExceptionHandler(com.dagantara.backend.modules.checkout.service.CheckoutStaleConflict.class)
