@@ -16,6 +16,8 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 ## Implementation Decisions
 
+**Kontrak bersama.** Ikuti [Kontrak Transaksi](transaction-contract.md) untuk pembuatan pesanan dan reservasi, idempotensi, serta snapshot harga.
+
 **Aturan identitas.** Checkout menerima keranjang tamu dari toko yang sama dan meneruskan identitas serta kontak tamu untuk disimpan pada pesanan. Ikuti [CM-01 sampai CM-03](customer-management.md#implementation-decisions).
 
 **Validasi keranjang.** Periksa kembali kelayakan produk dan varian serta kecukupan stok saat pembeli mengirim pesanan. Tolak pengiriman bila ada item yang tidak bisa dipenuhi. Ikuti [CART-06](cart-management.md#item-dan-ketersediaan) dan verifikasi melalui [CART-AT-06](cart-management.md#testing-decisions).
@@ -26,7 +28,7 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 **Identitas dan kontak pembeli.** Nama pembeli dan nomor HP wajib diisi sebelum pesanan dapat dibuat. Nomor HP menjadi kontak utama. Pembeli boleh memberikan email sebagai kontak tambahan. Setiap pesanan menyimpan nama, nomor HP, dan email jika diisi, sesuai [CM-03](customer-management.md#implementation-decisions).
 
-**Alamat tujuan.** Semua pesanan tamu v1 memakai pengiriman dan memerlukan alamat tujuan sebelum pesanan dapat dibuat. Kolom minimum alamat serta nilai yang diteruskan ke Order dibahas di [ADR-SPEC](../planning/progress-prompts.md#adr-spec).
+**Alamat tujuan.** Semua pesanan tamu v1 memakai pengiriman dan memerlukan alamat tujuan sebelum pesanan dapat dibuat. Kolom minimum alamat serta nilai yang diteruskan ke Order mengikuti [Address & Location Management](address-location-management.md#implementation-decisions).
 
 ## Testing Decisions
 

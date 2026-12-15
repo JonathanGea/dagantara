@@ -16,7 +16,7 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 ## Implementation Decisions
 
-**Keputusan pembuka.** Apa status awal pesanan ketika pembeli berhasil checkout?
+**Kontrak bersama.** Checkout yang berhasil membuat pesanan berstatus **Menunggu Pembayaran**. Ikuti [Kontrak Transaksi](transaction-contract.md) untuk identitas, pemeriksaan akses, snapshot, serta transisi pesanan dan reservasi.
 
 **Aturan identitas.** Setiap pesanan menyimpan identitas dan kontak yang diberikan ketika tamu checkout. Ikuti [CM-03](customer-management.md#implementation-decisions).
 

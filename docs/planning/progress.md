@@ -4,8 +4,8 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Bisa dikerjakan sekarang
 
-- [ ] `TX-CONTRACT` · Dokumen · Sepakati status dan akses pesanan, idempotensi, snapshot harga, serta kapan stok ditahan, dilepas, atau dikomit saat pembayaran diverifikasi. Ini membuka spesifikasi transaksi berikutnya. · [Prompt](progress-prompts.md#tx-contract)
-- [ ] `ADR-SPEC` · Dokumen · Sepakati kolom minimum alamat tujuan, data asal kirim, dan data yang disalin ke Order. Bisa dibahas bersamaan dengan TX-CONTRACT. · [Prompt](progress-prompts.md#adr-spec) <a id="address--location-management"></a>
+- [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
+- [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
 
 Prasyarat keduanya sudah selesai.
 

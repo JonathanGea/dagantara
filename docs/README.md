@@ -21,7 +21,9 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
+- [Address & Location Management](specs/address-location-management.md)
 - [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md)
+- [Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory](specs/transaction-contract.md)
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 

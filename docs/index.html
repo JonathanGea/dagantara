@@ -384,8 +384,8 @@
     },
     {
         "path":  "specs/address-location-management.md",
-        "title":  "Address \u0026 Location Management",
-        "draft":  true
+        "title":  "Address \u0026 Location Management — Alamat Pengiriman Checkout Tamu v1",
+        "draft":  false
     },
     {
         "path":  "specs/admin-effective-access.md",
@@ -510,6 +510,11 @@
     {
         "path":  "specs/tenant-management.md",
         "title":  "Tenant Management — Penonaktifan dan Aktivasi Kembali Tenant",
+        "draft":  false
+    },
+    {
+        "path":  "specs/transaction-contract.md",
+        "title":  "Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory",
         "draft":  false
     },
     {
@@ -2481,8 +2486,8 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Bisa dikerjakan sekarang
 
-- [ ] `TX-CONTRACT` · Dokumen · Sepakati status dan akses pesanan, idempotensi, snapshot harga, serta kapan stok ditahan, dilepas, atau dikomit saat pembayaran diverifikasi. Ini membuka spesifikasi transaksi berikutnya. · [Prompt](progress-prompts.md#tx-contract)
-- [ ] `ADR-SPEC` · Dokumen · Sepakati kolom minimum alamat tujuan, data asal kirim, dan data yang disalin ke Order. Bisa dibahas bersamaan dengan TX-CONTRACT. · [Prompt](progress-prompts.md#adr-spec) <a id="address--location-management"></a>
+- [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
+- [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
 
 Prasyarat keduanya sudah selesai.
 
@@ -3946,7 +3951,9 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
+- [Address & Location Management](specs/address-location-management.md)
 - [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md)
+- [Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory](specs/transaction-contract.md)
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 
@@ -3971,35 +3978,63 @@ Draf spec ditautkan dari todo pembahasannya di [Progres Modul](planning/progress
 Setelah menambah, mengubah, atau menghapus skill atau dokumen, jalankan `powershell -ExecutionPolicy Bypass -File .\docs\viewer\generate-skills.ps1` dari root repository. Skrip memperbarui navigasi dan salinan Markdown di `index.html` dari seluruh file `.md` di `docs/` serta skill di `.agents/skills/`. Dokumen baru otomatis masuk ke viewer saat skrip dijalankan. Spec dengan penanda **Status — Draf awal** tampil di menu **Draf spesifikasi**. Saat viewer disajikan melalui HTTP, isi Markdown terbaru dibaca dari file sumber.
 </script>
 <script type="text/markdown" data-doc="specs/address-location-management.md">
-# Address & Location Management
-
-> **Status — Draf awal.** Bahas keputusan pembuka lewat prompt di [Progres Modul](../planning/progress.md#address--location-management). Implementasi mengikuti spesifikasi yang sudah disetujui.
+# Address & Location Management — Alamat Pengiriman Checkout Tamu v1
 
 ## Problem Statement
 
-Pembeli perlu menyampaikan alamat tujuan yang dapat dipakai untuk pengiriman. Pengelola toko juga perlu menetapkan asal pengiriman.
+Pembeli tamu perlu memberi alamat yang cukup untuk menghitung ongkir dan mengantar pesanan. Staf toko perlu menetapkan asal pengiriman dan melihat alamat yang dipakai saat pesanan dibuat, termasuk setelah konfigurasi asal berubah.
 
 ## Solution
 
-Rumuskan data alamat tujuan dan asal yang dibutuhkan serta kaitannya dengan checkout dan pengiriman.
+Checkout memakai satu alamat tujuan dari pembeli dan satu alamat asal aktif dari tenant toko. Order menyimpan kedua alamat saat pesanan dibuat. Shipping memakai salinan tersebut untuk memenuhi pesanan.
 
 ## User Stories
 
-Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama disepakati.
+1. Sebagai pembeli tamu, saya bisa mengisi alamat tujuan domestik agar Checkout dapat menawarkan pengiriman dan menerima pesanan.
+2. Sebagai staf tenant yang berwenang, saya bisa menetapkan dan memperbarui alamat asal toko agar Checkout dapat menawarkan pengiriman dari lokasi yang sesuai.
+3. Sebagai staf pemenuhan yang berwenang, saya bisa membaca alamat asal dan tujuan yang tercatat saat pesanan dibuat agar dapat mengirim pesanan sesuai pilihan pembeli.
 
 ## Implementation Decisions
 
-**Keputusan pembuka.** Data alamat tujuan minimum apa yang diperlukan agar pesanan bisa dikirim?
+### Kolom alamat domestik
 
-**Rujukan pembahasan.** [DEP-05](../planning/development-dependencies.md#open-decisions--blockers)
+| Kolom | Tujuan dan asal |
+| --- | --- |
+| Detail alamat | Wajib. Isi jalan dan nomor rumah atau identitas bangunan. |
+| Provinsi, kabupaten/kota, kecamatan | Wajib. Simpan nama setiap wilayah. |
+| Kode pos | Wajib. |
+| Kelurahan/desa dan patokan | Opsional. Salin masing-masing jika diisi. |
+
+### Kepemilikan dan tanggung jawab
+
+- **Checkout** menerima alamat tujuan untuk transaksi berjalan dan memvalidasi isian wajib. Isian wajib yang kosong atau hanya berisi spasi ditolak. Checkout meminta pilihan pengiriman dari Shipping dalam konteks tenant toko. Jika alamat tujuan atau asal belum lengkap, Checkout tidak menawarkan pengiriman dan tidak membuat pesanan.
+- **Shipping** mengelola satu alamat asal per tenant. Staf yang berwenang hanya dapat mengelola asal milik tenant sendiri. Shipping menentukan ongkir dari alamat asal aktif tenant dan tujuan yang divalidasi Checkout. Aturan ongkir, metode pengiriman, serta kebutuhan tambahan penyedia ditetapkan di [SHP-SPEC](../planning/progress-prompts.md#shp-spec).
+- **Order** menyimpan salinan seluruh nilai alamat tujuan yang telah divalidasi dan nilai alamat asal yang digunakan untuk menentukan ongkir saat Checkout membuat pesanan. Penyimpanan kedua salinan merupakan bagian dari pembuatan pesanan. Jika asal berubah setelah ongkir ditentukan, pembuatan pesanan harus memakai asal yang sama dengan ongkir yang digunakan untuk pesanan itu. Nama pembeli dan nomor HP serta email jika diisi tersimpan sebagai kontak pesanan sesuai [CHK-DATA](checkout-management.md#data-wajib-checkout-tamu).
+- **Shipping saat pemenuhan** membaca salinan alamat dari Order dengan mengikuti aturan akses pesanan dan pemeriksaan tenant dari [TX-CONTRACT](../planning/progress-prompts.md#tx-contract). Perubahan konfigurasi asal berlaku untuk perhitungan pengiriman pada checkout berikutnya. Salinan pada pesanan yang sudah dibuat tetap berlaku.
+- [Inventory](inventory-management.md#implementation-decisions) mengelola identitas dan saldo gudang bawaan. Asal Shipping dapat ditetapkan sebelum transaksi stok pertama dan dapat berbeda dari lokasi gudang.
 
 ## Testing Decisions
 
-Tetapkan kondisi, tindakan, dan hasil yang harus terlihat setelah perilaku disepakati. Gunakan Bruno untuk penerimaan kontrak HTTP bila termasuk dalam cakupan.
+Setelah API Checkout, Order, dan Shipping terintegrasi, jalankan **bru run --env Local** dari **bruno/**. Periksa respons dan data pesanan yang tersimpan.
+
+| Kondisi dan tindakan | Hasil yang teramati |
+| --- | --- |
+| Asal tenant lengkap dan syarat checkout lain terpenuhi. Kirim tujuan dengan seluruh kolom wajib, lalu ulangi dengan kolom opsional terisi. | Checkout menawarkan pengiriman. Pesanan menyimpan seluruh nilai tujuan yang dikirim dan asal yang dipakai untuk ongkir, beserta kontak sesuai CHK-DATA. |
+| Kosongkan masing-masing kolom wajib tujuan secara terpisah, termasuk masukan yang hanya berisi spasi. Ajukan checkout. | Permintaan ditolak. Checkout tidak menawarkan pengiriman dan tidak membuat pesanan. |
+| Ajukan checkout pada tenant yang belum memiliki asal lengkap. | Checkout tidak menawarkan pengiriman dan tidak membuat pesanan. |
+| Buat pesanan, ubah asal dalam tenant yang sama, lalu proses pemenuhan pesanan lama dan ajukan checkout baru. | Shipping memakai salinan asal lama dan tujuan yang tersimpan saat pemenuhan. Checkout baru memakai asal yang baru untuk menentukan ongkir. |
+| Dari tenant lain, coba baca atau ubah konfigurasi asal dan akses alamat pada pesanan. | Akses ditolak. Konfigurasi asal dan data pesanan tetap sama. |
 
 ## Out of Scope
 
-Catat fitur dan variasi alur yang ditunda setelah cakupan versi pertama disepakati.
+- Buku alamat pelanggan dan penyimpanan alamat tamu untuk melanjutkan checkout.
+- Pengiriman lintas negara, beberapa asal per tenant, dan pemindahan asal untuk pesanan yang sudah dibuat.
+- Referensi kode wilayah, geocoding, kontak pengirim, dan detail penyedia pengiriman.
+- Rumus ongkir, pilihan metode, status pemenuhan, serta rincian kontrak API yang ditetapkan pada spesifikasi modul pelaksana.
+
+## Further Notes
+
+Keputusan ini menjawab [ADR-SPEC](../planning/progress.md#address--location-management) untuk bagian alamat pada [DEP-05](../planning/development-dependencies.md#open-decisions--blockers). Implementasi dan penerimaan dilacak pada pekerjaan Checkout, Order, dan Shipping.
 </script>
 <script type="text/markdown" data-doc="specs/admin-effective-access.md">
 # Platform Admin dan Tenant Admin — Izin Efektif dari Sesi Aktif
@@ -4185,6 +4220,8 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 ## Implementation Decisions
 
+**Kontrak bersama.** Ikuti [Kontrak Transaksi](transaction-contract.md) untuk pembuatan pesanan dan reservasi, idempotensi, serta snapshot harga.
+
 **Aturan identitas.** Checkout menerima keranjang tamu dari toko yang sama dan meneruskan identitas serta kontak tamu untuk disimpan pada pesanan. Ikuti [CM-01 sampai CM-03](customer-management.md#implementation-decisions).
 
 **Validasi keranjang.** Periksa kembali kelayakan produk dan varian serta kecukupan stok saat pembeli mengirim pesanan. Tolak pengiriman bila ada item yang tidak bisa dipenuhi. Ikuti [CART-06](cart-management.md#item-dan-ketersediaan) dan verifikasi melalui [CART-AT-06](cart-management.md#testing-decisions).
@@ -4195,7 +4232,7 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 **Identitas dan kontak pembeli.** Nama pembeli dan nomor HP wajib diisi sebelum pesanan dapat dibuat. Nomor HP menjadi kontak utama. Pembeli boleh memberikan email sebagai kontak tambahan. Setiap pesanan menyimpan nama, nomor HP, dan email jika diisi, sesuai [CM-03](customer-management.md#implementation-decisions).
 
-**Alamat tujuan.** Semua pesanan tamu v1 memakai pengiriman dan memerlukan alamat tujuan sebelum pesanan dapat dibuat. Kolom minimum alamat serta nilai yang diteruskan ke Order dibahas di [ADR-SPEC](../planning/progress-prompts.md#adr-spec).
+**Alamat tujuan.** Semua pesanan tamu v1 memakai pengiriman dan memerlukan alamat tujuan sebelum pesanan dapat dibuat. Kolom minimum alamat serta nilai yang diteruskan ke Order mengikuti [Address & Location Management](address-location-management.md#implementation-decisions).
 
 ## Testing Decisions
 
@@ -4427,7 +4464,7 @@ Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama di
 
 ## Implementation Decisions
 
-**Keputusan pembuka.** Apa status awal pesanan ketika pembeli berhasil checkout?
+**Kontrak bersama.** Checkout yang berhasil membuat pesanan berstatus **Menunggu Pembayaran**. Ikuti [Kontrak Transaksi](transaction-contract.md) untuk identitas, pemeriksaan akses, snapshot, serta transisi pesanan dan reservasi.
 
 **Aturan identitas.** Setiap pesanan menyimpan identitas dan kontak yang diberikan ketika tamu checkout. Ikuti [CM-03](customer-management.md#implementation-decisions).
 
@@ -5300,6 +5337,77 @@ Gunakan Bruno untuk pengujian HTTP dengan `bru run --env Local` dari `bruno/`. G
 **Enhancement — Penggantian URL toko.** Cakup perpindahan yang dilakukan operator setelah alamat tujuan siap. Desain enhancement perlu menetapkan perpindahan pemetaan storefront dan login secara atomik, penanganan konflik alamat, serta perilaku URL lama.
 
 Cakupan ini menyelesaikan keputusan status tenant dan akses storefront pada [DEP-01](../planning/development-dependencies.md#dep-01-tenant-lifecycle). Verifikasi isolasi domain mengikuti [IG-01](../planning/development-dependencies.md#integration-gates--acceptance-scenarios).
+</script>
+<script type="text/markdown" data-doc="specs/transaction-contract.md">
+# Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory
+
+## Problem Statement
+
+Pembeli tamu perlu tahu pesanan mana yang harus dibayar dan berapa nominalnya. Staf toko perlu memeriksa pembayaran dan meneruskan pesanan ke pengiriman tanpa mengubah stok dua kali atau mengakses pesanan toko lain.
+
+## Solution
+
+Checkout yang berhasil menghasilkan pesanan **Menunggu Pembayaran** dengan nominal tetap dan stok yang sudah ditahan. Order menyediakan pemeriksaan akses bersama. Hasil verifikasi pembayaran dan pembatalan menentukan perubahan pesanan serta reservasi.
+
+## User Stories
+
+1. Sebagai pembeli tamu, saya dapat mengirim ulang Checkout yang responsnya terputus dan memperoleh pesanan yang sama.
+2. Sebagai pembeli tamu, saya dapat membayar nominal yang dikonfirmasi saat Checkout dan memperbaiki bukti transfer yang ditolak untuk diperbaiki.
+3. Sebagai staf tenant yang berwenang, saya dapat memverifikasi pembayaran atau membatalkan pesanan yang memenuhi syarat, dengan perubahan stok yang konsisten.
+4. Sebagai staf pemenuhan, saya dapat melanjutkan pesanan yang sudah dibayar sesuai akses saya terhadap pesanan tersebut.
+
+## Implementation Decisions
+
+### TX-01 · Pembuatan dan identitas pesanan
+
+Checkout menerapkan [CHK-DATA](checkout-management.md#data-wajib-checkout-tamu) dan memvalidasi ulang kelayakan item serta stok sesuai [CART-06](cart-management.md#item-dan-ketersediaan). Checkout membuat pesanan **Menunggu Pembayaran** dan reservasi dalam satu transaksi. Jika salah satu item gagal divalidasi atau stoknya gagal ditahan, transaksi gagal tanpa pesanan atau reservasi sebagian.
+
+Setiap pesanan memiliki ID internal unik dan tetap yang dirujuk oleh Order, Payment, dan Shipping. Pembeli dan staf memakai nomor pesanan yang unik dalam toko. Pencarian dengan nomor pesanan memakai konteks toko. Identitas dan kontak tamu disimpan per pesanan sesuai [CM-03](customer-management.md#implementation-decisions).
+
+### TX-02 · Idempotensi Checkout
+
+Kunci idempotensi mewakili satu upaya Checkout dalam cakupan tenant dan keranjang tamu. Pengulangan permintaan yang sudah berhasil dengan kunci dan isi sama mengembalikan pesanan yang sama, termasuk setelah keranjang diproses. Kunci yang sama dengan isi berbeda ditolak. Permintaan bersamaan menghasilkan paling banyak satu pesanan dan satu reservasi untuk pengiriman keranjang yang sama, termasuk ketika memakai kunci berbeda.
+
+### TX-03 · Snapshot harga
+
+Order menyimpan mata uang, harga satuan, kuantitas, subtotal item, ongkir, dan total saat Checkout berhasil. Total v1 memakai rupiah utuh dan menjumlahkan subtotal item serta ongkir, tanpa perhitungan diskon atau pajak terpisah. Jika harga atau ongkir berubah sejak ringkasan ditampilkan, Checkout meminta konfirmasi nominal terbaru sebelum membuat pesanan. Payment memakai total tersimpan. Perubahan harga katalog atau ongkir setelah Checkout tidak mengubah tagihan pesanan.
+
+### TX-04 · Pemeriksaan akses pesanan
+
+Order menyediakan pemeriksaan bersama atas kecocokan tenant dan hak aktor terhadap pesanan serta tindakan yang diminta. Untuk tamu, Order memeriksa bukti akses terhadap pesanan tersebut. Untuk staf, Order memeriksa izin tindakan dalam konteks tenant. ID internal dan nomor pesanan berfungsi sebagai referensi dan tidak memberi hak akses. Payment dan Shipping wajib memakai pemeriksaan Order sebelum membaca atau mengubah data terkait pesanan dan tetap memeriksa aturan proses masing-masing. ORD-SPEC merinci cara tamu membuktikan akses dan izin staf.
+
+### TX-05 · Transisi pesanan dan reservasi
+
+| Pemicu | Hasil pada pesanan | Hasil pada reservasi |
+| --- | --- | --- |
+| Checkout berhasil | Pesanan baru berstatus **Menunggu Pembayaran**. | Stok ditahan dalam transaksi pembuatan pesanan. |
+| Bukti transfer diterima atau ditolak untuk diperbaiki | Tetap **Menunggu Pembayaran**. | Tidak ada komit atau pelepasan akibat hasil ini. Aturan kedaluwarsa tetap berlaku. |
+| Pembayaran disetujui saat pesanan masih **Menunggu Pembayaran** dan reservasi dapat dikomit | Menjadi **Dibayar** dan dapat diteruskan ke pemenuhan. | Reservasi dikomit bersama perubahan status. |
+| Staf berwenang membatalkan pesanan **Menunggu Pembayaran** | Menjadi **Dibatalkan**, status akhir. Pemeriksaan bukti yang masih tertunda harus selesai sebelum pembatalan. | Reservasi dilepas jika masih aktif, bersama perubahan status. |
+
+Jika reservasi tidak dapat dikomit, persetujuan tidak mengubah pesanan menjadi **Dibayar**. Jika persetujuan dan pembatalan berjalan bersamaan, hanya satu transisi yang berhasil. Pengulangan keputusan yang sama tidak boleh mengomit atau melepas stok dua kali.
+
+## Testing Decisions
+
+Setelah API terintegrasi, jalankan `bru run --env Local` dari `bruno/`. Periksa respons HTTP dan keadaan Order serta stok sesudah aksi.
+
+- **TX-AT-01** — Checkout dengan data tamu yang sah dan stok cukup membuat pesanan **Menunggu Pembayaran** dan menahan stok. Jika salah satu item tidak dapat dipenuhi, tidak ada pesanan atau reservasi sebagian.
+- **TX-AT-02** — Ulangi Checkout berhasil dengan kunci dan isi sama. Respons merujuk pesanan yang sama. Ubah isi dengan kunci yang sama dan pastikan permintaan ditolak. Kirim permintaan bersamaan dengan kunci sama dan berbeda untuk pengiriman keranjang yang sama dan periksa jumlah pesanan serta reservasi.
+- **TX-AT-03** — Ubah harga atau ongkir setelah ringkasan tampil. Checkout meminta konfirmasi ulang. Ubah nominal lagi setelah pesanan dibuat dan pastikan Payment memakai total tersimpan.
+- **TX-AT-04** — Coba aksi Payment dan Shipping dengan akses yang sesuai, lalu dengan tenant berbeda, bukti akses tamu untuk pesanan lain, atau izin staf yang kurang. Aksi yang ditolak tidak membuka data atau mengubah keadaan pesanan.
+- **TX-AT-05** — Terima bukti, tolak untuk diperbaiki, lalu setujui dengan reservasi yang dapat dikomit. Dua tindakan pertama mempertahankan status **Menunggu Pembayaran** tanpa komit atau pelepasan akibat tindakan itu. Persetujuan mengubah status menjadi **Dibayar** dan mengomit stok sekali. Persetujuan tanpa reservasi yang dapat dikomit tidak mengubah status menjadi **Dibayar**.
+- **TX-AT-06** — Coba batalkan ketika bukti masih diperiksa dan pastikan pesanan tetap **Menunggu Pembayaran**. Setelah pemeriksaan selesai dan pesanan masih memenuhi syarat, pembatalan mengubah status menjadi **Dibatalkan** serta melepas stok aktif sekali. Uji ulang pembatalan dan jalankan persetujuan serta pembatalan bersamaan untuk memastikan hanya satu hasil akhir yang tercatat.
+
+## Out of Scope
+
+- Pembatalan setelah **Dibayar** dan pengembalian dana.
+- Detail bukti, tindakan verifikasi, dan penanganan transfer yang memerlukan tindak lanjut, yang dibahas di PAY-SPEC.
+- Durasi reservasi, kedaluwarsa saat bukti sedang diperiksa, serta mekanisme tahan, lepas, dan komit stok, yang dibahas di INV-RES-SPEC setelah PAY-SPEC.
+- Perhitungan ongkir dan status pemenuhan terperinci, yang dibahas di SHP-SPEC, serta snapshot alamat yang dibahas di ADR-SPEC.
+
+## Further Notes
+
+Kontrak ini mencatat keputusan bersama untuk [TX-CONTRACT](../planning/progress-prompts.md#tx-contract) terkait [DEP-03, DEP-06, dan DEP-07](../planning/development-dependencies.md#open-decisions--blockers). Pembagian keputusan lanjutan mengikuti [prasyarat transaksi](../planning/development-dependencies.md#prasyarat-untuk-todo).
 </script>
 <script type="text/markdown" data-doc="specs/user-management.md">
 # User Management — Akses Platform dan Tenant
