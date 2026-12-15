@@ -1,0 +1,20 @@
+meta {
+  name: SHP-AT-07 Tolak akses staf tenant lain
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/shipping/rates
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherShippingToken}}
+}
+
+tests {
+  test("Aktor tenant B tidak dapat membaca konfigurasi tenant A", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

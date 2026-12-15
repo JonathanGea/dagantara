@@ -19,7 +19,9 @@ public enum TenantPermission {
     READ_INVENTORY("inventory.read"),
     RECEIVE_INVENTORY("inventory.receive"),
     CORRECT_INVENTORY("inventory.correct"),
-    MANAGE_STORE_SETTINGS("store_settings.manage");
+    MANAGE_STORE_SETTINGS("store_settings.manage"),
+    MANAGE_SHIPPING("shipping.manage"),
+    MANAGE_FULFILLMENT("shipping.fulfill");
 
     public static final Set<String> CODES = Arrays.stream(values())
             .map(TenantPermission::code)

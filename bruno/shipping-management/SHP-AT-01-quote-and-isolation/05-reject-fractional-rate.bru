@@ -1,0 +1,29 @@
+meta {
+  name: SHP-AT-01 Tolak tarif pecahan tanpa mengubah tarif sah
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/shp-a/api/v1/shipping/rates
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {
+    "province": "Jawa Barat",
+    "city": "Bandung",
+    "feeIdr": 1.5
+  }
+}
+
+tests {
+  test("Tarif pecahan ditolak", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

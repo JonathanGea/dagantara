@@ -1,0 +1,20 @@
+meta {
+  name: SHP-AT-07 Tolak akses staf tanpa permission
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/shipping/origin
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{limitedShippingToken}}
+}
+
+tests {
+  test("Staf tanpa shipping.manage tidak dapat membaca alamat asal", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
