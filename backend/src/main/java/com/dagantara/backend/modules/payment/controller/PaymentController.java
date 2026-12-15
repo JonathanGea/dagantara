@@ -22,16 +22,18 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 import static com.dagantara.backend.common.security.AccountSessionFilter.ACCOUNT_ATTRIBUTE;
 
 @RestController
+@RequestMapping({"", com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_SHOP})
 public class PaymentController {
     private final PaymentService payments;
     private final TenantRequestContext contexts;
     public PaymentController(PaymentService payments,TenantRequestContext contexts) { this.payments=payments;this.contexts=contexts; }
 
-    @GetMapping("/{shopSlug:[a-z0-9-]+}/api/v1/orders/{orderId}/payment")
+    @GetMapping("/api/v1/orders/{orderId}/payment")
     public ResponseEntity<ApiResponse<Summary>> guestSummary(@PathVariable UUID orderId,
             @RequestHeader(value="X-Order-Access",required=false) String token,HttpServletRequest request) {
         UUID tenant=tenantId(request);
@@ -39,7 +41,7 @@ public class PaymentController {
                 .body(ApiResponse.success("Payment",payments.guestSummary(tenant,orderId,token)));
     }
 
-    @PostMapping(path="/{shopSlug:[a-z0-9-]+}/api/v1/orders/{orderId}/payment/proofs",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path="/api/v1/orders/{orderId}/payment/proofs",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<Proof>> submit(@PathVariable UUID orderId,
             @RequestHeader(value="X-Order-Access",required=false) String token,
             @RequestPart("proof") List<Part> proof,HttpServletRequest request) {
@@ -49,7 +51,7 @@ public class PaymentController {
                 .header("Referrer-Policy","no-referrer").body(ApiResponse.success("Payment proof received",result));
     }
 
-    @GetMapping("/{shopSlug:[a-z0-9-]+}/api/v1/tenant/orders/{orderId}/payment/proofs/{proofId}")
+    @GetMapping("/api/v1/tenant/orders/{orderId}/payment/proofs/{proofId}")
     public ResponseEntity<byte[]> staffProof(@PathVariable UUID orderId,@PathVariable UUID proofId,
             @RequestAttribute(ACCOUNT_ATTRIBUTE) AccountSession actor) {
         var proof=payments.proof(actor.tenantId(),orderId,proofId,actor);
@@ -58,14 +60,14 @@ public class PaymentController {
                 .contentType(MediaType.parseMediaType(proof.contentType())).body(proof.bytes());
     }
 
-    @GetMapping("/{shopSlug:[a-z0-9-]+}/api/v1/tenant/orders/{orderId}/payment")
+    @GetMapping("/api/v1/tenant/orders/{orderId}/payment")
     public ResponseEntity<ApiResponse<ReviewSummary>> reviewSummary(@PathVariable UUID orderId,
             @RequestAttribute(ACCOUNT_ATTRIBUTE) AccountSession actor) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success("Payment review",payments.reviewSummary(actor.tenantId(),orderId,actor)));
     }
 
-    @PostMapping("/{shopSlug:[a-z0-9-]+}/api/v1/tenant/orders/{orderId}/payment/request-changes")
+    @PostMapping("/api/v1/tenant/orders/{orderId}/payment/request-changes")
     public ResponseEntity<ApiResponse<Void>> requestChanges(@PathVariable UUID orderId,
             @RequestAttribute(ACCOUNT_ATTRIBUTE) AccountSession actor,@RequestBody ReviewRequest request) {
         payments.requestChanges(actor.tenantId(),orderId,actor,request.reason());
@@ -73,7 +75,7 @@ public class PaymentController {
                 .body(ApiResponse.success("Payment changes requested",null));
     }
 
-    @PostMapping("/{shopSlug:[a-z0-9-]+}/api/v1/tenant/orders/{orderId}/payment/approve")
+    @PostMapping("/api/v1/tenant/orders/{orderId}/payment/approve")
     public ResponseEntity<ApiResponse<Void>> approve(@PathVariable UUID orderId,
             @RequestAttribute(ACCOUNT_ATTRIBUTE) AccountSession actor) {
         payments.approve(actor.tenantId(),orderId,actor);

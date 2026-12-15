@@ -18,6 +18,12 @@ body:multipart-form {
   proof: @file({{proofPath}}) @contentType(image/png)
 }
 
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_BUYER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('buyerAccessToken', token);
+}
+
 tests {
   test("Corrected image is accepted after a correction request", function () {
     expect(res.status).to.equal(201);

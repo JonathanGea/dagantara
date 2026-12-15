@@ -1,0 +1,27 @@
+meta {
+  name: PAY-AT-05 approval fails when Inventory reservation is expired
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/tenant/orders/{{orderId}}/payment/approve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{reviewerToken}}
+}
+
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_REVIEWER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('reviewerToken', token);
+}
+
+tests {
+  test("Approval is rejected after Inventory reservation expires", function () {
+    expect(res.status).to.equal(409);
+  });
+}

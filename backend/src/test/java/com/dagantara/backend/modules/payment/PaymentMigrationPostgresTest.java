@@ -29,7 +29,7 @@ class PaymentMigrationPostgresTest {
         var scoped=new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema,user,password);
         db=JdbcClient.create(scoped);
         var migrations=new ResourceDatabasePopulator();
-        for(String name:new String[]{"01-platform-accounts","02-tenant-onboarding","03-platform-operators","04-tenant-accounts","05-help-center-recovery","06-product-catalog","07-product-media","08-inventory-receipts","09-inventory-corrections","10-store-settings","11-store-settings-logo","12-tenant-management","13-cart-management","16-order-management"})
+        for(String name:new String[]{"01-platform-accounts","02-tenant-onboarding","03-platform-operators","04-tenant-accounts","05-help-center-recovery","06-product-catalog","07-product-media","08-inventory-receipts","09-inventory-corrections","10-store-settings","11-store-settings-logo","12-tenant-management","13-cart-management","15-inventory-stock-reservation","16-order-management"})
             migrations.addScript(new ClassPathResource("db/"+name+".sql"));
         migrations.execute(scoped);
         var tenantAdminFixture="""
