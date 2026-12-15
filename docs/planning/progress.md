@@ -4,13 +4,13 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Bisa dikerjakan sekarang
 
-- [ ] `PAY-SPEC` · Dokumen · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-spec) <a id="payment-management"></a>
 - [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
 
 ## Keputusan transaksi yang sudah disepakati
 
 - [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
 - [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
+- [x] `PAY-SPEC` · Dokumen · Transfer Bank Manual, bukti gambar, dan verifikasi pembayaran mengikuti pemicu TX-CONTRACT. · [Prompt](progress-prompts.md#pay-spec) · [Spec](../specs/payment-management.md) <a id="payment-management"></a>
 - [x] `SHP-SPEC` · Dokumen · Tarif manual per kabupaten/kota, Pengiriman Reguler di Checkout, dan status pemenuhan hingga Diterima disepakati. · [Prompt](progress-prompts.md#shp-spec) · [Spec](../specs/shipping-management.md) <a id="shipping-management"></a>
 - [x] `CHK-DATA` · Dokumen · Checkout tamu v1 membutuhkan nama, nomor HP, dan alamat tujuan. Email opsional. · [Prompt](progress-prompts.md#chk-data) · [Keputusan](../specs/checkout-management.md#data-wajib-checkout-tamu) <a id="checkout-management"></a>
 

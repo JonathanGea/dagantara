@@ -429,8 +429,8 @@
     },
     {
         "path":  "specs/payment-management.md",
-        "title":  "Payment Management",
-        "draft":  true
+        "title":  "Payment Management — Transfer Bank Manual dan Verifikasi",
+        "draft":  false
     },
     {
         "path":  "specs/platform-configuration.md",
@@ -2486,13 +2486,13 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Bisa dikerjakan sekarang
 
-- [ ] `PAY-SPEC` · Dokumen · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-spec) <a id="payment-management"></a>
 - [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
 
 ## Keputusan transaksi yang sudah disepakati
 
 - [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
 - [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
+- [x] `PAY-SPEC` · Dokumen · Transfer Bank Manual, bukti gambar, dan verifikasi pembayaran mengikuti pemicu TX-CONTRACT. · [Prompt](progress-prompts.md#pay-spec) · [Spec](../specs/payment-management.md) <a id="payment-management"></a>
 - [x] `SHP-SPEC` · Dokumen · Tarif manual per kabupaten/kota, Pengiriman Reguler di Checkout, dan status pemenuhan hingga Diterima disepakati. · [Prompt](progress-prompts.md#shp-spec) · [Spec](../specs/shipping-management.md) <a id="shipping-management"></a>
 - [x] `CHK-DATA` · Dokumen · Checkout tamu v1 membutuhkan nama, nomor HP, dan alamat tujuan. Email opsional. · [Prompt](progress-prompts.md#chk-data) · [Keputusan](../specs/checkout-management.md#data-wajib-checkout-tamu) <a id="checkout-management"></a>
 
@@ -3954,6 +3954,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Address & Location Management](specs/address-location-management.md)
 - [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md)
 - [Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory](specs/transaction-contract.md)
+- [Payment Management — Transfer Bank Manual dan Verifikasi](specs/payment-management.md)
 - [Shipping Management — Ongkir Checkout dan Pemenuhan Pesanan v1](specs/shipping-management.md)
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
@@ -4480,35 +4481,72 @@ Tetapkan kondisi, tindakan, dan hasil yang harus terlihat setelah perilaku disep
 Catat fitur dan variasi alur yang ditunda setelah cakupan versi pertama disepakati.
 </script>
 <script type="text/markdown" data-doc="specs/payment-management.md">
-# Payment Management
+# Payment Management — Transfer Bank Manual dan Verifikasi
 
-> **Status — Draf awal.** Bahas keputusan pembuka lewat prompt di [Progres Modul](../planning/progress.md#payment-management). Implementasi mengikuti spesifikasi yang sudah disetujui.
+> **Status — Disepakati.** Cakupan PAY-SPEC mengikuti [TX-CONTRACT](transaction-contract.md) dan ditautkan dari [Progres Modul](../planning/progress.md#payment-management).
 
 ## Problem Statement
 
-Pembeli perlu melaporkan pembayaran transfer bank manual, dan admin toko perlu cara memverifikasinya terhadap pesanan.
+Pembeli tamu perlu membayar pesanan melalui transfer bank manual dan menyampaikan bukti yang dapat diperiksa. Staf toko perlu memverifikasi pembayaran tanpa melanggar status pesanan atau mengubah reservasi secara tidak konsisten.
 
 ## Solution
 
-Rumuskan alur penyerahan bukti transfer dan verifikasi oleh admin untuk versi pertama.
+Checkout v1 menawarkan Transfer Bank Manual. Pembeli mengunggah gambar bukti transfer. Staf tenant yang berwenang dapat meminta perbaikan bukti atau menyetujui pembayaran. Hasil verifikasi mengikuti status pesanan dan pemicu reservasi yang ditetapkan TX-CONTRACT.
 
 ## User Stories
 
-Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama disepakati.
+1. Sebagai pembeli tamu, saya dapat mengirim gambar bukti transfer untuk pesanan saya agar staf toko dapat memeriksa pembayaran.
+2. Sebagai pembeli tamu, saya dapat memperbaiki dan mengirim ulang bukti yang diminta untuk diperbaiki agar pembayaran dapat diverifikasi.
+3. Sebagai staf tenant yang berwenang, saya dapat memeriksa bukti transfer dan menyetujui pembayaran yang cocok dengan tagihan pesanan.
+4. Sebagai staf tenant yang berwenang, saya dapat meminta perbaikan bukti dengan alasan agar pembeli tahu tindak lanjut yang diperlukan.
 
 ## Implementation Decisions
 
-**Keputusan pembuka.** Bukti apa yang perlu diberikan pembeli agar admin bisa memverifikasi pembayaran?
+### PAY-01 · Pilihan bayar Checkout
 
-**Rujukan pembahasan.** [DEP-03 dan DEP-06](../planning/development-dependencies.md#open-decisions--blockers)
+- Checkout v1 menawarkan tepat satu pilihan pembayaran: **Transfer Bank Manual**. Tidak ada pilihan metode pembayaran lain dalam cakupan ini.
+- Pembeli membayar total pesanan yang dikonfirmasi saat Checkout. Payment memakai total snapshot pesanan sesuai [TX-03](transaction-contract.md#tx-03--snapshot-harga); perubahan harga setelah Checkout tidak mengubah tagihan.
+
+### PAY-02 · Bukti transfer
+
+- Pembeli menyampaikan bukti dengan mengunggah gambar. Tidak ada rincian transfer terstruktur yang wajib diisi bersama gambar.
+- Bukti dikaitkan dengan pesanan melalui Order. Payment harus memakai pemeriksaan akses Order sebelum membaca atau mengubah bukti, sesuai [TX-04](transaction-contract.md#tx-04--pemeriksaan-akses-pesanan). Referensi pesanan saja tidak memberi hak akses.
+- Pengiriman bukti menandai bukti sebagai diterima sistem untuk diperiksa; hal itu bukan persetujuan pembayaran dan tidak mengubah status pesanan atau reservasi.
+
+### PAY-03 · Verifikasi dan hasil pada pesanan
+
+- Staf tenant yang memiliki izin untuk tindakan verifikasi dalam tenant terkait dapat memeriksa gambar melalui akses Order. Staf memverifikasi bahwa transfer benar-benar diterima dan jumlahnya sesuai total snapshot sebelum menyetujui pembayaran.
+- Untuk bukti yang belum cukup atau transfer yang belum dapat dicocokkan, staf meminta perbaikan dan memberikan alasan yang dapat dilihat pembeli. Pembeli dapat mengirim bukti yang diperbaiki. Bukti yang diminta untuk diperbaiki tidak mengubah pesanan dari **Menunggu Pembayaran** dan tidak mengomit atau melepas reservasi akibat tindakan tersebut.
+- Persetujuan hanya dapat berhasil saat pesanan masih **Menunggu Pembayaran** dan reservasi dapat dikomit. Perubahan status menjadi **Dibayar** dan komit reservasi harus berhasil bersama sesuai [TX-05](transaction-contract.md#tx-05--transisi-pesanan-dan-reservasi). Jika reservasi tidak dapat dikomit, pesanan tetap **Menunggu Pembayaran**.
+- Persetujuan dan pembatalan yang bersamaan hanya boleh menghasilkan satu transisi. Pembatalan pesanan **Menunggu Pembayaran** menunggu pemeriksaan bukti selesai; jika pembatalan berhasil, status menjadi **Dibatalkan** dan reservasi aktif dilepas sesuai TX-05. Payment tidak membatalkan pesanan secara mandiri.
+- Pengulangan keputusan yang sama tidak boleh mengomit atau melepas reservasi lebih dari sekali. Akses dan izin staf, serta bukti akses pembeli tamu, tetap mengikuti pemeriksaan Order dan aturan tenant pada TX-04.
 
 ## Testing Decisions
 
-Tetapkan kondisi, tindakan, dan hasil yang harus terlihat setelah perilaku disepakati. Gunakan Bruno untuk penerimaan kontrak HTTP bila termasuk dalam cakupan.
+Untuk penerimaan kontrak HTTP, jalankan `bru run --env Local` dari `bruno/`. Periksa respons serta status pesanan dan reservasi sesudah aksi.
+
+| ID | Kondisi dan aksi | Hasil yang teramati |
+| --- | --- | --- |
+| **PAY-AT-01** | Checkout menawarkan pilihan pembayaran untuk pesanan tamu yang memenuhi syarat. Buat pesanan lalu ubah harga katalog. | Pilihannya hanya Transfer Bank Manual. Pesanan dibuat **Menunggu Pembayaran** dan tagihan tetap memakai total snapshot Checkout. |
+| **PAY-AT-02** | Pembeli dengan akses sah mengirim gambar bukti tanpa mengisi rincian transfer terstruktur. | Bukti terhubung ke pesanan. Status tetap **Menunggu Pembayaran** dan reservasi tidak berubah. |
+| **PAY-AT-03** | Staf meminta perbaikan bukti dengan alasan, lalu pembeli mengirim bukti yang diperbaiki. | Pembeli dapat melihat alasan dan mengirim ulang bukti. Pesanan tetap **Menunggu Pembayaran**; tidak ada komit atau pelepasan reservasi akibat permintaan perbaikan atau pengiriman ulang. |
+| **PAY-AT-04** | Staf tenant yang berwenang memverifikasi transfer sesuai total snapshot ketika pesanan masih menunggu pembayaran dan reservasi dapat dikomit. Ulangi keputusan yang sama. | Pesanan menjadi **Dibayar** dan reservasi dikomit tepat sekali. |
+| **PAY-AT-05** | Verifikasi pembayaran ketika reservasi tidak dapat dikomit. | Persetujuan gagal; pesanan tidak menjadi **Dibayar** dan reservasi tidak dikomit. |
+| **PAY-AT-06** | Coba membatalkan pesanan saat bukti masih diperiksa, lalu selesaikan pemeriksaan dan batalkan pesanan yang masih memenuhi syarat. | Pembatalan pertama tidak mengubah pesanan. Pembatalan setelah pemeriksaan selesai menghasilkan **Dibatalkan** dan melepas reservasi aktif tepat sekali. Jalankan persetujuan dan pembatalan bersamaan; hanya satu transisi yang berhasil. |
+| **PAY-AT-07** | Staf tanpa izin, staf tenant lain, atau pembeli dengan bukti akses untuk pesanan lain mencoba membaca bukti atau menjalankan verifikasi. | Akses ditolak tanpa membuka bukti atau mengubah pesanan maupun reservasi. |
 
 ## Out of Scope
 
-Catat fitur dan variasi alur yang ditunda setelah cakupan versi pertama disepakati.
+- Payment gateway, dompet digital, tunai, pengembalian dana, dan metode selain Transfer Bank Manual.
+- Pengelolaan rekening tujuan toko dan antarmuka Checkout/admin terperinci; sumber instruksi transfer tujuan perlu ditetapkan pada kontrak Checkout.
+- Status pesanan untuk pembayaran parsial atau lebih bayar.
+- Durasi, kedaluwarsa, dan mekanisme tahan, lepas, serta komit reservasi yang dirinci pada INV-RES-SPEC.
+
+## Further Notes
+
+Hasil verifikasi yang menjadi masukan untuk [INV-RES-SPEC](../planning/progress.md#reservasi-stok) adalah: penerimaan atau perbaikan bukti tidak mengubah reservasi; persetujuan pembayaran memicu komit hanya jika pesanan masih **Menunggu Pembayaran** dan reservasi dapat dikomit; pembatalan setelah pemeriksaan bukti selesai dapat melepas reservasi aktif. Detail durasi dan perilaku reservasi tetap ditetapkan di INV-RES-SPEC.
+
+Pembahasan PAY-SPEC ditautkan di [Progres Modul](../planning/progress.md#payment-management). Implementasi mengikuti [PAY-API](../planning/progress-prompts.md#pay-api), dengan kontrak bersama pada [TX-CONTRACT](transaction-contract.md).
 </script>
 <script type="text/markdown" data-doc="specs/platform-configuration.md">
 # Platform Configuration
