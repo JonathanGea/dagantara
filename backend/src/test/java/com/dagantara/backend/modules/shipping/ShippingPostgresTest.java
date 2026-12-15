@@ -82,11 +82,13 @@ class ShippingPostgresTest {
                 "04-tenant-accounts", "05-help-center-recovery", "06-product-catalog", "07-product-media",
                 "08-inventory-receipts", "09-inventory-corrections", "10-store-settings",
                 "11-store-settings-logo", "12-tenant-management", "13-cart-management",
-                "14-shipping-management", "16-order-management");
+                "14-shipping-management", "15-inventory-stock-reservation", "16-order-management");
         var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
         tx.executeWithoutResult(status -> {
             insertTenant(tenantA, "a", "owner-a");
             insertTenant(tenantB, "b", "owner-b");
+            db.sql("INSERT INTO tenant_domains (hostname, shop_path, tenant_id) VALUES ('127.0.0.1', '', :tenant)")
+                    .param("tenant", tenantA).update();
             insertOrder();
         });
 
@@ -249,6 +251,17 @@ class ShippingPostgresTest {
 
     @Test
     @Order(7)
+    void shpAt04GuestCanReadFulfillmentFromDirectStoreDomain() throws Exception {
+        String directOrigin = "http://127.0.0.1:" + app.getWebServer().getPort();
+        var request = HttpRequest.newBuilder(URI.create(directOrigin + "/api/v1/orders/" + orderId + "/fulfillment/guest"))
+                .header("X-Order-Access", guestAccess).GET().build();
+        var response = data(http.send(request, HttpResponse.BodyHandlers.ofString()), 200);
+        assertEquals("READY_TO_SHIP", response.path("fulfillmentStatus").asText());
+        assertFalse(response.has("origin"));
+    }
+
+    @Test
+    @Order(8)
     @EnabledIfEnvironmentVariable(named = "SHP_BRUNO_NODE", matches = ".+")
     @EnabledIfEnvironmentVariable(named = "SHP_BRUNO_CLI", matches = ".+")
     void shpAt05And07ExecutesFulfillmentActionsForBruno() throws Exception {

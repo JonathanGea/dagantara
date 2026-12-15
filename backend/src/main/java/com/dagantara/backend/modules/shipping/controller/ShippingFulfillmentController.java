@@ -25,7 +25,7 @@ import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_SHOP;
 import static com.dagantara.backend.common.security.AccountSessionFilter.ACCOUNT_ATTRIBUTE;
 
 @RestController
-@RequestMapping({STOREFRONT_SHOP + "/api/v1/orders/{orderId}/fulfillment"})
+@RequestMapping({"/api/v1/orders/{orderId}/fulfillment", STOREFRONT_SHOP + "/api/v1/orders/{orderId}/fulfillment"})
 public class ShippingFulfillmentController {
     private final TenantRequestContext contexts;
     private final ShippingFulfillmentService fulfillment;
