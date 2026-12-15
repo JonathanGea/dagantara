@@ -1,0 +1,34 @@
+meta {
+  name: SHP-AT-01 Simpan asal tenant
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/shp-a/api/v1/shipping/origin
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {
+    "detail": "Jl. Melati 1",
+    "province": "JAWA BARAT",
+    "city": "Bogor",
+    "district": "Bogor Tengah",
+    "postalCode": "16121",
+    "village": "Pabaton",
+    "landmark": "Dekat taman"
+  }
+}
+
+tests {
+  test("Asal tersimpan utuh sebagai snapshot quote", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.city).to.equal("Bogor");
+  });
+}

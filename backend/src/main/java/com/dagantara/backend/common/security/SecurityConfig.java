@@ -56,6 +56,8 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS + "/{productId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS + "/{productId}"),
+                paths.matcher(HttpMethod.POST, "/api/v1/storefront/shipping/quote"),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + "/api/v1/storefront/shipping/quote"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_PAGE_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_PAGE_PRODUCTS + STOREFRONT_PAGE_PRODUCT_ID),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_PAGE_PRODUCTS),
