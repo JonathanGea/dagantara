@@ -1,0 +1,39 @@
+meta {
+  name: SHP-AT-01 Quote dari pasangan wilayah yang dinormalisasi
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/shp-a/api/v1/storefront/shipping/quote
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "destination": {
+      "detail": "Jl. Mawar 8",
+      "province": " jawa barat ",
+      "city": " BANDUNG ",
+      "district": "Coblong",
+      "postalCode": "40132",
+      "village": "Dago",
+      "landmark": "Dekat taman"
+    }
+  }
+}
+
+tests {
+  test("Quote reguler memakai tarif nol dan kedua snapshot alamat", function () {
+    expect(res.getStatus()).to.equal(200);
+    const quote = res.getBody().data.quote;
+    expect(res.getBody().data.available).to.equal(true);
+    expect(quote.method).to.equal("REGULAR");
+    expect(quote.methodName).to.equal("Pengiriman Reguler");
+    expect(quote.currency).to.equal("IDR");
+    expect(quote.feeIdr).to.equal(0);
+    expect(quote.origin.detail).to.equal("Jl. Melati 1");
+    expect(quote.destination.city).to.equal("BANDUNG");
+  });
+}

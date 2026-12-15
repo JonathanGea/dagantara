@@ -1,0 +1,17 @@
+meta {
+  name: ORD-AT-06 unauthenticated order list is denied
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tenants/00000000-0000-0000-0000-000000000001/orders
+  body: none
+  auth: none
+}
+
+tests {
+  test("Unauthenticated staff order listing is rejected", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
