@@ -2486,11 +2486,15 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Bisa dikerjakan sekarang
 
+Kedua pembahasan bisa dimulai secara paralel. PAY-SPEC memakai TX-CONTRACT, sedangkan SHP-SPEC memakai TX-CONTRACT dan ADR-SPEC.
+
+- [ ] `PAY-SPEC` · Dokumen · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-spec) <a id="payment-management"></a>
+- [ ] `SHP-SPEC` · Dokumen · Ongkir dan pemenuhan · [Prompt](progress-prompts.md#shp-spec) <a id="shipping-management"></a>
+
+## Keputusan transaksi yang sudah disepakati
+
 - [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
 - [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
-
-Prasyarat keduanya sudah selesai.
-
 - [x] `CHK-DATA` · Dokumen · Checkout tamu v1 membutuhkan nama, nomor HP, dan alamat tujuan. Email opsional. · [Prompt](progress-prompts.md#chk-data) · [Keputusan](../specs/checkout-management.md#data-wajib-checkout-tamu) <a id="checkout-management"></a>
 
 ## Sudah ada di kode
@@ -2525,8 +2529,6 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `PAY-SPEC` · Dokumen · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-spec) <a id="payment-management"></a>
-- [ ] `SHP-SPEC` · Dokumen · Ongkir dan pemenuhan · [Prompt](progress-prompts.md#shp-spec) <a id="shipping-management"></a>
 - [ ] `INV-RES-SPEC` · Dokumen · Siklus reservasi stok · [Prompt](progress-prompts.md#inv-res-spec) <a id="reservasi-stok"></a>
 - [ ] `ORD-SPEC` · Dokumen · Siklus dan pembacaan pesanan · [Prompt](progress-prompts.md#ord-spec) <a id="order-management"></a>
 - [ ] `CHK-SPEC` · Dokumen · Validasi checkout hingga pengiriman pesanan · [Prompt](progress-prompts.md#chk-spec)
