@@ -4,15 +4,14 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Bisa dikerjakan sekarang
 
-Kedua pembahasan bisa dimulai secara paralel. PAY-SPEC memakai TX-CONTRACT, sedangkan SHP-SPEC memakai TX-CONTRACT dan ADR-SPEC.
-
 - [ ] `PAY-SPEC` · Dokumen · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-spec) <a id="payment-management"></a>
-- [ ] `SHP-SPEC` · Dokumen · Ongkir dan pemenuhan · [Prompt](progress-prompts.md#shp-spec) <a id="shipping-management"></a>
+- [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
 
 ## Keputusan transaksi yang sudah disepakati
 
 - [x] `TX-CONTRACT` · Dokumen · Status dan akses pesanan, idempotensi, snapshot harga, serta pemicu reservasi dan verifikasi pembayaran disepakati. · [Prompt](progress-prompts.md#tx-contract) · [Kontrak Transaksi](../specs/transaction-contract.md)
 - [x] `ADR-SPEC` · Dokumen · Kolom alamat tujuan dan asal, salinan di Order, serta tanggung jawab Checkout, Order, dan Shipping disepakati. · [Prompt](progress-prompts.md#adr-spec) · [Spec](../specs/address-location-management.md) <a id="address--location-management"></a>
+- [x] `SHP-SPEC` · Dokumen · Tarif manual per kabupaten/kota, Pengiriman Reguler di Checkout, dan status pemenuhan hingga Diterima disepakati. · [Prompt](progress-prompts.md#shp-spec) · [Spec](../specs/shipping-management.md) <a id="shipping-management"></a>
 - [x] `CHK-DATA` · Dokumen · Checkout tamu v1 membutuhkan nama, nomor HP, dan alamat tujuan. Email opsional. · [Prompt](progress-prompts.md#chk-data) · [Keputusan](../specs/checkout-management.md#data-wajib-checkout-tamu) <a id="checkout-management"></a>
 
 ## Sudah ada di kode
@@ -52,7 +51,6 @@ Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan
 - [ ] `CHK-SPEC` · Dokumen · Validasi checkout hingga pengiriman pesanan · [Prompt](progress-prompts.md#chk-spec)
 - [ ] `INV-RES` · Implementasi · Reservasi stok · [Prompt](progress-prompts.md#inv-res)
 - [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
-- [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan · [Prompt](progress-prompts.md#shp-api)
 - [ ] `ORD-API` · Implementasi · Pembuatan, pembacaan, dan siklus pesanan · [Prompt](progress-prompts.md#ord-api)
 - [ ] `CHK-API` · Implementasi · Validasi checkout dan pengiriman pesanan · [Prompt](progress-prompts.md#chk-api)
 - [ ] `TX-AT` · Verifikasi transaksi lintas modul · [Prompt](progress-prompts.md#tx-at)

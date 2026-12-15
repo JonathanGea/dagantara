@@ -23,3 +23,7 @@ Jumlah unit hasil transaksi stok yang sudah dikonfirmasi untuk satu varian di sa
 ## Keranjang Tamu
 
 Pilihan varian dan jumlah milik pengunjung Storefront yang berbelanja tanpa akun. Keranjang terikat pada satu toko dan bisa dibuka kembali melalui penanda yang tersimpan di browser pengunjung.
+
+## Status Pemenuhan
+
+Tahap pengiriman yang tercatat pada pesanan setelah pembayaran disetujui. Untuk Pengiriman Reguler v1, tahapnya adalah **Siap Dikirim**, **Dikirim**, dan **Diterima**. Order menampilkannya bersama status transaksi.
