@@ -71,17 +71,20 @@ public class CheckoutService {
         }
         if(state.processedOrderId()!=null) throw error(HttpStatus.CONFLICT,"CART_ALREADY_PROCESSED","Cart has already been submitted");
         if(blank(request.buyerName())||blank(request.buyerPhone())||request.destination()==null||!request.destination().complete()) throw error(HttpStatus.BAD_REQUEST,"CHECKOUT_FIELDS_REQUIRED","Buyer contact and complete destination are required");
+        var cartItems=carts.items(tenant,state.id());
+        if(cartItems.isEmpty()) throw error(HttpStatus.CONFLICT,"CART_EMPTY","Cart has no items");
+        checkout.lockCatalog(tenant,cartItems);
         var quote=quote(tenant,cartToken,request.destination());
         if(!MessageDigest.isEqual(quote.confirmationFingerprint().getBytes(StandardCharsets.US_ASCII),request.confirmationFingerprint().getBytes(StandardCharsets.US_ASCII))) throw new CheckoutStaleConflict(quote);
-        Instructions bank=instructions.forCheckout(tenant); String instructionJson;
-        try { instructionJson=json.writeValueAsString(bank); } catch(Exception e){throw new IllegalStateException(e);}
+        String instructionJson;
+        try { instructionJson=json.writeValueAsString(quote.transferInstructions()); } catch(Exception e){throw new IllegalStateException(e);}
         List<OrderItemSnapshot> items=quote.items().stream().map(x->new OrderItemSnapshot(x.variantId(),x.productName(),x.variantName(),x.sku(),x.quantity(),"IDR",x.unitPriceIdr(),x.subtotalIdr())).toList();
         Map<UUID,Long> reserves=new LinkedHashMap<>();quote.items().forEach(x->reserves.put(x.variantId(),x.quantity()));
         String guest=guestToken(cartToken,tenant,state.id(),key);
         var command=new CreateOrderCommand(tenant,orderNumber(),guest,request.buyerName().trim(),request.buyerPhone().trim(),clean(request.buyerEmail()),"IDR",quote.subtotalIdr(),quote.shippingMethod(),quote.shippingFeeIdr(),"MANUAL_BANK_TRANSFER",instructionJson,address(quote.origin()),address(quote.destination()),items,reserves);
         var created=orders.create(command); payments.snapshot(tenant,created.id(),"IDR",quote.totalIdr(),instructionJson);
         if(carts.markProcessed(tenant,state.id(),created.id())!=1) throw error(HttpStatus.CONFLICT,"CART_ALREADY_PROCESSED","Cart has already been submitted");
-        checkout.saveAttempt(tenant,state.id(),key,payloadHash,created.id(),sha(guest));
+        checkout.saveAttempt(tenant,state.id(),key,payloadHash,created.id());
         return new CheckoutResponses.Result(orderQuery.guestDetail(tenant,created.id(),guest),guest,"/api/v1/orders/"+created.id()+"/guest");
     }
 

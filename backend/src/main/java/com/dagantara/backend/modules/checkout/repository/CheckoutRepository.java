@@ -27,15 +27,27 @@ public class CheckoutRepository {
                 rs.getString("variant_name"),rs.getString("sku"),rs.getLong("price_idr"))).list();
     }
 
+    /** Lock variant rows in Inventory's sorted order, then product rows holding publication and price. */
+    public void lockCatalog(UUID tenant,List<StoredItem> items) {
+        var ids=items.stream().map(StoredItem::variantId).distinct().sorted().toList();
+        if(ids.isEmpty()) return;
+        var found=jdbc.sql("SELECT id FROM product_variants WHERE tenant_id=:tenant AND id IN (:ids) ORDER BY id FOR NO KEY UPDATE")
+                .param("tenant",tenant).param("ids",ids).query(UUID.class).list();
+        if(found.size()!=ids.size()) return; // Current catalog validation returns an actionable unavailable result.
+        var productIds=items.stream().map(StoredItem::productId).distinct().sorted().toList();
+        jdbc.sql("SELECT id FROM products WHERE tenant_id=:tenant AND id IN (:ids) ORDER BY id FOR SHARE")
+                .param("tenant",tenant).param("ids",productIds).query(UUID.class).list();
+    }
+
     public Optional<Attempt> attempt(UUID tenant,UUID cart,String key) {
         return jdbc.sql("SELECT payload_hash,order_id,guest_access_token_hash FROM checkout_attempts WHERE tenant_id=:t AND cart_id=:c AND idempotency_key=:k")
             .param("t",tenant).param("c",cart).param("k",key)
-            .query((rs,n)->new Attempt(rs.getBytes(1),rs.getObject(2,UUID.class),rs.getBytes(3))).optional();
+            .query((rs,n)->new Attempt(rs.getBytes(1),rs.getObject(2,UUID.class))).optional();
     }
-    public void saveAttempt(UUID tenant,UUID cart,String key,byte[] payload,UUID order,byte[] tokenHash) {
-        jdbc.sql("INSERT INTO checkout_attempts(tenant_id,cart_id,idempotency_key,payload_hash,order_id,guest_access_token_hash) VALUES(:t,:c,:k,:p,:o,:h)")
-            .param("t",tenant).param("c",cart).param("k",key).param("p",payload).param("o",order).param("h",tokenHash).update();
+    public void saveAttempt(UUID tenant,UUID cart,String key,byte[] payload,UUID order) {
+        jdbc.sql("INSERT INTO checkout_attempts(tenant_id,cart_id,idempotency_key,payload_hash,order_id) VALUES(:t,:c,:k,:p,:o)")
+            .param("t",tenant).param("c",cart).param("k",key).param("p",payload).param("o",order).update();
     }
     public record CurrentItem(UUID variantId,String productName,String variantName,String sku,long priceIdr) { }
-    public record Attempt(byte[] payloadHash,UUID orderId,byte[] guestTokenHash) { }
+    public record Attempt(byte[] payloadHash,UUID orderId) { }
 }

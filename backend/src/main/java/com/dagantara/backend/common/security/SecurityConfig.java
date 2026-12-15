@@ -46,6 +46,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.DELETE, STOREFRONT_CART_ITEM),
                 paths.matcher(HttpMethod.DELETE, STOREFRONT_SHOP + STOREFRONT_CART_ITEM),
                 paths.matcher(HttpMethod.POST, STOREFRONT_CHECKOUT),
+                paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + STOREFRONT_CHECKOUT),
                 paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + STOREFRONT_CHECKOUT + "/quote"),
                 paths.matcher(HttpMethod.POST, STOREFRONT_CHECKOUT + "/quote"));
         var cart = new OrRequestMatcher(
