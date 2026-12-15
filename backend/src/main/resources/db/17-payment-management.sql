@@ -18,6 +18,7 @@ CREATE TABLE order_payments (
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (tenant_id, order_id),
+    FOREIGN KEY (tenant_id, order_id) REFERENCES orders (tenant_id, id) ON DELETE CASCADE,
     CHECK (proof_status <> 'CHANGES_REQUESTED' OR review_reason IS NOT NULL),
     CHECK (proof_status <> 'APPROVED' OR reviewed_at IS NOT NULL)
 );
@@ -46,20 +47,23 @@ CREATE TABLE order_payment_proofs (
 CREATE INDEX order_payment_proofs_order_idx ON order_payment_proofs (tenant_id, order_id, uploaded_at DESC);
 
 INSERT INTO permissions (id, code)
-VALUES (gen_random_uuid(), 'orders.payment.review')
+VALUES (gen_random_uuid(), 'payments.verify')
 ON CONFLICT (code) DO NOTHING;
 
-ALTER TABLE tenant_transfer_instructions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE order_payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE order_payment_proofs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tenant_transfer_instructions_isolation ON tenant_transfer_instructions
-    USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
-    WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
-CREATE POLICY order_payments_isolation ON order_payments
-    USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
-    WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
-CREATE POLICY order_payment_proofs_isolation ON order_payment_proofs
-    USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
-    WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code='payments.verify'
+WHERE r.tenant_id IS NOT NULL AND r.code='TENANT_ADMIN'
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
+-- Keep the legacy bootstrap file usable when run against a clean development database.
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code='payments.verify'
+WHERE r.tenant_id IS NULL AND r.code='SUPERADMIN'
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code='payments.verify'
+WHERE r.tenant_id IS NOT NULL AND r.code='TENANT_ADMIN'
+ON CONFLICT (role_id, permission_id) DO NOTHING;
 
 COMMIT;

@@ -8,7 +8,7 @@ public final class PaymentDtos {
 
     public record Summary(UUID orderId, String method, String currency, long amountMinor,
                           String proofStatus, String reviewReason, Instant dueAt,
-                          String transferInstructions) { }
+                          boolean reservationExpired, String transferInstructions) { }
 
     public record Proof(UUID id, String contentType, long byteSize, Instant uploadedAt) { }
 

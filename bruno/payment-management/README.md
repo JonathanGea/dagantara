@@ -4,7 +4,7 @@ Scenarios target the Order access and payment lock APIs described in [PAY-SPEC](
 
 The Order API is being integrated separately. Payment proof submission, buyer read, review, approval, and tenant boundary assertions remain blocked until its `OrderAccessService` and `OrderPaymentLockService` are present; the scenarios below define the intended HTTP acceptance points and must be wired to the agreed routes after that commit.
 
-`17-payment-management.sql` creates tenant-scoped instructions, immutable order charge/proof metadata, and the review permission. Proof file bytes belong in the private `APP_PAYMENT_PROOF_DIRECTORY`; no public URL is stored or returned. Checkout/Order must create the payment row from the order's immutable currency, total, instructions and deadline snapshot.
+`17-payment-management.sql` creates tenant-scoped instructions, immutable order charge/proof metadata, and seeds `payments.verify` for tenant admins and the legacy platform superadmin. Proof file bytes belong in the private `APP_PAYMENT_PROOF_DIRECTORY`; no public URL is stored or returned. Checkout/Order reads instructions with `PaymentRepository.instructions(tenantId)` at checkout and snapshots them into `orders.transfer_instructions`; Payment never changes that configuration. The payment row must use the order's immutable currency and total snapshot. `order_payments` has a composite FK to `orders(tenant_id,id)` and therefore migration 16 must run first.
 
 ## PAY-AT mapping
 
