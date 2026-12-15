@@ -55,7 +55,7 @@ Untuk penerimaan kontrak HTTP, jalankan `bru run --env Local` dari `bruno/`. Per
 ## Out of Scope
 
 - Payment gateway, dompet digital, tunai, pengembalian dana, dan metode selain Transfer Bank Manual.
-- Pengelolaan rekening tujuan toko dan antarmuka Checkout/admin terperinci; sumber instruksi transfer tujuan perlu ditetapkan pada kontrak Checkout.
+- Pengelolaan rekening tujuan toko dan antarmuka Checkout/admin terperinci. Sumber instruksi transfer dan salinannya per pesanan mengikuti [CHK-SPEC](checkout-management.md#keranjang-pilihan-dan-ringkasan).
 - Status pesanan untuk pembayaran parsial atau lebih bayar.
 - Durasi, kedaluwarsa, dan mekanisme tahan, lepas, serta komit reservasi dirinci di [Reservasi Stok Pesanan Checkout](inventory-stock-reservation.md).
 

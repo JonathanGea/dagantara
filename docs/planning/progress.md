@@ -2,20 +2,17 @@
 
 Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka prompt dan periksa [prasyarat](development-dependencies.md#prasyarat-untuk-todo) sebelum mulai. Catat hasil dan tautkan bukti setelah tahapnya selesai. [Panduan skill](../guides/skill-guide.md#mulai-dari-checklist)
 
-## Bisa dikerjakan sekarang
-
-Bagian ini memuat pekerjaan dokumen yang prasyaratnya sudah terpenuhi.
-
-- [ ] `CHK-SPEC` · Dokumen · Validasi checkout hingga pengiriman pesanan · [Prompt](progress-prompts.md#chk-spec)
-
 ## Implementasi siap dimulai
 
 - [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
 - [ ] `INV-RES` · Implementasi · [Reservasi stok](#reservasi-stok) · [Prompt](progress-prompts.md#inv-res)
 - [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
 - [ ] `ORD-API` · Implementasi · Pembuatan, pembacaan, dan siklus pesanan · [Prompt](progress-prompts.md#ord-api)
+- [ ] `CHK-API` · Implementasi · Validasi checkout dan pengiriman pesanan · [Prompt](progress-prompts.md#chk-api)
 
 ## Keputusan transaksi yang sudah disepakati
+
+- [x] `CHK-SPEC` · Dokumen · Validasi keranjang dan data checkout, konfirmasi total, instruksi transfer, dan hasil pengiriman pesanan disepakati. · [Prompt](progress-prompts.md#chk-spec) · [Spec Checkout Management](../specs/checkout-management.md) <a id="chk-spec"></a>
 
 - [x] `ORD-SPEC` · Dokumen · Siklus pesanan, snapshot, idempotensi, izin baca staf, dan akses kembali pembeli tamu disepakati. · [Prompt](progress-prompts.md#ord-spec) · [Spec Order Management](../specs/order-management.md) <a id="order-management"></a>
 
@@ -59,7 +56,6 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `CHK-API` · Implementasi · Validasi checkout dan pengiriman pesanan · [Prompt](progress-prompts.md#chk-api)
 - [ ] `TX-AT` · Verifikasi transaksi lintas modul · [Prompt](progress-prompts.md#tx-at)
 - [ ] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · [Prompt](progress-prompts.md#cus-at)
 

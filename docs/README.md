@@ -28,6 +28,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Payment Management — Transfer Bank Manual dan Verifikasi](specs/payment-management.md)
 - [Shipping Management — Ongkir Checkout dan Pemenuhan Pesanan v1](specs/shipping-management.md)
 - [Order Management — Siklus dan Akses Pesanan Tamu v1](specs/order-management.md)
+- [Checkout Management — Pengiriman Pesanan Tamu v1](specs/checkout-management.md)
 - [Tenant Admin — Tema Warna dari Satu File](specs/tenant-admin-color-theme.md)
 - [Tenant Admin — Tema Light, Dark, dan Ikuti Sistem](specs/tenant-admin-light-dark-theme.md)
 
