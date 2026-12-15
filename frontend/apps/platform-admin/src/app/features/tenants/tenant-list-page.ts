@@ -1,17 +1,15 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-access';
-import { PlatformShell } from '../../layout/platform-shell';
 
 interface Tenant { id: string; name: string; storeAddress: string; status: 'ACTIVE' | 'INACTIVE'; }
 interface Pagination { page: number; size: number; totalElements: number; totalPages: number; first: boolean; last: boolean; }
 
 @Component({
   standalone: true,
-  imports: [PlatformShell],
+  imports: [],
   template: `
-    <pa-shell [username]="access.username()">
-      <section class="page-heading"><div><p class="eyebrow">Platform / Tenant</p><h1>Tenant</h1><p class="description">Toko yang telah diprovisioning di Dagantara</p></div></section>
+      <section class="page-heading"><div><h1>Tenant</h1><p class="description">Toko yang telah diprovisioning di Dagantara</p></div></section>
       <section class="table-card" aria-labelledby="tenants-title">
         <div class="card-heading"><div><h2 id="tenants-title">Daftar tenant</h2><p>{{ totalLabel() }}</p></div></div>
         @if (busy() && !hasLoaded()) { <div class="loading" role="status" aria-label="Memuat tenant"><span></span><span></span><span></span></div> }
@@ -41,7 +39,7 @@ interface Pagination { page: number; size: number; totalElements: number; totalP
           <div class="dialog-actions"><button class="quiet-button" [disabled]="busy()" (click)="closeConfirm()">Batal</button>@if (canPerformAction(tenant)) { <button class="primary-button" [disabled]="busy()" (click)="confirmAction()">{{ busy() ? 'Menyimpan…' : tenant.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan kembali' }}</button> }</div>
         </div> }
       </dialog>
-    </pa-shell>`,
+    `,
   styleUrl: './tenant-list-page.css',
 })
 export class TenantListPage {

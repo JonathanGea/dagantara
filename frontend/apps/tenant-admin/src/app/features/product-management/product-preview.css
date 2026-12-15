@@ -1,4 +1,4 @@
-.catalog-page { display: grid; gap: 16px; color: var(--color-text); }
+.catalog-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--color-text); }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .section-heading h2 { margin: 0; font-size: 20px; font-weight: 650; }
 .section-heading p, .panel > p, .hint { margin: 5px 0 0; color: var(--color-text-muted); font-size: 13px; }

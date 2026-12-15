@@ -1,52 +1,53 @@
+import { Icon } from '../../../../shared/admin/icon';
 import { AfterViewInit, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { filter, fromEvent } from 'rxjs';
 import { AppLayout } from './layout/app-layout';
-import { TenantAdminAccess } from './core/tenant-admin-access';
+import { AccessRequestFailure, TenantAdminAccess } from './core/tenant-admin-access';
 
 interface Envelope<T> { success: boolean; data: T; meta?: { totalElements: number; totalPages: number; page: number }; }
 interface LoginResult { accessToken: string; passwordChangeRequired: boolean; }
 
 @Component({
   selector: 'app-root',
-  imports: [AppLayout],
+  imports: [AppLayout, Icon],
   template: `
-    @if (state() === 'loading') { <main class="auth-card" role="status">Memeriksa sesi toko…</main> }
+    @if (state() !== 'app') {
+      <header class="auth-brand"><span class="admin-monogram" aria-hidden="true">D</span><strong>Dagantara</strong><span class="context">Tenant Admin</span></header>
+    }
+    @if (state() === 'loading') { <main class="auth-page" role="status">Memeriksa sesi toko…</main> }
     @if (state() === 'login') {
       <main class="auth-page"><section class="auth-card" aria-labelledby="auth-title">
-        <p class="brand">Dagantara <span>· {{ storeName() }}</span></p><h1 id="auth-title">{{ storeName() === 'Toko' ? 'Masuk ke Admin Toko' : 'Masuk ke Admin ' + storeName() }}</h1>
+        <span class="access-icon" aria-hidden="true"><app-icon name="store" /></span><h1 id="auth-title">{{ storeName() === 'Toko' ? 'Masuk ke Admin Toko' : 'Masuk ke Admin ' + storeName() }}</h1>
         <form (submit)="login($event)" novalidate>
           <label>Username<input name="username" autocomplete="username" required [value]="username()" (input)="username.set(inputValue($event))"></label>
-          <label>Password<div class="password-field"><input name="password" [type]="showLoginPassword() ? 'text' : 'password'" autocomplete="current-password" required [value]="password()" (input)="password.set(inputValue($event))"><button type="button" class="text-button" (click)="showLoginPassword.update(v => !v)">{{ showLoginPassword() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
+          <label>Password<div class="password-field"><input name="password" [type]="showLoginPassword() ? 'text' : 'password'" autocomplete="current-password" required [value]="password()" (input)="password.set(inputValue($event))"><button type="button" class="reveal" (click)="showLoginPassword.update(v => !v)">{{ showLoginPassword() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button class="primary-button" [disabled]="busy()">{{ busy() ? 'Memeriksa…' : 'Masuk' }}</button>
-        </form><p class="help-link">Butuh bantuan? Hubungi Help Center</p>
+        </form><p class="auth-foot">Butuh bantuan? Hubungi Help Center</p>
       </section></main>
     }
     @if (state() === 'password') {
-      <main class="auth-page"><section class="auth-card" aria-labelledby="password-title"><p class="brand">Dagantara · {{ storeName() }}</p><h1 id="password-title">Buat password baru</h1><p class="muted">Password sementara hanya memberi akses untuk mengganti password.</p>
+      <main class="auth-page"><section class="auth-card" aria-labelledby="password-title"><span class="access-icon" aria-hidden="true"><app-icon name="store" /></span><h1 id="password-title">Buat password baru</h1><p class="muted">Password sementara hanya memberi akses untuk mengganti password.</p>
         <form (submit)="changePassword($event)" novalidate>
           <p class="muted">Password sementara telah diverifikasi saat masuk. Buat password baru untuk mengaktifkan sesi biasa.</p>
-          <label>Password baru<div class="password-field"><input name="newPassword" [type]="showNew() ? 'text' : 'password'" autocomplete="new-password" required [value]="newPassword()" (input)="newPassword.set(inputValue($event))"><button type="button" class="text-button" (click)="showNew.update(v => !v)">{{ showNew() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
-          <label>Ulangi password baru<div class="password-field"><input name="confirmPassword" [type]="showConfirm() ? 'text' : 'password'" autocomplete="new-password" required [value]="confirmPassword()" (input)="confirmPassword.set(inputValue($event))"><button type="button" class="text-button" (click)="showConfirm.update(v => !v)">{{ showConfirm() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
+          <label>Password baru<div class="password-field"><input name="newPassword" [type]="showNew() ? 'text' : 'password'" autocomplete="new-password" required [value]="newPassword()" (input)="newPassword.set(inputValue($event))"><button type="button" class="reveal" (click)="showNew.update(v => !v)">{{ showNew() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
+          <label>Ulangi password baru<div class="password-field"><input name="confirmPassword" [type]="showConfirm() ? 'text' : 'password'" autocomplete="new-password" required [value]="confirmPassword()" (input)="confirmPassword.set(inputValue($event))"><button type="button" class="reveal" (click)="showConfirm.update(v => !v)">{{ showConfirm() ? 'Sembunyikan' : 'Tampilkan' }}</button></div></label>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button class="primary-button" [disabled]="busy()">{{ busy() ? 'Menyimpan…' : 'Simpan password baru' }}</button>
-        </form><button class="link-button" (click)="logout()">Kembali ke login</button>
+        </form><button class="secondary-button" (click)="logout()">Kembali ke login</button>
       </section></main>
     }
     @if (state() === 'denied') { <main class="auth-page"><section class="auth-card"><h1>Akses ditolak</h1><p role="alert">Sesi ini tidak berlaku untuk URL toko ini. Masuk kembali melalui URL toko yang benar.</p><button class="primary-button" (click)="logout()">Ke login toko</button></section></main> }
-    @if (state() === 'access-error') { <main class="auth-page"><section class="auth-card"><h1>Izin belum dapat dimuat</h1><p class="error" role="alert">{{ accessError() }}</p><p class="muted">Navigasi dan data akun ditahan sampai izin sesi berhasil diperiksa.</p><button class="primary-button" (click)="retryAccess()">Coba lagi</button><button class="link-button" (click)="logout()">Keluar</button></section></main> }
+    @if (state() === 'access-error') { <main class="auth-page"><section class="auth-card"><h1>Izin belum dapat dimuat</h1><p class="error" role="alert">{{ accessError() }}</p><p class="muted">Navigasi dan data akun ditahan sampai izin sesi berhasil diperiksa.</p><button class="primary-button" (click)="retryAccess()">Coba lagi</button><button class="secondary-button" (click)="logout()">Keluar</button></section></main> }
     @if (state() === 'app') {
-      <app-layout [storeName]="storeName()" [accountName]="username()">
+      <app-layout (retryAccess)="retryAccess()" [retrying]="retrying()" [verifiedUrl]="verifiedUrl()" [storeName]="storeName()" [accountName]="username()">
       </app-layout>
     }
   `,
-  styles: [`
-    :host{display:block;min-height:100dvh;color:var(--color-text);font:14px/1.5 system-ui,sans-serif}.auth-page{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--color-page)}.auth-card{box-sizing:border-box;width:min(100%,440px);padding:32px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface);box-shadow:0 8px 32px #0000000a}.brand{color:var(--color-primary);font-weight:700}.brand span{color:var(--color-text-muted)}h1{margin:8px 0 24px;font-size:26px;line-height:1.2}form{display:grid;gap:18px}label{display:grid;gap:7px;font-weight:600}input{box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-page);color:var(--color-text);font:inherit}.password-field{position:relative}.password-field input{padding-right:112px}.text-button{position:absolute;right:7px;top:5px;min-height:32px;border:0;background:transparent;color:var(--color-primary);cursor:pointer}.primary-button{min-height:44px;padding:10px 16px;border:0;border-radius:7px;background:var(--color-primary);color:var(--color-surface);font:inherit;font-weight:700;cursor:pointer}.primary-button:disabled{opacity:.6}.help-link{display:inline-block;margin-top:18px;color:var(--color-primary)}.error{padding:10px;border-radius:7px;background:#b4231815;color:#b42318}.muted{color:var(--color-text-muted)}
-    input:focus-visible,button:focus-visible,a:focus-visible,.table-scroll:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
-  `],
+  styleUrl: '../../../../shared/admin/access.css',
 })
 export class App implements AfterViewInit {
   private readonly router = inject(Router);
@@ -58,11 +59,16 @@ export class App implements AfterViewInit {
   protected readonly newPassword = signal(''); protected readonly confirmPassword = signal(''); protected readonly error = signal(''); protected readonly busy = signal(false);
   protected readonly accessError = signal('Izin sesi gagal dimuat. Coba lagi.');
   protected readonly showLoginPassword = signal(false); protected readonly showNew = signal(false); protected readonly showConfirm = signal(false);
-  protected readonly permissions = signal<string[]>([]); protected readonly canReadStaff = signal(false);
   private token = ''; private changeRequired = false; private accessRequest = 0;
   private readonly prefix = this.findPrefix(); private readonly tokenKey = `dagantara.ta.session:${location.host}`;
   constructor() {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      if (this.findPrefix() !== this.prefix) {
+        this.sessionAccess.clearPermissions();
+        this.state.set('loading');
+        window.location.reload();
+        return;
+      }
       if (this.state() === 'app' && this.token) void this.refreshAccess();
       else if (this.state() === 'login') this.scheduleAuthTitle('Masuk');
       else if (this.state() === 'password') this.scheduleAuthTitle('Buat password baru');
@@ -112,38 +118,48 @@ export class App implements AfterViewInit {
       this.error.set(e instanceof Error && e.message === 'PASSWORD_CHANGE_STILL_REQUIRED' ? 'Password berubah, tetapi sesi biasa belum tersedia. Masuk kembali atau hubungi Help Center.' : 'Password berubah. Silakan masuk kembali dengan password baru.');
     } finally { this.busy.set(false); }
   }
-  protected logout(): void { sessionStorage.removeItem(this.tokenKey); this.accessRequest++; this.token = ''; this.sessionAccess.clearSession(); this.changeRequired = false; this.permissions.set([]); this.canReadStaff.set(false); this.state.set('login'); this.error.set(''); this.password.set(''); this.newPassword.set(''); this.confirmPassword.set(''); this.setPageTitle('Masuk'); }
-  protected async retryAccess(): Promise<void> { if (this.token) await this.refreshAccess(); }
+  protected logout(): void { sessionStorage.removeItem(this.tokenKey); this.accessRequest++; this.token = ''; this.sessionAccess.clearSession(); this.changeRequired = false; this.state.set('login'); this.error.set(''); this.password.set(''); this.newPassword.set(''); this.confirmPassword.set(''); this.setPageTitle('Masuk'); }
+  protected readonly verifiedUrl = signal('');
+  protected readonly retrying = signal(false);
+  protected async retryAccess(): Promise<void> {
+    if (!this.token || this.retrying()) return;
+    this.retrying.set(true);
+    try { await this.refreshAccess(); }
+    finally { this.retrying.set(false); }
+  }
   private async loadAccess(): Promise<void> {
-    const token = this.token; const requestId = ++this.accessRequest;
-    this.state.set('loading'); this.setPageTitle('Memeriksa sesi');
-    try {
-      const result = await this.request<{ permissionCodes: string[] }>('auth/access');
-      if (token !== this.token || requestId !== this.accessRequest) return;
-      this.permissions.set(result.permissionCodes ?? []); this.canReadStaff.set(this.permissions().includes('users.read')); this.sessionAccess.setPermissions(this.permissions());
-      this.state.set('app'); this.setPageTitle('Tenant Admin');
-    } catch (e) {
-      if (token !== this.token || requestId !== this.accessRequest) return;
-      if (e instanceof HttpFailure && e.status === 403) { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.setDenied(); this.state.set('denied'); this.setPageTitle('Akses ditolak'); }
-      else if (e instanceof HttpFailure && e.status === 401) this.logout();
-      else { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.clearPermissions(); this.accessError.set('Izin sesi gagal dimuat. Periksa koneksi lalu coba lagi.'); this.state.set('access-error'); this.setPageTitle('Izin gagal dimuat'); }
-    }
+    this.state.set('loading');
+    this.setPageTitle('Memeriksa sesi');
+    await this.refreshAccess();
   }
+
   private async refreshAccess(): Promise<void> {
-    const token = this.token; const requestId = ++this.accessRequest;
-    this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.clearPermissions();
+    const requestId = ++this.accessRequest;
     try {
-      const result = await this.request<{ permissionCodes: string[] }>('auth/access');
-      if (token !== this.token || requestId !== this.accessRequest || !['app', 'access-error'].includes(this.state())) return;
-      this.permissions.set(result.permissionCodes ?? []); this.canReadStaff.set(this.permissions().includes('users.read')); this.sessionAccess.setPermissions(this.permissions());
-      this.state.set('app'); this.setPageTitle('Tenant Admin');
-    } catch (e) {
-      if (token !== this.token || requestId !== this.accessRequest) return;
-      if (e instanceof HttpFailure && e.status === 401) this.logout();
-      else if (e instanceof HttpFailure && e.status === 403) { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.setDenied(); this.state.set('denied'); this.setPageTitle('Akses ditolak'); }
-      else { this.permissions.set([]); this.canReadStaff.set(false); this.sessionAccess.clearPermissions(); this.accessError.set('Izin sesi gagal dimuat. Periksa koneksi lalu coba lagi.'); this.state.set('access-error'); this.setPageTitle('Izin gagal dimuat'); }
+      const applied = await this.sessionAccess.refresh();
+      if (!applied || requestId !== this.accessRequest) return;
+      this.verifiedUrl.set(this.router.url);
+      this.state.set('app');
+      this.setPageTitle('Tenant Admin');
+    } catch (error) {
+      if (requestId !== this.accessRequest) return;
+      if (error instanceof AccessRequestFailure && error.code === 'PASSWORD_CHANGE_REQUIRED' && error.status === 403) {
+        this.changeRequired = true;
+        this.saveSession();
+        this.state.set('password');
+        this.setPageTitle('Buat password baru');
+      } else if (error instanceof AccessRequestFailure && error.status === 403) {
+        this.state.set('denied');
+        this.setPageTitle('Akses ditolak');
+      } else if (error instanceof AccessRequestFailure && error.status === 401) {
+        this.logout();
+      } else {
+        this.state.set(this.sessionAccess.hasSnapshot() ? 'app' : 'access-error');
+        this.setPageTitle('Izin gagal dimuat');
+      }
     }
   }
+
   private async request<T>(path: string, options: { method?: string; body?: string; auth?: boolean } = {}): Promise<T> { let response: Response; try { response = await fetch(`${this.prefix}/api/v1/${path}`, { method: options.method ?? 'GET', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...((options.auth ?? true) && this.token ? { Authorization: `Bearer ${this.token}` } : {}) }, body: options.body, cache: 'no-store' }); } catch { throw new Error('NETWORK'); } if (response.status === 401) { if (!path.endsWith('auth/login')) this.logout(); throw new HttpFailure(401); } if (!response.ok) throw new HttpFailure(response.status); if (response.status === 204) return undefined as T; const envelope = await response.json() as Envelope<T>; return envelope.data; }
   private isServiceFailure(error: unknown): boolean { return error instanceof Error && (error.message === 'NETWORK' || error instanceof HttpFailure && error.status >= 500); }
   private setPageTitle(title: string): void { this.pageTitle.setTitle(`${title} | Dagantara`); }

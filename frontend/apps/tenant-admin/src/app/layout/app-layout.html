@@ -1,4 +1,4 @@
-<a class="skip-link" href="#app-main">Ke konten utama</a>
+<a class="skip-link" href="#app-main" (click)="$event.preventDefault(); pageContent.focus()">Ke konten utama</a>
 
 <div class="app-layout" [class.compact]="compact() && !isMobile()">
   @if (isMobile()) {
@@ -27,12 +27,12 @@
           @if (context.group) {
             <span class="breadcrumb-group">{{ context.group }}</span><app-icon name="chevron" />
           }
-          @if (context.product) {
+          @if (context.product && !offline()) {
             <a [routerLink]="routeTo(context.page.path)">{{ context.page.label }}</a><app-icon name="chevron" />
           }
           <span class="breadcrumb-current" aria-current="page">{{ title() }}</span>
         </nav>
-        @if (context.product) {
+        @if (context.product && !offline()) {
           <a class="header-action" [routerLink]="routeTo(productsPage.path)">
             <app-icon name="back" /><span>Daftar Produk</span>
           </a>
@@ -47,18 +47,30 @@
     </header>
 
     <main #pageContent id="app-main" class="page" tabindex="-1">
-      @if (title(); as pageTitle) {
-        @if (active()?.page?.path !== 'tim-akses/staf' && active()?.page?.path !== 'tim-akses/role') { <h1>{{ pageTitle }}</h1> }
+      @if (sessionAccess.permissionState() === 'unknown') { <p role="status">Memeriksa akses…</p> }
+      @if (offline()) {
+        <admin-access-recovery [busy]="retrying()" (retry)="retryAccess.emit()" />
+      } @else if (sessionAccess.permissionState() === 'denied') {
+        <h1>Akses ditolak</h1>
+      } @else if (canKeepPage() && active(); as context) {
+        <div [hidden]="sessionAccess.permissionState() !== 'ready'">
+        @if (hasPageAccess(context.page.path)) {
+          <span class="page-icon" aria-hidden="true"><app-icon [name]="pageIcon()" /></span>
+          @if (title() && !context.page.path.startsWith('tim-akses/')) { <h1>{{ title() }}</h1> }
+          <ng-content />
+          <router-outlet />
+        } @else {
+          <h1>Akses ditolak</h1><p role="alert">Anda tidak memiliki izin untuk membuka halaman ini.</p>
+        }
+        </div>
       }
-      <ng-content />
-      <router-outlet />
     </main>
   </div>
 </div>
 
 <ng-template #sidebar let-mode>
   <div class="store">
-    <span class="store-mark" aria-hidden="true">{{ storeName.slice(0, 2).toLocaleUpperCase() }}</span>
+    <span class="store-mark" aria-hidden="true"><app-icon name="store" /></span>
     <div class="store-name"><strong>{{ storeName }}</strong><span>Tenant Admin</span></div>
     @if (mode === 'mobile') {
       <button type="button" class="icon-button drawer-close" aria-label="Tutup menu" autofocus (click)="closeDrawer()">
@@ -75,12 +87,12 @@
   @if (mode !== 'compact') {
     <label class="menu-search">
       <app-icon name="search" />
-      <input type="search" aria-label="Cari menu" placeholder="Cari menu" [value]="menuSearch()"
+      <input [disabled]="offline()" type="search" aria-label="Cari menu" placeholder="Cari menu" [value]="menuSearch()"
         (input)="menuSearch.set($event.target.value)">
     </label>
   }
 
-  <nav class="sidebar-nav" aria-label="Navigasi toko">
+  <nav [attr.inert]="offline() ? '' : null" [attr.aria-disabled]="offline() || null" class="sidebar-nav" aria-label="Navigasi toko">
     @if (mode !== 'compact' && menuQuery()) {
       @for (page of menuResults(); track page.path) {
         <a class="nav-item search-result" [class.active-indicator]="active()?.page?.path === page.path"
@@ -93,8 +105,11 @@
         <p class="empty-menu" role="status">Menu tidak ditemukan.</p>
       }
     } @else {
-      <p class="section-label">Operasional</p>
-      @for (group of visibleNavigation; track group.label; let index = $index) {
+
+      @for (group of visibleNavigation(); track group.label; let index = $index) {
+        @if (index === 0 && group.icon !== 'team') {
+          <p class="section-label">Operasional</p>
+        }
         @if (group.icon === 'team') {
           <p class="section-label section-start">Pengelolaan</p>
         }
@@ -124,6 +139,7 @@
           </div>
         </div>
       }
+      @if (hasPageAccess(settingsPage.path)) {
       <div class="nav-group">
         <a class="nav-item settings-link" [class.active-indicator]="active()?.page?.path === settingsPage.path"
           [attr.aria-current]="active()?.page?.path === settingsPage.path ? 'page' : null"
@@ -134,6 +150,7 @@
           <span class="rail-tooltip" aria-hidden="true">{{ settingsPage.label }}</span>
         }
       </div>
+      }
     }
   </nav>
 

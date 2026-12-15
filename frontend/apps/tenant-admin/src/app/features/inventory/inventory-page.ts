@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccessRequestFailure, TenantAdminAccess } from '../../core/tenant-admin-access';
@@ -72,7 +73,7 @@ export class InventoryPage {
 
   constructor() {
     this.syncRoute();
-    this.router.events.subscribe(() => this.syncRoute());
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(() => this.syncRoute());
     effect(() => {
       const permissionState = this.access.permissionState();
       if (permissionState === 'ready') untracked(() => void this.loadForRoute());

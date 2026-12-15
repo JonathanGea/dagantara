@@ -1,10 +1,11 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, Input, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Input, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
 import type { PreviewProduct } from '../features/product-management/product-preview';
-import { Icon } from './icon';
+import { AccessRecovery } from '../../../../../shared/admin/access-recovery';
+import { Icon } from '../../../../../shared/admin/icon';
 import { navigation, productsPage, settingsPage, NavigationPage } from './navigation';
 import { TenantAdminAccess } from '../core/tenant-admin-access';
 
@@ -25,7 +26,7 @@ const searchablePages = [
 
 @Component({
   selector: 'app-layout',
-  imports: [NgTemplateOutlet, RouterLink, RouterOutlet, Icon],
+  imports: [NgTemplateOutlet, RouterLink, RouterOutlet, Icon, AccessRecovery],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.css',
   host: {
@@ -37,7 +38,7 @@ export class AppLayout {
   @Input() storeName = 'Toko';
   @Input() accountName = 'Pengguna';
   private readonly router = inject(Router);
-  private readonly sessionAccess = inject(TenantAdminAccess);
+  protected readonly sessionAccess = inject(TenantAdminAccess);
   private readonly document = inject(DOCUMENT);
   private readonly browser = this.document.defaultView!;
   private readonly mobileQuery = this.browser.matchMedia('(max-width: 760px)');
@@ -47,11 +48,18 @@ export class AppLayout {
   private readonly sidebarToggle = viewChild<ElementRef<HTMLButtonElement>>('sidebarToggle');
   private popoverTrigger?: HTMLButtonElement;
 
-  protected readonly navigation = navigation;
-  protected get visibleNavigation(): typeof navigation {
-    return navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
-      .filter((group) => group.pages.length > 0) as unknown as typeof navigation;
+  readonly verifiedUrl = input.required<string>();
+  protected canKeepPage(): boolean {
+    return this.sessionAccess.permissionState() === 'ready' || this.verifiedUrl() === this.router.url;
   }
+  readonly retryAccess = output<void>();
+  readonly retrying = input(false);
+  protected readonly offline = computed(() => this.sessionAccess.permissionState() === 'unavailable');
+  protected readonly navigation = navigation;
+  protected readonly visibleNavigation = computed(() =>
+    navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
+      .filter((group) => group.pages.length > 0),
+  );
   protected readonly productsPage = productsPage;
   protected readonly settingsPage = settingsPage;
   protected readonly theme = signal(this.readThemePreference());
@@ -71,6 +79,9 @@ export class AppLayout {
     searchablePages.filter((page) => this.hasPageAccess(page.path) && `${page.label} ${page.group}`.toLowerCase().includes(this.menuQuery())),
   );
   protected readonly title = computed(() => this.active()?.product?.name ?? this.active()?.page.label ?? '');
+  protected readonly pageIcon = computed(() =>
+    navigation.find((group) => group.label === this.active()?.group)?.icon ?? 'settings',
+  );
   protected readonly sidebarLabel = computed(() =>
     this.compact() ? 'Lebarkan sidebar' : 'Ringkas sidebar',
   );
@@ -190,12 +201,12 @@ export class AppLayout {
     return this.accountName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase() ?? '').join('') || 'U';
   }
 
-  private hasPageAccess(path: string): boolean {
-    if (path.startsWith('katalog/')) return this.sessionAccess.hasPermission('catalog.read');
-    if (path.startsWith('inventaris/')) return this.sessionAccess.hasPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
-    if (path === 'tim-akses/staf') return this.sessionAccess.hasPermission('users.read') || (this.sessionAccess.hasPermission('users.create') && this.sessionAccess.hasPermission('users.role.assign'));
-    if (path === 'tim-akses/role') return this.sessionAccess.hasPermission('users.role.assign') || this.sessionAccess.hasPermission('roles.create') || this.sessionAccess.hasPermission('roles.permissions.update');
-    return path === settingsPage.path && this.sessionAccess.hasPermission('store_settings.manage');
+  protected hasPageAccess(path: string): boolean {
+    if (path.startsWith('katalog/')) return this.sessionAccess.hasNavigationPermission('catalog.read');
+    if (path.startsWith('inventaris/')) return this.sessionAccess.hasNavigationPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
+    if (path === 'tim-akses/staf') return this.sessionAccess.hasNavigationPermission('users.read') || (this.sessionAccess.hasNavigationPermission('users.create') && this.sessionAccess.hasNavigationPermission('users.role.assign'));
+    if (path === 'tim-akses/role') return this.sessionAccess.hasNavigationPermission('users.role.assign') || this.sessionAccess.hasNavigationPermission('roles.create') || this.sessionAccess.hasNavigationPermission('roles.permissions.update');
+    return path === settingsPage.path && this.sessionAccess.hasNavigationPermission('store_settings.manage');
   }
 
   protected showGroup(group: string, mode: string): boolean {

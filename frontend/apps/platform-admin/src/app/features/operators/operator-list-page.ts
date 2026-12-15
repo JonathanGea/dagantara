@@ -1,17 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-access';
-import { PlatformShell } from '../../layout/platform-shell';
 
 interface Operator { id: string; username: string; roleId: string; roleCode: string; status: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED'; initialPlatformAdmin: boolean; }
 interface Pagination { page: number; size: number; totalElements: number; totalPages: number; first: boolean; last: boolean; }
 
 @Component({
   standalone: true,
-  imports: [PlatformShell, RouterLink],
+  imports: [RouterLink],
   template: `
-    <pa-shell [username]="access.username()">
-      <section class="page-heading"><div><p class="eyebrow">Platform / Operator</p><h1>Operator platform</h1><p class="description">Akun internal Dagantara. Daftar ini hanya mencakup operator platform.</p></div></section>
+      <section class="page-heading"><div><h1>Operator platform</h1><p class="description">Akun internal Dagantara. Daftar ini hanya mencakup operator platform.</p></div></section>
       <section class="table-card" aria-labelledby="operators-title">
         <div class="card-heading"><div><h2 id="operators-title">Daftar operator</h2><p>{{ totalLabel() }}</p></div><button class="quiet-button" [disabled]="busy()" (click)="load(page())">Muat ulang</button></div>
         @if (busy() && !hasLoaded()) {
@@ -33,7 +31,6 @@ interface Pagination { page: number; size: number; totalElements: number; totalP
         @if (busy() && hasLoaded() && !error()) { <p class="updating" role="status">Memperbarui daftar operator…</p> }
         <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
       </section>
-    </pa-shell>
   `,
   styleUrl: './operator-pages.css',
 })

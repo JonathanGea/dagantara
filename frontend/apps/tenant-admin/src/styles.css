@@ -1,8 +1,9 @@
 @import "tailwindcss" source("./");
+@import "../../../shared/admin/workspace.css";
 @import "./theme.css";
 
 :root {
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--admin-font);
   background: var(--color-surface);
 }
 

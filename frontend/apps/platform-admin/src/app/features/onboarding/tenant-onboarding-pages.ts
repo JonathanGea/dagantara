@@ -1,7 +1,6 @@
 import { Component, ElementRef, effect, forwardRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AccessFailure, PlatformAdminAccess } from '../../core/platform-admin-access';
-import { PlatformShell } from '../../layout/platform-shell';
 
 type ApplicationStatus = 'IN_REVIEW' | 'CLOSED' | 'PROVISIONED';
 interface TenantApplication { id: string; storeName: string; phoneNumber: string; proposedDomain: string; status: ApplicationStatus; tenantId: string | null; }
@@ -83,10 +82,9 @@ export class PublicTenantApplicationPage {
 }
 
 @Component({
-  standalone: true, imports: [PlatformShell, RouterLink],
+  standalone: true, imports: [RouterLink],
   template: `
-    <pa-shell [username]="access.username()">
-      <section class="page-heading"><div><p class="eyebrow">Platform / Toko</p><h1>Pengajuan toko</h1><p class="description">Tinjau pengajuan publik atau mulai penyiapan toko bersama pemilik.</p></div><a class="primary-link" routerLink="/pengajuan-toko/onboarding-langsung">Onboarding langsung</a></section>
+      <section class="page-heading"><div><h1>Pengajuan toko</h1><p class="description">Tinjau pengajuan publik atau mulai penyiapan toko bersama pemilik.</p></div><a class="primary-link" routerLink="/pengajuan-toko/onboarding-langsung">Onboarding langsung</a></section>
       <section class="table-card" aria-labelledby="applications-title"><div class="card-heading"><div><h2 id="applications-title">Daftar pengajuan toko</h2><p>{{ totalLabel() }}</p></div><button class="quiet-button" [disabled]="busy()" (click)="load(page())">Muat ulang</button></div>
         @if(busy()&&!loaded()){<div class="loading" role="status" aria-label="Memuat pengajuan"><span></span><span></span><span></span></div>}
         @else if(error()){<div class="state-panel" role="alert"><strong>Daftar pengajuan gagal dimuat</strong><p>{{error()}}</p><button class="primary-button" [disabled]="busy()" (click)="load(page())">Coba lagi</button></div>}
@@ -96,7 +94,6 @@ export class PublicTenantApplicationPage {
         @if(busy()&&loaded()&&!error()){<p class="updating" role="status">Memperbarui daftar pengajuan…</p>}
         <p class="sr-only" role="status" aria-live="polite">{{announcement()}}</p>
       </section>
-    </pa-shell>
   `, styleUrl: './tenant-onboarding.css',
 })
 export class TenantApplicationListPage {
@@ -117,12 +114,10 @@ export class TenantApplicationListPage {
 }
 
 @Component({
-  standalone: true, imports: [PlatformShell, RouterLink, forwardRef(() => TenantProvisioningForm), forwardRef(() => ProvisioningResultPanel)],
+  standalone: true, imports: [RouterLink, forwardRef(() => TenantProvisioningForm), forwardRef(() => ProvisioningResultPanel)],
   template: `
-    <pa-shell [username]="access.username()">
       @if (credential(); as result) { <app-provisioning-result [credential]="result" (finished)="finish()" /> }
-      @else { <a class="back-link" routerLink="/pengajuan-toko">← Kembali ke pengajuan</a><section class="page-heading"><div><p class="eyebrow">Platform / Pengajuan toko</p><h1>Onboarding langsung</h1><p class="description">Siapkan toko setelah nama toko, nomor HP, dan URL login disepakati dengan pemilik.</p></div></section><app-tenant-provisioning-form [direct]="true" (completed)="credential.set($event)" (cancelled)="finish()" /> }
-    </pa-shell>
+      @else { <a class="back-link" routerLink="/pengajuan-toko">← Kembali ke pengajuan</a><section class="page-heading"><div><h1>Onboarding langsung</h1><p class="description">Siapkan toko setelah nama toko, nomor HP, dan URL login disepakati dengan pemilik.</p></div></section><app-tenant-provisioning-form [direct]="true" (completed)="credential.set($event)" (cancelled)="finish()" /> }
   `, styleUrl: './tenant-onboarding.css',
 })
 export class TenantProvisioningPage {
@@ -131,16 +126,15 @@ export class TenantProvisioningPage {
 }
 
 @Component({
-  standalone: true, imports: [PlatformShell, RouterLink, forwardRef(() => TenantProvisioningForm), forwardRef(() => ProvisioningResultPanel)],
+  standalone: true, imports: [RouterLink, forwardRef(() => TenantProvisioningForm), forwardRef(() => ProvisioningResultPanel)],
   template: `
-    <pa-shell [username]="access.username()">
       @if (credential(); as result) { <app-provisioning-result [credential]="result" (finished)="finishProvisioning()" /> }
       @else if (busy()) { <p class="detail-loading" role="status">Memuat detail…</p> }
       @else if (error() === 'NOT_FOUND') { <section class="state-panel"><h1>Pengajuan tidak ditemukan</h1><p>Periksa tautan atau kembali ke daftar pengajuan.</p><a class="primary-link" [routerLink]="backUrl()" [queryParams]="backParams()">Kembali ke pengajuan</a></section> }
       @else if (loadError()) { <section class="state-panel" role="alert"><strong>Detail pengajuan gagal dimuat</strong><p>{{loadError()}}</p><button class="primary-button" (click)="load()">Coba lagi</button></section> }
       @else if (application(); as item) {
         <a class="back-link" [routerLink]="backUrl()" [queryParams]="backParams()">← Kembali ke pengajuan</a>
-        <section class="page-heading"><div><p class="eyebrow">Platform / Pengajuan toko</p><h1>{{item.storeName}}</h1><p class="description"><span class="status-pill" [class.status-closed]="item.status==='CLOSED'" [class.status-done]="item.status==='PROVISIONED'">{{label(item.status)}}</span></p></div></section>
+        <section class="page-heading"><div><h1>{{item.storeName}}</h1><p class="description"><span class="status-pill" [class.status-closed]="item.status==='CLOSED'" [class.status-done]="item.status==='PROVISIONED'">{{label(item.status)}}</span></p></div></section>
         @if(showProvisioning()){ <app-tenant-provisioning-form [application]="item" (completed)="provisioned($event)" (cancelled)="provisioningCancelled()" /> }
         @else {<div class="detail-layout"><section class="detail-card"><h2>Informasi pengajuan</h2><dl><div><dt>Nomor pengajuan</dt><dd>{{item.id}}</dd></div><div><dt>Nama toko</dt><dd>{{item.storeName}}</dd></div><div><dt>Nomor HP</dt><dd>{{item.phoneNumber}}</dd></div><div><dt>Usulan domain</dt><dd class="breakable">{{item.proposedDomain}}</dd></div>@if(item.tenantId){<div><dt>ID tenant</dt><dd>{{item.tenantId}}</dd></div>}</dl>@if(item.status==='IN_REVIEW'){<p class="hint">Hubungi calon pemilik melalui nomor HP untuk menyepakati alamat final. Pengajuan ini belum memberi akses toko.</p>}</section>
           @if(item.status==='IN_REVIEW'){<section class="detail-card detail-actions"><h2>Tindakan</h2>
@@ -150,7 +144,6 @@ export class TenantProvisioningPage {
         @if(actionError()){<p class="error-panel" role="alert">{{actionError()}}</p>}
       }
       <dialog #closeDialog class="confirm-dialog" (close)="restoreCloseFocus()"><form method="dialog"><h2>Tutup pengajuan?</h2><p>Pengajuan <strong>{{application()?.storeName}}</strong> akan ditutup dan tidak bisa diproses menjadi toko.</p>@if(closeError()){<p class="field-error" role="alert">{{closeError()}}</p>}<div class="actions"><button class="secondary-button" (click)="dismissClose()">Batal</button><button type="button" class="danger-button" [disabled]="saving()" (click)="confirmClose()">{{saving()?'Menutup…':'Tutup pengajuan'}}</button></div></form></dialog>
-    </pa-shell>
   `, styleUrl: './tenant-onboarding.css',
 })
 export class TenantApplicationDetailPage {
