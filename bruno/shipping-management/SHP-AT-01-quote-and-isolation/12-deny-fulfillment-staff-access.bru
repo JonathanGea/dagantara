@@ -1,0 +1,26 @@
+meta {
+  name: SHP-AT-07 Tolak staf tanpa izin fulfillment
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{limitedShippingToken}}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Staf tanpa shipping.fulfill tidak dapat membaca alamat atau item order", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

@@ -10,9 +10,16 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +56,8 @@ class ShippingPostgresTest {
     private final String password = UUID.randomUUID().toString();
     private final UUID tenantA = UUID.randomUUID();
     private final UUID tenantB = UUID.randomUUID();
+    private final UUID orderId = UUID.randomUUID();
+    private final String guestAccess = UUID.randomUUID().toString() + UUID.randomUUID();
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper();
     private JdbcClient admin;
@@ -73,11 +82,12 @@ class ShippingPostgresTest {
                 "04-tenant-accounts", "05-help-center-recovery", "06-product-catalog", "07-product-media",
                 "08-inventory-receipts", "09-inventory-corrections", "10-store-settings",
                 "11-store-settings-logo", "12-tenant-management", "13-cart-management",
-                "14-shipping-management");
+                "14-shipping-management", "16-order-management");
         var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
         tx.executeWithoutResult(status -> {
             insertTenant(tenantA, "a", "owner-a");
             insertTenant(tenantB, "b", "owner-b");
+            insertOrder();
         });
 
         byte[] key = new byte[32];
@@ -105,6 +115,10 @@ class ShippingPostgresTest {
                 .param("a", tenantA).param("b", tenantB).update();
         db.sql("DELETE FROM shipping_origins WHERE tenant_id IN (:a, :b)")
                 .param("a", tenantA).param("b", tenantB).update();
+        db.sql("DELETE FROM order_history WHERE tenant_id = :tenant AND order_id = :order")
+                .param("tenant", tenantA).param("order", orderId).update();
+        db.sql("UPDATE orders SET transaction_status = 'PAID', fulfillment_status = 'READY_TO_SHIP', carrier = NULL, tracking_number = NULL WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).update();
     }
 
     @Test
@@ -115,6 +129,13 @@ class ShippingPostgresTest {
                 {"detail":"Jalan Melati 1","province":"JAWA BARAT","city":"Bogor",
                  "district":"Bogor Tengah","postalCode":"16121","village":null,"landmark":null}
                 """).statusCode());
+        assertFalse(quote().path("available").asBoolean());
+        var incomplete = send(HttpRequest.newBuilder(URI.create(origin + "/shp-a/api/v1/storefront/shipping/quote"))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("""
+                        {"destination":{"detail":"Jl. Mawar","province":"Jawa Barat","city":" ",
+                         "district":"Coblong","postalCode":"40132"}}
+                        """)), null);
+        assertEquals(400, incomplete.statusCode());
         assertEquals(200, put(API + "/rates", tokenA,
                 "{\"province\":\" Jawa Barat \",\"city\":\"Bandung\",\"feeIdr\":0}").statusCode());
         JsonNode quoted = quote();
@@ -126,10 +147,21 @@ class ShippingPostgresTest {
         assertEquals("Jalan Mawar 8", quoted.path("quote").path("destination").path("detail").asText());
 
         assertEquals(200, put(API + "/rates", tokenA,
+                "{\"province\":\"Jawa Tengah\",\"city\":\"Bandung\",\"feeIdr\":7000}").statusCode());
+        JsonNode otherProvince = quote(DESTINATION.replace("jawa barat", "Jawa Tengah"));
+        assertTrue(otherProvince.path("available").asBoolean());
+        assertEquals(7000, otherProvince.path("quote").path("feeIdr").asLong());
+
+        assertEquals(200, put(API + "/rates", tokenA,
                 "{\"province\":\"JAWA BARAT\",\"city\":\"BANDUNG\",\"feeIdr\":12345}").statusCode());
         assertEquals(12345, quote().path("quote").path("feeIdr").asLong());
+        assertEquals(200, put(API + "/origin", tokenA, """
+                {"detail":"Jl. Baru 99","province":"Jawa Barat","city":"Bogor",
+                 "district":"Bogor Tengah","postalCode":"16121","village":null,"landmark":null}
+                """).statusCode());
+        assertEquals("Jl. Baru 99", quote().path("quote").path("origin").path("detail").asText());
         assertFalse(quote("""
-                {"detail":"x","province":"Jawa Tengah","city":"Bandung","district":"x","postalCode":"1"}
+                {"detail":"x","province":"Jawa Timur","city":"Bandung","district":"x","postalCode":"1"}
                 """).path("available").asBoolean());
     }
 
@@ -141,6 +173,7 @@ class ShippingPostgresTest {
         for (String invalid : new String[]{
                 "{\"province\":\"Jawa Barat\",\"city\":\"Bandung\",\"feeIdr\":-1}",
                 "{\"province\":\"Jawa Barat\",\"city\":\"Bandung\",\"feeIdr\":1.5}",
+                "{\"province\":\"Jawa Barat\",\"city\":\"Bandung\",\"feeIdr\":9223372036854775808}",
                 "{\"province\":\" \",\"city\":\"Bandung\",\"feeIdr\":4}"}) {
             assertEquals(400, put(API + "/rates", tokenA, invalid).statusCode());
             assertEquals(5, data(get(API + "/rates", tokenA), 200).get(0).path("feeIdr").asLong());
@@ -166,28 +199,65 @@ class ShippingPostgresTest {
 
     @Test
     @Order(4)
-    void runsShippingAcceptanceCollectionWithBruno() throws Exception {
-        Path reports = Path.of(System.getProperty("java.io.tmpdir"), "Dagantara", "Bruno-Reports");
-        Files.createDirectories(reports);
-        Path report = reports.resolve("shipping-SHP-AT-01.html");
-        ProcessBuilder command = new ProcessBuilder("cmd.exe", "/c", "npx.cmd", "--yes", "@usebruno/cli", "run",
-                "shipping-management/SHP-AT-01-quote-and-isolation", "--env", "Local", "--env-var",
-                "baseUrl=" + origin, "--reporter-html", report.toString(), "--reporter-skip-all-headers",
-                "--reporter-skip-body", "--bail")
-                .directory(Path.of("..", "bruno").toAbsolutePath().normalize().toFile())
-                .redirectErrorStream(true);
-        command.environment().put("DAGANTARA_TEST_SHIPPING_USERNAME", "owner-a");
-        command.environment().put("DAGANTARA_TEST_SHIPPING_PASSWORD", password);
-        command.environment().put("DAGANTARA_TEST_SHIPPING_OTHER_USERNAME", "owner-b");
-        command.environment().put("DAGANTARA_TEST_SHIPPING_OTHER_PASSWORD", password);
-        command.environment().put("DAGANTARA_TEST_SHIPPING_LIMITED_USERNAME", "limited-a");
-        command.environment().put("DAGANTARA_TEST_SHIPPING_LIMITED_PASSWORD", password);
-        Process process = command.start();
-        process.getOutputStream().close();
-        process.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
-        assertTrue(process.waitFor(120, TimeUnit.SECONDS), "Bruno CLI timed out");
-        assertEquals(0, process.exitValue(), "Bruno acceptance collection failed; see HTML report in " + report);
-        assertTrue(Files.isRegularFile(report), "Bruno HTML report was not created");
+    void shpAt05And07RejectsInvalidFulfillmentAndDoesNotChangeOrder() throws Exception {
+        db.sql("UPDATE orders SET transaction_status = 'PENDING_PAYMENT', fulfillment_status = NULL WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).update();
+        assertEquals(409, post("/shp-a/api/v1/orders/" + orderId + "/fulfillment/dispatch", tokenA,
+                "{\"courierName\":\"Kurir Uji\",\"trackingNumber\":\"TRK-1\"}").statusCode());
+        assertEquals("PENDING_PAYMENT", db.sql("SELECT transaction_status FROM orders WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).query(String.class).single());
+        db.sql("UPDATE orders SET transaction_status = 'PAID', fulfillment_status = 'READY_TO_SHIP' WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).update();
+
+        assertEquals(409, post("/shp-a/api/v1/orders/" + orderId + "/fulfillment/receive", tokenA, "{}").statusCode());
+        assertEquals(403, get("/shp-a/api/v1/orders/" + orderId + "/fulfillment", limitedToken).statusCode());
+        assertEquals(403, get("/shp-a/api/v1/orders/" + orderId + "/fulfillment", tokenB).statusCode());
+        assertEquals(404, get("/shp-a/api/v1/orders/" + UUID.randomUUID() + "/fulfillment/guest", null).statusCode());
+        assertEquals(0, orderHistoryCount());
+        assertEquals("READY_TO_SHIP", orderFulfillmentStatus());
+    }
+
+    @Test
+    @Order(5)
+    void shpAt05AllowsDispatchWithoutTrackingNumber() throws Exception {
+        var dispatched = data(post("/shp-a/api/v1/orders/" + orderId + "/fulfillment/dispatch", tokenA,
+                "{\"courierName\":\"Kurir Reguler\"}"), 200);
+        assertEquals("SHIPPED", dispatched.path("fulfillmentStatus").asText());
+        assertTrue(dispatched.path("trackingNumber").isNull());
+        var received = data(post("/shp-a/api/v1/orders/" + orderId + "/fulfillment/receive", tokenA, "{}"), 200);
+        assertEquals("RECEIVED", received.path("fulfillmentStatus").asText());
+        assertEquals(2, orderHistoryCount());
+    }
+
+    @Test
+    @Order(6)
+    void shpAt06ConcurrentDispatchAndReceiveCreateSingleHistoryEntry() {
+        var dispatchRequests = IntStream.range(0, 8).mapToObj(index -> sendAsync(
+                "/shp-a/api/v1/orders/" + orderId + "/fulfillment/dispatch", tokenA,
+                "{\"courierName\":\"Kurir Reguler\",\"trackingNumber\":\"SHP-CONCURRENT-01\"}")).toList();
+        for (var response : dispatchRequests) assertEquals(200, response.join().statusCode());
+        assertEquals(1, orderHistoryCount());
+
+        var receiveRequests = IntStream.range(0, 8).mapToObj(index -> sendAsync(
+                "/shp-a/api/v1/orders/" + orderId + "/fulfillment/receive", tokenA, "{}")).toList();
+        for (var response : receiveRequests) assertEquals(200, response.join().statusCode());
+        assertEquals(2, orderHistoryCount());
+        assertEquals("RECEIVED", orderFulfillmentStatus());
+        assertEquals("PAID", db.sql("SELECT transaction_status FROM orders WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).query(String.class).single());
+    }
+
+    @Test
+    @Order(7)
+    @EnabledIfEnvironmentVariable(named = "SHP_BRUNO_NODE", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "SHP_BRUNO_CLI", matches = ".+")
+    void shpAt05And07ExecutesFulfillmentActionsForBruno() throws Exception {
+        runBruno();
+        assertEquals("PAID", db.sql("SELECT transaction_status FROM orders WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).query(String.class).single());
+        assertEquals("RECEIVED", orderFulfillmentStatus());
+        assertEquals(2, orderHistoryCount());
+        assertEquals(0, rows("orders", tenantB));
     }
 
     private JsonNode quote() throws Exception { return quote(DESTINATION); }
@@ -214,6 +284,56 @@ class ShippingPostgresTest {
         return send(HttpRequest.newBuilder(URI.create(origin + path)).GET(), token);
     }
 
+    private HttpResponse<String> post(String path, String token, String body) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(origin + path)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)), token);
+    }
+
+    private CompletableFuture<HttpResponse<String>> sendAsync(String path, String token, String body) {
+        return http.sendAsync(HttpRequest.newBuilder(URI.create(origin + path))
+                .header("Content-Type", "application/json").header("Authorization", "Bearer " + token)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private void runBruno() throws Exception {
+        Path reports = Path.of(System.getProperty("java.io.tmpdir"), "Dagantara", "Bruno-Reports");
+        Files.createDirectories(reports);
+        Path report = reports.resolve("shipping-SHP-AT-01.html");
+        Path cliLog = reports.resolve("shipping-SHP-AT-01-cli.log");
+        ProcessBuilder command = new ProcessBuilder(System.getenv("SHP_BRUNO_NODE"),
+                System.getenv("SHP_BRUNO_CLI"), "run", "shipping-management/SHP-AT-01-quote-and-isolation",
+                "--env", "Local", "--env-var", "baseUrl=" + origin, "--reporter-html", report.toString(),
+                "--reporter-skip-all-headers", "--reporter-skip-body", "--bail")
+                .directory(Path.of("..", "bruno").toAbsolutePath().normalize().toFile())
+                .redirectErrorStream(true).redirectOutput(cliLog.toFile());
+        command.environment().put("DAGANTARA_TEST_SHIPPING_USERNAME", "owner-a");
+        command.environment().put("DAGANTARA_TEST_SHIPPING_PASSWORD", password);
+        command.environment().put("DAGANTARA_TEST_SHIPPING_OTHER_USERNAME", "owner-b");
+        command.environment().put("DAGANTARA_TEST_SHIPPING_OTHER_PASSWORD", password);
+        command.environment().put("DAGANTARA_TEST_SHIPPING_LIMITED_USERNAME", "limited-a");
+        command.environment().put("DAGANTARA_TEST_SHIPPING_LIMITED_PASSWORD", password);
+        command.environment().put("DAGANTARA_TEST_SHIPPING_ORDER_ID", orderId.toString());
+        command.environment().put("DAGANTARA_TEST_SHIPPING_ORDER_ACCESS", guestAccess);
+        Process process = command.start();
+        if (!process.waitFor(120, TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            assertTrue(false, "Bruno CLI timed out; see log " + cliLog);
+        }
+        assertEquals(0, process.exitValue(), "Bruno acceptance collection failed; see report " + report
+                + " and CLI log " + cliLog);
+        assertTrue(Files.isRegularFile(report), "Bruno HTML report was not created");
+    }
+
+    private int orderHistoryCount() {
+        return db.sql("SELECT count(*) FROM order_history WHERE tenant_id = :tenant AND order_id = :order")
+                .param("tenant", tenantA).param("order", orderId).query(Integer.class).single();
+    }
+
+    private String orderFulfillmentStatus() {
+        return db.sql("SELECT fulfillment_status FROM orders WHERE tenant_id = :tenant AND id = :order")
+                .param("tenant", tenantA).param("order", orderId).query(String.class).single();
+    }
+
     private HttpResponse<String> send(HttpRequest.Builder builder, String token) throws Exception {
         if (token != null) builder.header("Authorization", "Bearer " + token);
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
@@ -238,7 +358,7 @@ class ShippingPostgresTest {
                 .param("role", role).param("tenant", tenant).update();
         db.sql("""
                 INSERT INTO role_permissions (role_id, permission_id)
-                SELECT :role, id FROM permissions WHERE code IN ('shipping.manage', 'shipping.fulfill')
+                SELECT :role, id FROM permissions WHERE code IN ('shipping.manage', 'shipping.fulfill', 'orders.read')
                 """).param("role", role).update();
         db.sql("INSERT INTO users (id, tenant_id, role_id, username, password_hash) VALUES (:id, :tenant, :role, :username, :hash)")
                 .param("id", account).param("tenant", tenant).param("role", role).param("username", username)
@@ -252,6 +372,34 @@ class ShippingPostgresTest {
                 .param("hash", new BCryptPasswordEncoder(4).encode(password)).update();
         db.sql("INSERT INTO tenant_domains (hostname, shop_path, tenant_id) VALUES ('localhost', :path, :tenant)")
                 .param("path", "/shp-" + slug).param("tenant", tenant).update();
+    }
+
+    private void insertOrder() {
+        byte[] guestHash = digest(guestAccess);
+        Instant created = Instant.now();
+        db.sql("""
+                INSERT INTO orders (tenant_id,id,order_number,created_at,transaction_status,fulfillment_status,
+                    guest_token_hash,buyer_name,buyer_phone,buyer_email,currency,subtotal_idr,shipping_method,
+                    shipping_fee_idr,total_idr,payment_method,transfer_instructions,reservation_expires_at)
+                VALUES (:tenant,:id,'SHP-TEST-01',:created,'PAID','READY_TO_SHIP',:guest,'Pembeli Uji',
+                    '+6281100000000','buyer@example.test','IDR',10000,'REGULAR',15000,25000,
+                    'BANK_TRANSFER','{}'::jsonb,:expires)
+                """).param("tenant", tenantA).param("id", orderId).param("created", Timestamp.from(created))
+                .param("guest", guestHash).param("expires", Timestamp.from(created.plus(24, ChronoUnit.HOURS))).update();
+        db.sql("""
+                INSERT INTO order_addresses (tenant_id,order_id,address_type,detail,province,city,district,postal_code,village,landmark)
+                VALUES (:tenant,:order,'ORIGIN','Jl. Melati 1','Jawa Barat','Bogor','Bogor Tengah','16121','Pabaton','Taman'),
+                       (:tenant,:order,'DESTINATION','Jl. Mawar 8','Jawa Barat','Bandung','Coblong','40132','Dago','Taman')
+                """).param("tenant", tenantA).param("order", orderId).update();
+        db.sql("""
+                INSERT INTO order_items (tenant_id,order_id,line_number,variant_id,product_name,variant_name,sku,quantity,currency,unit_price_idr,subtotal_idr)
+                VALUES (:tenant,:order,1,:variant,'Produk Uji','Merah','SHP-TEST-SKU',1,'IDR',10000,10000)
+                """).param("tenant", tenantA).param("order", orderId).param("variant", UUID.randomUUID()).update();
+    }
+
+    private static byte[] digest(String token) {
+        try { return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)); }
+        catch (Exception exception) { throw new IllegalStateException(exception); }
     }
 
     private static void migrations(DriverManagerDataSource source, String... names) {

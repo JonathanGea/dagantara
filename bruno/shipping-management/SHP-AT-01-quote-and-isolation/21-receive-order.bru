@@ -1,0 +1,35 @@
+meta {
+  name: SHP-AT-05 Konfirmasi paket diterima
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/receive
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Order beralih ke RECEIVED tanpa mengubah status transaksi dibayar", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.transactionStatus).to.equal("PAID");
+    expect(res.getBody().data.fulfillmentStatus).to.equal("RECEIVED");
+    expect(res.getBody().data.courierName).to.equal("Kurir Reguler");
+    expect(res.getBody().data.trackingNumber).to.equal("SHP-AT-TRACK-01");
+  });
+}
