@@ -97,7 +97,9 @@ class CatalogPostgresTest {
                 INSERT INTO roles (id, tenant_id, code, name)
                 VALUES (gen_random_uuid(), :tenant, 'CUSTOM_READER', 'Custom reader')
                 """).param("tenant", ownerA.tenantId()).update();
-        new ResourceDatabasePopulator(migration("06-product-catalog"), migration("07-product-media")).execute(source);
+        new ResourceDatabasePopulator(migration("06-product-catalog"), migration("07-product-media"),
+                migration("08-inventory-receipts"), migration("09-inventory-corrections"),
+                migration("15-inventory-stock-reservation")).execute(source);
 
         context = new AnnotationConfigApplicationContext();
         context.registerBean(DataSource.class, () -> source);
