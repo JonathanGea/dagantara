@@ -2494,7 +2494,7 @@ Dokumen ini memuat uji lintas aplikasi untuk cakupan P0 yang disepakati. Gunakan
 
 Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka prompt dan periksa [prasyarat](development-dependencies.md#prasyarat-untuk-todo) sebelum mulai. Catat hasil dan tautkan bukti setelah tahapnya selesai. [Panduan skill](../guides/skill-guide.md#mulai-dari-checklist)
 
-## Implementasi siap dimulai
+## Implementasi backend transaksi selesai
 
 - [x] `SHP-API` · Implementasi · Asal dan tarif per tenant, pilihan Pengiriman Reguler, serta pemenuhan dengan snapshot alamat. Bruno lulus 23 request untuk tarif, pemenuhan, pengulangan aksi, dan isolasi. · [Prompt](progress-prompts.md#shp-api) · [Skenario Bruno](../../bruno/shipping-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/6efd876)
 - [x] `INV-RES` · Implementasi · Tahan, lepas, komit, kedaluwarsa, stok tersedia, dan perlindungan koreksi. Lulus 16 tes Inventory pada PostgreSQL, termasuk persaingan koreksi dan penahanan. Uji Checkout bersamaan membuktikan penahanan tanpa kelebihan alokasi. · [Prompt](progress-prompts.md#inv-res) · [Reservasi stok](#reservasi-stok) · [Bukti](../../bruno/inventory-stock-reservation/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/0c0d98d)
@@ -2541,21 +2541,32 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
   - <a id="user-management"></a><a id="tenant-management"></a> [`USER-SPEC`](progress-prompts.md#user-spec) · [`USER-API`](progress-prompts.md#user-api) · [`ADMIN-ACCESS-SPEC`](progress-prompts.md#admin-access-spec) · [`ADMIN-ACCESS-DATA`](progress-prompts.md#admin-access-data) · [`TENANT-SPEC`](progress-prompts.md#tenant-spec) · [`TENANT-API`](progress-prompts.md#tenant-api)
   - <a id="product-management"></a><a id="inventory-management"></a><a id="store-settings"></a> [`PRODUCT-SPEC`](progress-prompts.md#product-spec) · [`PRODUCT-API`](progress-prompts.md#product-api) · [`INVENTORY-SPEC`](progress-prompts.md#inventory-spec) · [`INVENTORY-API`](progress-prompts.md#inventory-api) · [`STORE-SETTINGS-SPEC`](progress-prompts.md#store-settings-spec) · [`STORE-SETTINGS-API`](progress-prompts.md#store-settings-api)
 - Spring menyajikan halaman HTML daftar dan detail produk publik dengan identitas toko serta ketersediaan per varian di detail. API daftar mendukung pencarian nama dan filter kategori. <a id="product-catalog--discovery"></a> [Kode halaman Spring](../../backend/src/main/resources/storefront/products.html) · [`PD-SPEC`](progress-prompts.md#pd-spec) · [`PD-API`](progress-prompts.md#pd-api) · [Bukti Bruno](../../bruno/product-discovery/README.md#hasil-verifikasi)
-- API keranjang tamu mendukung baca, tambah, ubah jumlah, dan hapus item. Penambahan dan perubahan jumlah mengecek stok. UI keranjang belum ada. Kebijakan identitas tamu sudah disepakati, dan penyimpanan identitas per pesanan menunggu Checkout dan Order. <a id="cart-management"></a><a id="customer-management"></a> [`CART-SPEC`](progress-prompts.md#cart-spec) · [`CART-API`](progress-prompts.md#cart-api) · [Bukti Bruno](../../bruno/cart-management/README.md#hasil-verifikasi) · [`CUS-SPEC`](progress-prompts.md#cus-spec)
+- API keranjang tamu mendukung baca, tambah, ubah jumlah, dan hapus item. Penambahan dan perubahan jumlah mengecek stok. Checkout dan Order menyimpan identitas tamu per pesanan, dengan bukti penerimaan pada `CUS-AT`. UI keranjang masih menunggu `SF-UI`. <a id="cart-management"></a><a id="customer-management"></a> [`CART-SPEC`](progress-prompts.md#cart-spec) · [`CART-API`](progress-prompts.md#cart-api) · [Bukti Bruno](../../bruno/cart-management/README.md#hasil-verifikasi) · [`CUS-SPEC`](progress-prompts.md#cus-spec)
 - Workspace Angular punya tiga aplikasi. Storefront Angular masih berupa rute dan halaman placeholder untuk daftar serta detail produk. <a id="fondasi-angular-dan-tailwind"></a> [Kode Storefront Angular](../../frontend/apps/storefront/src/app.ts) · [`0A`](progress-prompts.md#0a) · [`0B`](progress-prompts.md#0b) · [`0C`](progress-prompts.md#0c) · [`FE-SMOKE`](progress-prompts.md#fe-smoke) · [`DEV-TENANT-DATA`](progress-prompts.md#dev-tenant-data)
 
 ## Setelah prasyarat terpenuhi
 
 ### Backend transaksi
 
-Checkout, Order, Payment, Shipping, dan reservasi stok tersedia di backend; penerimaan lintas modul masih dilacak di bawah dan mengikuti [prasyarat transaksi serta keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
+Checkout, Order, Payment, Shipping, dan reservasi stok sudah terintegrasi. `dev` pada `7d4472f` memuat bukti penerimaan backend lintas modul dengan dua tenant. Hasil di bawah berasal dari skenario Bruno terarah dan tes PostgreSQL. Rincian bukti juga mencatat keterbatasan percobaan koleksi Bruno penuh.
 
-- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
+- [x] `TX-AT` · Verifikasi transaksi lintas modul · Skenario Bruno terarah dan tes PostgreSQL mencakup CART-AT-06 dan IG-03 sampai IG-07. Stok saat checkout bersamaan, snapshot, idempotensi, reservasi, verifikasi pembayaran, dan isolasi pemenuhan antar tenant terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 - [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 
 ### Storefront dan transaksi di browser
 
-Fase ini telah dibuka setelah `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
+Fase frontend sudah dibuka karena `PD-API`, `TX-AT`, dan `CUS-AT` selesai. Halaman Spring dan API pencarian serta filter tersedia sebagai acuan. `SF-DATA` masih perlu memeriksa identitas toko dan ketersediaan produk terhadap kontrak `SF-SPEC`. Sumber pilihan kategori dan integrasi Angular masih terbuka.
+
+#### Pekerjaan yang bisa berjalan paralel
+
+| Kapan | Pekerjaan | Ketergantungan hasil |
+| --- | --- | --- |
+| Sekarang | [`SF-SPEC`](progress-prompts.md#sf-spec) membahas navigasi, identitas pada katalog kosong, dan ketersediaan. [`PD-CATEGORIES`](progress-prompts.md#pd-categories) membahas sumber pilihan kategori. | Keduanya punya cakupan dokumen tersendiri dan bisa dibahas bersamaan. |
+| Setelah kontrak masing-masing disepakati | `1C` dan `SF-DATA` bisa berjalan bersamaan setelah `SF-SPEC`. `PD-CATEGORIES-DATA` bisa mulai setelah `PD-CATEGORIES` dengan `PD-API` yang sudah tersedia. | `SF-UI` menunggu `1C` dan `SF-DATA`. `PD-CATEGORIES-DATA` berjalan di jalur terpisah hingga integrasi `PD-UI`. |
+| Setelah `SF-UI` tersedia | `UI-CART` bisa dimulai dengan tahap desain. `PD-UI` bisa dikerjakan bersamaan jika `PD-CATEGORIES-DATA` sudah tersedia. | Sepakati titik perubahan pada rute dan tampilan katalog yang dipakai bersama. |
+| Setelah `UI-ORDER` tersedia | `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel, masing-masing dimulai dari desain dengan titik masuk pada halaman pesanan. | `MVP-AT` menunggu keduanya dan `PD-UI`. `MVP-DEV-AT` menyusul setelah `MVP-AT` dan prasyarat admin terpenuhi. |
+
+Urutan transaksi di browser adalah `SF-UI` → `UI-CART` → `UI-CHECKOUT` → `UI-ORDER`. Setiap implementasi UI memakai hasil desainnya. Jika `SF-DATA` dan `PD-CATEGORIES-DATA` perlu mengubah berkas backend katalog yang sama, tetapkan satu penanggung jawab untuk perubahan bersama. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
 
 - [ ] `SF-SPEC` · Dokumen · Navigasi dan sumber data Storefront · [Prompt](progress-prompts.md#sf-spec) <a id="storefront"></a>
 - [ ] `1C` · Dokumen · Desain layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#1c)
