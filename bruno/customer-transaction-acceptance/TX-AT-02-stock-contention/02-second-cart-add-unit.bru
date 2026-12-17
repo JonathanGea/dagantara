@@ -1,0 +1,34 @@
+meta {
+  name: IG-03 Add second independent cart for final unit
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo-second/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("Second independent cart can compete for the same unit", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity:1,status:"AVAILABLE",availableQuantity:1});
+  });
+}
+
+script:post-response {
+  const cookies = res.getHeader("set-cookie");
+  if (!cookies || !cookies[0]) throw new Error("Second cart cookie missing");
+  const token = cookies[0].match(/dagantara_cart_cart-gayo-second=([^;]+)/)[1];
+  bru.setVar("txRaceTokenB",token);
+}

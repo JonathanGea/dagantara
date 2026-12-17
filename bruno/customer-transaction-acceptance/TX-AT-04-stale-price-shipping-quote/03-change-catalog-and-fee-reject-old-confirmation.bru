@@ -1,0 +1,42 @@
+meta {
+  name: IG-04 Reject stale confirmation after catalog and rate change
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"tx-at-stale-quote","confirmationFingerprint":"{{tx04OldFingerprint}}","buyerName":"Snapshot Buyer","buyerPhone":"081234560074","destination":{"detail":"Jalan Snapshot","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+script:pre-request {
+  const {execFileSync}=require("child_process");
+  const psql=bru.getProcessEnv("CART_PSQL")||"psql";
+  const db=bru.getProcessEnv("PGDATABASE");
+  execFileSync(psql,["-X","-q","-v","ON_ERROR_STOP=1","-w","-d",db],{
+    input:"UPDATE products SET price_idr=70000 WHERE tenant_id='ca000000-0000-4000-8000-000000000001' AND id='ca400000-0000-4000-8000-000000000002'; UPDATE shipping_rates SET fee_idr=3000 WHERE tenant_id='ca000000-0000-4000-8000-000000000001' AND lower(btrim(province))='aceh' AND lower(btrim(city))='aceh tengah';",
+    encoding:"utf8",timeout:10000
+  });
+}
+
+tests {
+  test("Outdated quote requires confirmation and creates no order", function () {
+    expect(res.status).to.equal(409);
+    const {execFileSync}=require("child_process");
+    const count=execFileSync(bru.getProcessEnv("CART_PSQL")||"psql",["-X","-qAt","-v","ON_ERROR_STOP=1","-w","-d",bru.getProcessEnv("PGDATABASE")],{
+      input:"SELECT count(*) FROM checkout_attempts WHERE idempotency_key='tx-at-stale-quote';",
+      encoding:"utf8",timeout:10000
+    }).trim();
+    expect(count).to.equal("0");
+  });
+}

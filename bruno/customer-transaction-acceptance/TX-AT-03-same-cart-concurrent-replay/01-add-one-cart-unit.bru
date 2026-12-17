@@ -1,0 +1,33 @@
+meta {
+  name: IG-05 Add one item to same checkout cart
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000003
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("Single cart holds one Robusta 500 g unit", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity:1,status:"AVAILABLE"});
+  });
+}
+
+script:post-response {
+  const cookies=res.getHeader("set-cookie");
+  if (!cookies || !cookies[0]) throw new Error("Checkout cart cookie missing");
+  bru.setVar("txReplayToken",cookies[0].match(/dagantara_cart_cart-gayo=([^;]+)/)[1]);
+}

@@ -1,0 +1,27 @@
+meta {
+  name: CART-AT-06 Submit after correction
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"tx-at-cart06-corrected","confirmationFingerprint":"{{tx06UpdatedFingerprint}}","buyerName":"Tamu CART06","buyerPhone":"081234560006","destination":{"detail":"Jalan CART06","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Corrected guest checkout succeeds for one unit", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.order).to.include({transactionStatus:"PENDING_PAYMENT",subtotalIdr:85000,totalIdr:85000});
+  });
+}

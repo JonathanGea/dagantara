@@ -1,0 +1,40 @@
+meta {
+  name: IG-04 Payment keeps immutable order amount
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/orders/{{tx04OrderId}}/payment
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{tx04GuestAccess}}
+}
+
+script:pre-request {
+  const {execFileSync}=require("child_process");
+  const psql=bru.getProcessEnv("CART_PSQL")||"psql";
+  const db=bru.getProcessEnv("PGDATABASE");
+  execFileSync(psql,["-X","-q","-v","ON_ERROR_STOP=1","-w","-d",db],{
+    input:"UPDATE products SET price_idr=90000 WHERE tenant_id='ca000000-0000-4000-8000-000000000001' AND id='ca400000-0000-4000-8000-000000000002'; UPDATE shipping_rates SET fee_idr=9000 WHERE tenant_id='ca000000-0000-4000-8000-000000000001' AND lower(btrim(province))='aceh' AND lower(btrim(city))='aceh tengah';",
+    encoding:"utf8",timeout:10000
+  });
+}
+
+tests {
+  test("Payment uses confirmed immutable total after catalog and rate change", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({orderId:bru.getVar("tx04OrderId"),amountMinor:73000,proofStatus:"NOT_SUBMITTED"});
+  });
+}
+
+script:post-response {
+  const {execFileSync}=require("child_process");
+  execFileSync(bru.getProcessEnv("CART_PSQL")||"psql",["-X","-q","-v","ON_ERROR_STOP=1","-w","-d",bru.getProcessEnv("PGDATABASE")],{
+    input:"UPDATE products SET price_idr=65000 WHERE tenant_id='ca000000-0000-4000-8000-000000000001' AND id='ca400000-0000-4000-8000-000000000002'; UPDATE shipping_rates SET fee_idr=0 WHERE tenant_id='ca000000-0000-4000-8000-000000000001' AND lower(btrim(province))='aceh' AND lower(btrim(city))='aceh tengah';",
+    encoding:"utf8",timeout:10000
+  });
+}

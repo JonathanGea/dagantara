@@ -1,0 +1,41 @@
+meta {
+  name: CM-AT-02 Deny tenant A cart at tenant B checkout
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/cart-toko-b/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+  Cookie: dagantara_cart_cart-toko-b={{cm2TenantACartToken}}
+}
+
+body:json {
+  {"idempotencyKey":"cm-at-02-cross-tenant","confirmationFingerprint":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","buyerName":"Tamu Tenant B","buyerPhone":"081234560002","destination":{"detail":"Jalan Tenant B","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Valid foreign cart token is rejected before creating an order", function () {
+    expect(res.status).to.equal(404);
+    expect(res.body).not.to.have.property("data");
+    const {execFileSync} = require("child_process");
+    const psql = bru.getProcessEnv("CART_PSQL") || "psql";
+    const db = bru.getProcessEnv("PGDATABASE");
+    const counts = execFileSync(psql, ["-X","-qAt","-v","ON_ERROR_STOP=1","-w","-d",db], {
+      input: "SELECT (SELECT count(*) FROM orders WHERE tenant_id='ca000000-0000-4000-8000-000000000001')||','||(SELECT count(*) FROM orders WHERE tenant_id='ca000000-0000-4000-8000-000000000002');",
+      encoding:"utf8", timeout:10000
+    }).trim();
+    expect(counts).to.equal(bru.getVar("cm2OrderCountsBefore"));
+    const attemptCount = execFileSync(psql, ["-X","-qAt","-v","ON_ERROR_STOP=1","-w","-d",db], {
+      input: "SELECT count(*) FROM checkout_attempts WHERE idempotency_key='cm-at-02-cross-tenant';",
+      encoding:"utf8", timeout:10000
+    }).trim();
+    expect(attemptCount).to.equal("0");
+  });
+}

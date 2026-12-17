@@ -1,0 +1,28 @@
+meta {
+  name: CM-AT-01 Quote guest cart
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout/quote
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"destination":{"detail":"Jalan Tujuan CM1","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Guest quote totals two units and tenant shipping", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({subtotalIdr:170000,shippingFeeIdr:0,totalIdr:170000});
+    bru.setVar("cm1Fingerprint", res.body.data.confirmationFingerprint);
+  });
+}

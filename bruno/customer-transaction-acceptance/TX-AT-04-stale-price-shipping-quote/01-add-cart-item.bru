@@ -1,0 +1,27 @@
+meta {
+  name: IG-04 Add cart item before price and fee change
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000003
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("Cart accepts one published variant before quote", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity:1,status:"AVAILABLE"});
+  });
+}

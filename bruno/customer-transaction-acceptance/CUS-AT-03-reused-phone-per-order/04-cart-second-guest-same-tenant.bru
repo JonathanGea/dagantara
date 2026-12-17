@@ -1,0 +1,27 @@
+meta {
+  name: CM-AT-03 Second independent guest cart in same tenant
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo-second/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("Second cart uses another tenant A storefront path", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity:1,status:"AVAILABLE"});
+  });
+}

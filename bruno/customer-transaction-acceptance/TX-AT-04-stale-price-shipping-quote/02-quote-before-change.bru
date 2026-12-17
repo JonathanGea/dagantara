@@ -1,0 +1,28 @@
+meta {
+  name: IG-04 Quote before catalog and shipping changes
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout/quote
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"destination":{"detail":"Jalan Snapshot","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Initial quote reflects catalog price and zero tenant rate", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({subtotalIdr:65000,shippingFeeIdr:0,totalIdr:65000});
+    bru.setVar("tx04OldFingerprint",res.body.data.confirmationFingerprint);
+  });
+}

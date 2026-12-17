@@ -1,0 +1,23 @@
+meta {
+  name: CM-AT-01 Read own guest order
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/orders/{{cm1OrderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{cm1Access}}
+}
+
+tests {
+  test("Guest access reads same order identity and item quantity", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({id:bru.getVar("cm1OrderId"),buyerName:"Pelanggan Tamu CM1",buyerPhone:"081234560001",subtotalIdr:170000});
+    expect(res.body.data.items[0]).to.include({quantity:2,unitPriceIdr:85000});
+  });
+}

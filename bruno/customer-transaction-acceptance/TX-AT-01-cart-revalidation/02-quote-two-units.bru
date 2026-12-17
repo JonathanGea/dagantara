@@ -1,0 +1,28 @@
+meta {
+  name: CART-AT-06 Confirm two-unit quote
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout/quote
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"destination":{"detail":"Jalan CART06","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Initial quote is for two Arabika units", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({subtotalIdr:170000,totalIdr:170000});
+    bru.setVar("tx06Fingerprint",res.body.data.confirmationFingerprint);
+  });
+}

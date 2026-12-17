@@ -1,0 +1,22 @@
+meta {
+  name: CM-AT-03 Verify first order identity remains unchanged
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/orders/{{cm3FirstOrderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{cm3FirstAccess}}
+}
+
+tests {
+  test("First order retains first name and shared phone", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({id:bru.getVar("cm3FirstOrderId"),buyerName:"Nama Pertama CM3",buyerPhone:"081234560003"});
+  });
+}

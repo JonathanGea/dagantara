@@ -38,6 +38,7 @@ INSERT INTO users (id, tenant_id, role_id, username, password_hash) VALUES
 
 INSERT INTO tenant_domains (hostname, shop_path, tenant_id) VALUES
     ('localhost', '/cart-gayo', :'tenant_a'),
+    ('localhost', '/cart-gayo-second', :'tenant_a'),
     ('localhost', '/cart-toko-b', :'tenant_b'),
     ('127.0.0.1', '', :'tenant_b');
 
