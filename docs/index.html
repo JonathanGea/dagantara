@@ -293,6 +293,11 @@
         "draft":  false
     },
     {
+        "path":  "design-notes/storefront-layout.md",
+        "title":  "Desain UI — Layout Storefront (1C)",
+        "draft":  false
+    },
+    {
         "path":  "design-notes/tenant-admin-access-ui.md",
         "title":  "Desain UI — Akses Tenant Admin (UI-TA-ACCESS)",
         "draft":  false
@@ -489,8 +494,8 @@
     },
     {
         "path":  "specs/storefront-management.md",
-        "title":  "Storefront Management",
-        "draft":  true
+        "title":  "Storefront Management — Navigasi Katalog, Identitas Toko, dan Ketersediaan",
+        "draft":  false
     },
     {
         "path":  "specs/store-settings.md",
@@ -1076,6 +1081,117 @@ Ulangi setiap baris dalam urutan **kondisi → aksi → hasil**. Gunakan databas
 - UI admin memakai shell, sesi, dan guard dari UI-PA-ACCESS. Penyerahan akses sampai login pemilik bergantung pada UI-TA-ACCESS dan host atau prefiks toko yang sudah mengarah ke frontend Tenant Admin. Penyiapan domain, DNS, HTTPS dan frontend toko dilakukan dalam alur terpisah. [Prasyarat todo](../planning/development-dependencies.md#prasyarat-untuk-todo)
 - Setelah rute tersedia, jalankan `npm run dev:platform-admin` dan `npm run dev:tenant-admin` dari `frontend/` dengan backend lokal. Mulai di `http://localhost:4200/ajukan-toko` untuk pengajuan dan `/login` pada origin yang sama untuk operator. Untuk login tenant, gunakan alamat fixture yang terpetakan dan sajikan Tenant Admin pada host dan jalur tersebut. Jika host platform dipakai bersama, teruskan juga `/{shopSlug}/admin` ke Tenant Admin dalam lingkungan uji. [Koneksi API lokal](../../frontend/README.md#koneksi-api-lokal)
 - Rute UI-ONBOARD dan skenario browser di atas menjadi acuan implementasi dan penerimaan. Penerimaan transaksi, izin, konflik, dan isolasi URL ditelusuri ke UM-AT-07, UM-AT-09, UM-AT-13 dan koleksi Bruno yang disebutkan dalam kontrak backend. [Testing Decisions](../specs/user-management.md#testing-decisions) · [Verifikasi onboarding dengan Bruno](../../backend/README.md#pengajuan-dan-onboarding-tenant-um-02-um-06-um-08-um-11)
+</script>
+<script type="text/markdown" data-doc="design-notes/storefront-layout.md">
+# Desain UI — Layout Storefront (1C)
+
+Pengunjung tanpa login masuk ke katalog toko dari alamat publik, menilai produk, membuka detail, lalu memeriksa pilihan dan ketersediaannya. Catatan ini merinci perilaku target **SF-UI** untuk **SF-01–SF-05**. [Prompt 1C](../planning/progress-prompts.md#1c) · [SF-SPEC](../specs/storefront-management.md)
+
+## Titik awal dan dependensi
+
+- **Kode Angular saat ini.** Rute 0B untuk daftar dan detail memakai `StorefrontPage` dengan isi placeholder dan komponen terpisah untuk rute yang tidak cocok. Stylesheet mengimpor Tailwind. Proxy dev meneruskan path, query, dan hostname ke backend. [Rute](../../frontend/apps/storefront/src/app.routes.ts) · [Komponen](../../frontend/apps/storefront/src/app.ts) · [Gaya](../../frontend/apps/storefront/src/styles.css) · [Koneksi lokal dan rute 0B](../../frontend/README.md#koneksi-api-lokal)
+- **Kode Spring saat ini.** Daftar JSON mendukung pencarian dan filter, dengan kartu tanpa `availability`. Detail JSON punya ketersediaan per varian. HTML publik memakai `StoreIdentity` dari server untuk header/footer dan sudah menampilkan daftar atau detail, pilihan opsi, serta galeri. Alamat toko yang tidak tersedia mendapat HTML `404` **Toko tidak tersedia**. [Controller](../../backend/src/main/java/com/dagantara/backend/modules/catalog/controller/StorefrontController.java) · [DTO](../../backend/src/main/java/com/dagantara/backend/modules/catalog/dto/StorefrontResponses.java) · [Halaman publik](../../backend/src/main/resources/storefront/products.html)
+- **Target SF-UI.** Pakai hasil 0B, FE-SMOKE, kontrak daftar/detail publik, dan SF-DATA untuk GET identitas mandiri serta `availability` kartu. Asumsi verifikasi adalah backend dan pemetaan alamat uji tersedia, serta host dan prefiks diteruskan dengan benar pada kunjungan langsung maupun muat ulang. **PD-UI** menambahkan kontrol Discovery memakai PD-API dan PD-CATEGORIES-DATA. **UI-CART** memakai detail sebagai titik masuk untuk aksi keranjang dan penilaian ulang stok. Layout 1C berakhir pada informasi ketersediaan produk. [Prasyarat frontend](../planning/development-dependencies.md#fondasi-dan-integrasi-frontend) · [SF-DATA](../specs/storefront-management.md#implementation-decisions) · [UI-CART](../planning/progress-prompts.md#ui-cart-dokumen)
+
+## Navigasi dan identitas (SF-01, SF-02)
+
+| Alamat publik | Akar membuka daftar awal | Detail dari kartu atau tautan langsung |
+| --- | --- | --- |
+| Host toko langsung | `https://kopigayo.example/` → `/products` | `/products/{productId}` |
+| Host Dagantara dengan prefiks | `https://dagantara.example/kopi-pagi` → `/kopi-pagi/products` | `/kopi-pagi/products/{productId}` |
+
+- Header di kedua layar berisi satu tautan berupa nama toko dan logo bila termuat. Tautan itu dan **Semua produk** di detail membuka daftar awal pada alamat toko yang sama, tanpa kriteria dan pada halaman pertama. Pakai tautan sungguhan untuk kartu dan navigasi. Tombol **Kembali** browser membawa pengunjung ke URL sebelumnya, termasuk kriteria dan halaman jika datang dari daftar. Katalog sebagai titik masuk membuat produk dapat ditemukan segera. [Rute 0B](../../frontend/README.md#rute-aplikasi-0b) · [SF-SPEC](../specs/storefront-management.md#navigasi-dan-batas-akses-publik)
+- Pertahankan origin dan prefiks pada tautan toko serta GET publik. Pada host Dagantara, prefiks terdaftar `products` juga sah. Uji `/products` sebagai akar toko itu, `/products/products` sebagai daftar, dan `/products/products/{productId}` sebagai detail. Urutan rute 0B saat ini mendahulukan path langsung, sehingga SF-UI perlu membuktikan kasus tumpang tindih ini dan menentukan konteks host/prefiks sebelum membentuk tautan atau permintaan. Server memutuskan tenant aktif dari pemetaan alamat. Katalog publik hanya memuat produk `PUBLISHED` tenant itu. Tenant ID dari klien, ID produk, dan sesi admin tidak mengubah cakupan. [SF-AT-01](../specs/storefront-management.md#testing-decisions) · [PM-08](../specs/product-management.md#publikasi-dan-storefront) · [URL publik tenant nonaktif](../specs/tenant-management.md#url-publik-tenant-nonaktif)
+- Baca `GET /api/v1/storefront/identity` relatif ke toko pada daftar dan detail, termasuk katalog kosong. Permintaan boleh berjalan bersamaan dengan katalog. Saat berganti toko, kosongkan tampilan toko sebelumnya dan abaikan respons lama. Tampilkan katalog setelah identitas dari URL yang sedang dibuka terkonfirmasi. Tampilkan `name` efektif dari server, yang memakai nama provisioning bila nama tampilan kosong. Gunakan `logoUrl` sebagaimana dikirim server, termasuk prefiksnya, dan tetap tampilkan nama bila logo kosong atau gagal. Kunjungan baru membaca perubahan identitas terbaru. [SF-DATA](../specs/storefront-management.md#sumber-identitas-publik) · [SS-03 dan SS-05](../specs/store-settings.md#isian-penyimpanan-dan-tampilan)
+- Footer berbagi identitas kontak di kedua layar. Bagian **Kontak toko** memuat **Hubungi via WhatsApp** lewat `wa.me` dengan digit nomor yang dipublikasikan dan tautan alamat email lewat `mailto:` bila tersedia. Sembunyikan bagian kontak jika kedua field publik kosong. [Store Settings](../specs/store-settings.md#isian-penyimpanan-dan-tampilan)
+
+## Susunan HP dan desktop
+
+```text
+HP · daftar                     HP · detail
+[Logo] Nama toko                [Logo] Nama toko
+Produk                          ← Semua produk
+[Foto] Nama produk              [Foto utama · Sebelumnya / Berikutnya]
+       Rp125.000 · Tersedia     Nama produk · Rp125.000
+[Foto] Nama produk              Kategori
+       Rp90.000 · Habis         Warna [Pilih Warna]
+Sebelumnya · Berikutnya         Ukuran [Pilih Ukuran]
+Kontak toko                     Lengkapi pilihan produk
+                                Deskripsi jika ada
+                                Kontak toko
+
+Desktop · daftar                Desktop · detail
+[Logo] Nama toko                [Logo] Nama toko
+Produk                          ← Semua produk
+[Kartu] [Kartu] [Kartu]          [Foto utama]     Nama produk
+[Kartu] [Kartu] [Kartu]          [Navigasi foto]  Rp125.000 · Kategori
+Sebelumnya · Berikutnya                          Opsi · Status
+Kontak toko                     Deskripsi jika ada
+                                Kontak toko
+```
+
+Gunakan lebar konten yang sama untuk header, isi, dan footer. Adopsi palet terang, batas lembut, dan fokus hijau dari halaman publik Spring sebagai acuan visual untuk komponen Angular dengan Tailwind. Kartu foto 4:3 memakai grid yang menambah kolom ketika ruang cukup. Pada HP 320–390 px, gunakan satu kolom dengan foto dan teks kartu berdampingan bila muat. Detail menumpuk galeri dan informasi, dengan satu foto utama agar opsi mudah dijangkau. Nama panjang, kategori, opsi, dan kontak dapat membungkus. Sisakan ruang sentuh sekitar 44 px untuk kontrol. [Gaya Angular](../../frontend/apps/storefront/src/styles.css) · [Gaya halaman publik Spring](../../backend/src/main/resources/storefront/products.html)
+
+## Daftar dan detail (SF-03, SF-04)
+
+- **Daftar.** `GET /api/v1/storefront/products` memasok kartu menurut urutan daftar API. Satu tautan per kartu memuat foto pertama (`imageUrl`), nama, harga rupiah bulat dari `priceIdr` (misalnya **Rp125.000**), dan **Tersedia** atau **Habis**. Untuk foto kosong atau gagal, gunakan **Foto belum tersedia** dengan ukuran area yang sama. Label server `IN_STOCK` berarti setidaknya satu varian memiliki stok tersedia positif setelah reservasi aktif, dan `OUT_OF_STOCK` berarti semua varian terdaftar habis. Kartu dengan kedua status tetap membuka detail. Tampilkan **Sebelumnya** atau **Berikutnya** ketika metadata menyediakan halaman tujuan. [SF-SPEC](../specs/storefront-management.md#data-daftar-dan-detail) · [PM-08](../specs/product-management.md#publikasi-dan-storefront) · [INV-RES-04](../specs/inventory-stock-reservation.md#implementation-decisions)
+- **Detail.** `GET /api/v1/storefront/products/{productId}` memasok nama, harga, kategori, deskripsi bila ada, media, opsi, dan varian. Tampilkan nama kategori sebagai teks. Perubahan opsi berlangsung di halaman yang sama dengan harga produk tetap. Status detail berasal dari varian pada respons detail dan dapat berbeda dari ringkasan kartu. Tampilkan status stok sebagai teks. [PM-08](../specs/product-management.md#publikasi-dan-storefront) · [IM-05](../specs/inventory-management.md#ketersediaan-untuk-storefront)
+- **Galeri.** Mulai dengan foto pertama dalam urutan media produk dan gunakan **Foto sebelumnya** / **Foto berikutnya** jika ada beberapa foto. Saat opsi berubah, cari nilai terpilih pertama yang memiliki media menurut urutan opsi. Tampilkan media yang terkait dengan nilai itu dalam urutan awal. Kembali ke galeri awal jika tak ada nilai terpilih yang memiliki media. Jika himpunan foto berubah, mulai dari foto pertama himpunan baru. Gambar detail ditampilkan utuh. Tampilkan **Foto belum tersedia** bila media kosong atau foto yang sedang dibuka gagal, dengan navigasi yang tetap bisa mencapai foto lain. [PM-08](../specs/product-management.md#publikasi-dan-storefront)
+- **Opsi.** Gunakan satu `select` berlabel per opsi dalam urutan produk, dengan nilai awal kosong **Pilih {nama opsi}**. Warna dan Ukuran mengikuti nama dan nilai dari produk. Pertahankan nilai kontrol lain ketika satu opsi berubah agar pengunjung bisa memperbaiki kombinasi dan melihat dampaknya. Cocokkan kombinasi lengkap berdasarkan UUID nilai dalam urutan opsi dari respons detail. Semua nilai tetap bisa ditelusuri untuk menjelaskan status kombinasi. [SF-SPEC](../specs/storefront-management.md#data-daftar-dan-detail) · [PM-08](../specs/product-management.md#publikasi-dan-storefront)
+
+| Kondisi pilihan | Label yang tampil |
+| --- | --- |
+| Produk beropsi baru dibuka atau sedikitnya satu opsi kosong | **Lengkapi pilihan produk** |
+| Semua opsi dipilih dan pasangan varian tepat tidak terdaftar | **Kombinasi tidak disediakan** |
+| Varian terdaftar dengan `OUT_OF_STOCK` | **Habis** |
+| Varian terdaftar dengan `IN_STOCK` | **Tersedia** |
+| Produk tanpa opsi | Gunakan status varian bawaan segera, **Tersedia** atau **Habis**, tanpa kontrol opsi. |
+
+## Keadaan layar dan pemulihan (SF-05)
+
+| Kondisi | Tampilan dan tindakan |
+| --- | --- |
+| Identitas atau katalog menunggu respons | Tampilkan **Memuat toko…** sampai identitas tersedia, lalu gunakan header/footer toko dan **Memuat produk…** bila katalog masih menunggu. |
+| GET daftar sukses, `meta.totalElements: 0`, tanpa kriteria | **Belum ada produk** di area daftar, dengan identitas dan kanal kontak yang tersedia. |
+| GET daftar sukses, total `0`, pencarian atau filter aktif | Di **PD-UI**, **Tidak ada produk yang cocok** di area hasil. Pertahankan kontrol dan kriteria, dengan satu aksi **Hapus pencarian dan filter** untuk kembali ke daftar awal. Gunakan total dari respons yang sama. |
+| GET daftar sukses, `data: []` dengan total positif | **Halaman ini tidak berisi produk** dan tautan **Ke halaman pertama**. Pertahankan ukuran halaman dan kriteria aktif. |
+| Gangguan jaringan atau layanan | **Toko gagal dimuat** bila identitas gagal, atau **Produk gagal dimuat** bila GET katalog gagal. **Coba lagi** mengulang pembacaan yang gagal untuk URL yang sama. Jika identitas sudah terkonfirmasi dan katalog gagal sementara, identitas dan kontak tetap tampil. |
+| GET identitas `404`, atau GET daftar `404` yang menyatakan konteks toko tidak tersedia | **Toko tidak tersedia** dalam layar penuh tanpa header toko, kontak, atau katalog. Kunjungan ulang pada alamat asli setelah aktivasi dapat memulihkan toko. HTML Spring tetap memakai respons HTML `404`. |
+| GET identitas sukses dan GET detail `404` | **Produk tidak tersedia**, dengan header/footer toko aktif dan **Semua produk**. Pesan seragam untuk ID salah, produk hilang, Draft, dan produk tenant lain. Bila identitas masih menunggu atau gagal sementara, gunakan keadaan identitas yang sesuai sebelum menyimpulkan `404` produk. |
+
+Gunakan satu judul utama dan elemen `header`, `main`, serta `footer` sesuai isi layar. Sediakan **Lewati ke konten** sebagai tautan fokus pertama. Saat pindah layar atau tiba pada `404`, fokuskan area utama yang diberi nama dari judul layar, sehingga Tab berikutnya dapat mencapai **Semua produk** atau kontrol awal. Saat kembali lewat riwayat, pulihkan fokus ke kartu asal bila tersedia. Pakai indikator fokus yang tampak, label native pada pilihan, nama aksesibel untuk tombol galeri, dan teks status di dekat kontrol. Umumkan perubahan pilihan atau hasil coba lagi melalui area status. Pertahankan fokus pada kontrol pilihan, dan fokuskan area hasil bila tombol **Coba lagi** hilang setelah berhasil. Foto kartu dan logo dengan nama bersebelahan dapat memakai alt kosong. Foto detail memakai nama produk dan posisi foto bila deskripsi gambar tidak tersedia. [SF-SPEC](../specs/storefront-management.md#daftar-kosong-dan-pemulihan) · [Tenant Management](../specs/tenant-management.md#url-publik-tenant-nonaktif)
+
+## Sambungan PD-UI
+
+Tempatkan **Cari produk** dan **Kategori** setelah judul **Produk**, sebelum hasil. Pada HP, susun keduanya vertikal. Segmen ini hadir pada PD-UI. Persempit daftar pada URL toko yang sama dengan `q` dan satu `categoryId`, kembali ke `page=0` saat kriteria berubah, dan pertahankan kriteria saat pagination, kembali melalui riwayat, atau muat ulang. **Semua kategori** melepaskan filter kategori. [PD-01–PD-06](../specs/product-discovery.md#perilaku-tahap-frontend)
+
+Muat pilihan dari GET kategori terpisah `/api/v1/storefront/categories` relatif ke toko. Sumber ini menjaga pilihan stabil saat hasil menyempit, termasuk kategori sekunder dari produk terbit yang habis. Jika UUID aktif hilang dari respons kategori sukses, pertahankan UUID di URL dan permintaan produk. Tampilkan **Kategori yang dipilih tidak tersedia** sampai pengunjung mengganti atau melepasnya. Gangguan sementara pada pilihan kategori menampilkan **Kategori gagal dimuat** dan **Coba lagi** pada kontrol, dengan hasil yang sukses dan kriteria tetap tersedia. [PD-CATEGORIES](../specs/product-discovery.md#pd-categories--sumber-pilihan-kategori-publik)
+
+## Referensi UX dan adaptasi
+
+| Rujukan dan pengamatan | Adaptasi Dagantara dan skenario |
+| --- | --- |
+| Di **View demo**, alur **Shop now** → **Products** → **Louise Slide Sandal** dibuka di desktop dan preview HP. Kartu memuat foto, nama, dan harga. Di desktop, merek dan navigasi tampil sebaris, dengan foto detail di samping harga. Di HP, merek tetap terlihat di samping tombol menu, dan foto utama berada di atas nama serta harga. [Shopify Dawn](https://themes.shopify.com/themes/dawn/presets/dawn) · [Daftar demo](https://theme-dawn-demo.myshopify.com/collections/all) · [Detail demo](https://theme-dawn-demo.myshopify.com/products/louise-slide-sandal) | Pakai merek sebagai tautan katalog sesuai **SF-01/02**, foto dan harga pada kartu sesuai **PM-08**, serta urutan detail yang mengikuti lebar layar. Lihat **1C-01** dan **1C-10**. |
+| UNIQLO menampilkan pilihan warna dan ukuran terpisah. Memilih putih dari biru memperbarui label warna dan URL dengan ukuran M tetap terpilih. Stok dan kombinasi tidak terdaftar di UNIQLO tidak diuji. Panduan Shopify menjelaskan kontrol per opsi dan kombinasi yang dapat tidak memiliki varian. [UNIQLO Indonesia](https://www.uniqlo.com/id/id/products/E465185-000/00?colorCode=COL41&sizeCode=SMA003) · [Shopify — Support product variants](https://shopify.dev/docs/storefronts/themes/product-merchandising/variants) | Pertahankan pilihan lain ketika satu opsi berubah. Dagantara mulai tanpa pilihan dan memperbarui foto serta status, dengan harga tetap mengikuti produk sesuai **PM-08**, **IM-05**, dan **INV-RES-04**. Lihat **1C-04** dan **1C-05**. |
+| Panduan Carbon membedakan keadaan tanpa data, pencarian tanpa hasil, dan kegagalan. Saat pencarian kosong, panduan menempatkan pemulihan di ruang hasil. [Carbon Design System — Empty states](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states) | Pertahankan identitas pada katalog kosong sesuai **SS-03**, tampilkan tindakan reset pada hasil tanpa kecocokan sesuai **PD-05**, dan sediakan coba lagi saat gagal. Lihat **1C-02**, **1C-07**, dan **1C-08**. |
+| Otten menunjukkan **Semua**, **Coffee Beans**, **Capsules**, dan **Drip Coffee**. Setelah memilih **Coffee Beans**, tautan kelompok tetap tersedia. Panel **Filter** yang dibuka menampilkan **Arabica** dan **Roast Profile**. Pengamatan mencakup perpindahan kelompok dan isi panel. [Otten Coffee](https://ottencoffee.co.id/categories/coffee) · [Coffee Beans](https://ottencoffee.co.id/categories/coffee-beans) | Pada **PD-UI**, pertahankan pilihan kelompok saat daftar menyempit. Gunakan satu kategori pada daftar yang sama sesuai **PD-02/03/06** dan sumber **PD-CATEGORIES**. Lihat **1C-09**. |
+
+## Skenario browser
+
+Jalankan pada tahap implementasi dengan backend lokal dan fixture publik tanpa login. Gunakan dua tenant beridentitas, produk, harga, logo, dan kontak berbeda, satu pada hostname langsung dan satu pada prefiks. Tambahkan Draft bersaldo positif, katalog kosong, produk beropsi dengan media bersama, produk tanpa opsi, dan kasus unit terakhir yang direservasi. Verifikasi **SF-UI** dengan `npm run build:storefront` dari `frontend/` dan browser Orca pada HP serta desktop. Ulangi kasus Discovery di **PD-UI**. Skenario di bawah adalah target penerimaan desain. [SF-AT-01–07](../specs/storefront-management.md#testing-decisions) · [PD-AT dan PD-CAT-AT](../specs/product-discovery.md#testing-decisions)
+
+| ID | Kondisi → aksi → hasil |
+| --- | --- |
+| **1C-01** · SF-AT-01 | Kedua alamat aktif dan masing-masing punya lebih dari satu halaman → buka akar, pindah halaman, buka kartu, muat ulang detail, gunakan **Kembali**, lalu ulangi dan pilih merek atau **Semua produk** → detail dan data tetap dalam toko, **Kembali** memulihkan URL halaman sebelumnya, merek dan **Semua produk** membuka halaman awal. Buka juga detail langsung. Ulangi dengan prefiks `products` pada ketiga alamat di bagian Navigasi. |
+| **1C-02** · SF-AT-02 | Toko aktif tanpa produk terbit dan pengaturan publik → buka daftar → nama provisioning dan **Belum ada produk** tampil, tanpa bagian kontak. Simpan nama, logo dan satu kontak publik melalui jalur berwenang, lalu muat ulang daftar → identitas terbaru dan satu kontak tampil. Terbitkan produk, buka detail, lalu simulasikan logo gagal → nama dan kontak tetap tampil pada kedua layar. |
+| **1C-03** · SF-AT-03, [TM-AT-03 dan TM-AT-05](../specs/tenant-management.md#testing-decisions) | A dan B aktif, A memiliki produk Draft dan produk terbit → buka katalog masing-masing, buka ID produk dan logo A melalui B, serta coba Draft, ID rusak dan ID tidak dikenal → tiap daftar hanya memuat data tenant sendiri, logo asing `404`, detail `404` memakai pesan **Produk tidak tersedia** serta identitas toko aktif. Saat identitas A masih dimuat → buka toko B dan biarkan respons A tiba terakhir → hanya identitas dan katalog B yang tampil. Nonaktifkan A → buka daftar dan detail langsung A serta alamat tak terpetakan → **Toko tidak tersedia** tanpa data publik, termasuk HTML Spring `404`. Aktifkan kembali A → URL asli pulih, dan B tetap dapat diakses sepanjang skenario. |
+| **1C-04** · SF-AT-06 | Produk beropsi Warna lalu Ukuran, media awal lengkap, Hitam dan M punya foto, Hitam/M tersedia, Hitam/L habis, Hitam/XL tidak terdaftar → buka detail, pilih Hitam, lalu ganti M, L, dan XL → awal dan Hitam saja menunjukkan **Lengkapi pilihan produk**, foto mengikuti Hitam, lalu status berturut-turut **Tersedia**, **Habis**, dan **Kombinasi tidak disediakan**. Pilih kembali M, lalu ganti Warna ke nilai tanpa foto → foto M muncul dan ukuran tetap. Pilih dua nilai tanpa foto → galeri awal kembali. Harga tetap di seluruh langkah. |
+| **1C-05** · SF-AT-04–06 | Ada produk dengan varian campuran dan dua produk tanpa opsi dengan stok berbeda → buka daftar dan masing-masing detail → kartu campuran **Tersedia** dan detailnya menunggu opsi. Produk tanpa opsi langsung menampilkan **Tersedia** atau **Habis** dari varian bawaan dan keduanya dapat dibuka. Reservasi unit terakhir produk tersedia lewat fixture atau alur resmi, lalu muat ulang daftar/detail → status **Habis**. Lepaskan atau lewati tenggat reservasi, lalu baca ulang → status **Tersedia**. |
+| **1C-06** · SF-AT-07 | Ada total positif tetapi halaman permintaan di luar rentang → buka URL halaman itu, pilih **Ke halaman pertama** → pesan halaman kosong tampil sebelum tindakan, kemudian hasil kembali dengan kriteria dan ukuran halaman yang sama. Ulangi dengan kriteria aktif di PD-UI. |
+| **1C-07** · SF-AT-07, PD-AT-09 | Katalog aktif memiliki produk terbit → gunakan kata dan kategori yang tidak bertemu → tampil **Tidak ada produk yang cocok**, identitas dan kriteria tetap. Gunakan **Hapus pencarian dan filter** → daftar awal toko kembali. Buka detail dari hasil berkriteria yang berisi produk, lalu gunakan **Kembali** → URL, kriteria, dan halaman sebelumnya pulih. |
+| **1C-08** · SF-05 | Toko aktif dengan respons lambat → putuskan GET daftar atau detail → terlihat status memuat kemudian **Produk gagal dimuat**, dengan identitas yang berhasil dimuat. Pulihkan dan pilih **Coba lagi** → hasil untuk URL yang sama tampil. Ulangi dengan kegagalan GET identitas → **Toko gagal dimuat**, lalu identitas dan hasil tampil setelah pembacaan berhasil. |
+| **1C-09** · PD-CAT-AT-06–08 | Toko memiliki **Kopi** dan kategori sekunder **Oleh-oleh Gayo** yang hanya berisi produk terbit habis → cari, ganti halaman, muat ulang, lalu ganti kategori → pilihan tetap stabil dan perubahan filter membuka halaman pertama. Buka UUID kategori asing atau yang sudah hilang → UUID tetap di URL dan tampak status umum dengan hasil kosong. Pilih **Semua kategori** → filter dilepas. Simulasikan kategori `503` lalu pulihkan dan coba lagi → pilihan kembali tanpa menghapus hasil atau kriteria. |
+| **1C-10** · SF-01/02/04 | Nama toko panjang, detail memiliki banyak foto dan opsi, salah satu foto rusak → telusuri pada HP 320–390 px dan desktop menggunakan Tab, Enter, serta tombol panah di kontrol native → identitas, nama, harga, status dan kontak terbaca tanpa gulir horizontal, foto gagal punya pengganti, foto lain bisa dicapai, dan fokus tampak. Buka kartu dengan Enter → fokus menuju area utama detail, lalu Tab mencapai **Semua produk**. Ubah opsi → fokus tetap dan status baru diumumkan. |
 </script>
 <script type="text/markdown" data-doc="design-notes/tenant-admin-access-ui.md">
 # Desain UI — Akses Tenant Admin (UI-TA-ACCESS)
@@ -2502,7 +2618,7 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 - [x] `ORD-API` · Implementasi · Snapshot transaksi, daftar, detail, riwayat, akses tamu, serta transisi pembayaran, pembatalan, dan pemenuhan. Lulus tes PostgreSQL untuk akses tenant dan siklus reservasi serta Bruno untuk penolakan pembacaan tanpa autentikasi. · [Prompt](progress-prompts.md#ord-api) · [Tes PostgreSQL](../../backend/src/test/java/com/dagantara/backend/modules/orders/OrderMigrationPostgresTest.java) · [Skenario Bruno](../../bruno/order-management/ORD-AT-06-unauthenticated/) · [Commit](https://github.com/JonathanGea/dagantara/commit/41388ef)
 - [x] `CHK-API` · Implementasi · Ringkasan harga, validasi data tamu, konfirmasi ulang, dan pembuatan pesanan atomik dengan reservasi dan Payment. Bruno lulus 9 request, termasuk pengulangan dan konflik kunci. Uji HTTP paralel pada PostgreSQL membuktikan satu pesanan per keranjang dan penolakan stok habis tanpa hasil sebagian. · [Prompt](progress-prompts.md#chk-api) · [Skenario dan verifikasi SQL](../../bruno/checkout-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/303a8e7)
 
-Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Smoke Bruno, Checkout, CART-AT-06, IG-03 sampai IG-07, dan CM-AT-01 sampai CM-AT-03 lulus pada database lokal dua tenant; [bukti dan laporan per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) mencatat hasil.
+Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Smoke Bruno, Checkout, CART-AT-06, IG-03 sampai IG-07, dan CM-AT-01 sampai CM-AT-03 lulus pada database lokal dua tenant; [bukti dan laporan per skenario](tx-cus-acceptance-evidence.md#per-scenario-results) mencatat hasil.
 
 ## Keputusan transaksi yang sudah disepakati
 
@@ -2550,29 +2666,29 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok tersedia di backend; penerimaan lintas modul masih dilacak di bawah dan mengikuti [prasyarat transaksi serta keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
-- [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
+- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-results) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
+- [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-results) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 
 ### Storefront dan transaksi di browser
 
-Fase ini telah dibuka setelah `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
+Fase ini telah dibuka setelah `PD-API`, `TX-AT`, dan `CUS-AT`. API produk sudah mendukung pencarian dan filter. `SF-DATA` menyiapkan identitas publik dan status ketersediaan kartu untuk Angular. `PD-CATEGORIES-DATA` menyediakan pilihan kategori. Desain keranjang dan transaksi menunggu halaman produk dari `SF-UI` sesuai [prasyarat frontend](development-dependencies.md#fondasi-dan-integrasi-frontend).
 
-- [ ] `SF-SPEC` · Dokumen · Navigasi dan sumber data Storefront · [Prompt](progress-prompts.md#sf-spec) <a id="storefront"></a>
-- [ ] `1C` · Dokumen · Desain layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#1c)
-- [ ] `PD-CATEGORIES` · Dokumen · Sumber pilihan kategori publik · [Prompt](progress-prompts.md#pd-categories)
+- [x] `SF-SPEC` · Dokumen · Navigasi katalog, sumber identitas toko, dan ketersediaan produk serta varian · [Prompt](progress-prompts.md#sf-spec) · [Spec Storefront dan skenario penerimaan](../specs/storefront-management.md) <a id="storefront"></a>
+- [x] `1C` · Dokumen · Desain daftar dan detail produk publik di HP dan desktop · [Prompt](progress-prompts.md#1c) · [Layout dan skenario browser](../design-notes/storefront-layout.md)
+- [x] `PD-CATEGORIES` · Dokumen · Pilihan kategori dari seluruh katalog terbit toko, termasuk kategori sekunder dan produk habis · [Prompt](progress-prompts.md#pd-categories) · [Kontrak dan skenario Discovery](../specs/product-discovery.md#pd-categories--sumber-pilihan-kategori-publik)
 - [ ] `SF-DATA` · Implementasi · Data identitas dan ketersediaan Storefront · [Prompt](progress-prompts.md#sf-data)
 - [ ] `PD-CATEGORIES-DATA` · Implementasi · Sumber pilihan kategori publik · [Prompt](progress-prompts.md#pd-categories-data)
 - [ ] `SF-UI` · Implementasi · Layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#sf-ui)
 - [ ] `PD-UI` · Implementasi · Pencarian dan filter kategori publik · [Prompt](progress-prompts.md#pd-ui)
-- [ ] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen)
+- [ ] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen) · Menunggu `SF-UI` untuk masuk dari detail produk.
 - [ ] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi)
-- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen)
+- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · Menunggu `UI-CART` untuk memulai checkout dari keranjang.
 - [ ] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi)
-- [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen)
+- [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · Menunggu `UI-CHECKOUT` untuk membuka pesanan dari konfirmasi.
 - [ ] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi)
-- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen)
+- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · Menunggu `UI-ORDER` untuk menyerahkan dan memeriksa bukti dari halaman pesanan.
 - [ ] `UI-PAYMENT` · Implementasi · Bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-implementasi)
-- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen)
+- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen) · Menunggu `UI-ORDER` untuk mengakses pemenuhan dan pelacakan dari halaman pesanan.
 - [ ] `UI-SHIPPING` · Implementasi · Pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-implementasi)
 
 ### Penerimaan MVP
@@ -4026,6 +4142,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Inventory Management](specs/inventory-management.md)
 - [Inventory — Reservasi Stok Pesanan Checkout](specs/inventory-stock-reservation.md)
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
+- [Storefront Management — Navigasi Katalog, Identitas Toko, dan Ketersediaan](specs/storefront-management.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
 - [Address & Location Management](specs/address-location-management.md)
@@ -4846,11 +4963,11 @@ Catat fitur dan variasi alur yang ditunda setelah cakupan versi pertama disepaka
 
 ## Problem Statement
 
-Pengunjung yang sudah tahu nama atau kategori produk harus menyusuri daftar produk publik toko halaman demi halaman. Mereka perlu mempersempit daftar sambil tetap melihat produk yang terbit di toko yang sedang dibuka.
+Pengunjung yang sudah tahu nama atau kategori produk harus menyusuri daftar produk publik toko halaman demi halaman. Mereka perlu mempersempit daftar sambil tetap melihat produk yang terbit di toko yang sedang dibuka. Pilihan kategori perlu tetap tersedia ketika pencarian, filter, atau halaman menyisakan sedikit atau tanpa hasil.
 
 ## Solution
 
-Daftar produk publik menerima pencarian nama dan satu filter kategori. Pengunjung dapat menggunakan salah satu atau keduanya. Versi pertama memperluas API daftar yang sudah tersedia. Perilaku halaman `/products` dan skenario browser di bawah menjadi acuan untuk tahap frontend berikutnya.
+Daftar produk publik menerima pencarian nama dan satu filter kategori. Pengunjung dapat menggunakan salah satu atau keduanya. Halaman `/products` mengambil pilihan kategori dari seluruh katalog publik toko melalui API kategori publik tersendiri. Perilaku halaman dan skenario browser di bawah menjadi acuan untuk tahap frontend.
 
 ## User Stories
 
@@ -4859,12 +4976,15 @@ Daftar produk publik menerima pencarian nama dan satu filter kategori. Pengunjun
 3. **PD-03** — Sebagai pengunjung, saya bisa menggabungkan pencarian dan kategori serta berpindah halaman dengan kriteria yang sama agar dapat mempersempit daftar dan melanjutkan penelusuran.
 4. **PD-04** — Sebagai pengunjung, saya melihat hasil dari toko yang saya buka dan bisa melihat detail produk terbit yang habis agar saya tahu ketersediaannya.
 5. **PD-05** — Sebagai pengunjung, saya bisa memperbaiki pencarian atau menghapus filter saat tidak ada produk yang cocok agar bisa melanjutkan penelusuran.
+6. **PD-06** — Sebagai pengunjung, saya bisa melihat pilihan kategori publik toko yang sama saat mengubah pencarian, filter, atau halaman agar bisa berpindah kategori, termasuk saat daftar hasil kosong.
 
 ## Implementation Decisions
 
 ### Daftar dan kontrak API
 
-Gunakan `GET /api/v1/storefront/products` relatif terhadap URL toko. Pertahankan bentuk `ApiResponse`, kartu produk, dan metadata pagination. Tambahkan dua parameter query opsional.
+Gunakan `GET /api/v1/storefront/products` relatif terhadap URL toko. Pada tahap PD-API, pencarian dan filter mempertahankan bentuk `ApiResponse`, kartu produk, dan metadata pagination. Untuk memenuhi PM-08, [SF-SPEC](storefront-management.md#implementation-decisions) menambahkan `availability` pada kartu di tahap SF-DATA. Status ini juga tampil pada hasil pencarian tanpa mengubah field lama, kriteria, urutan, atau perhitungan total. Klien yang memeriksa bentuk kartu secara persis perlu menyesuaikan ekspektasinya.
+
+Daftar menerima dua parameter pencarian dan filter opsional.
 
 | Parameter | Perilaku |
 | --- | --- |
@@ -4881,11 +5001,23 @@ Gunakan `GET /api/v1/storefront/products` relatif terhadap URL toko. Pertahankan
 - Server menentukan tenant dari hostname atau pasangan hostname dan prefiks toko. Cakupan tenant berlaku pada produk, kategori, relasi kategori, dan hitungan hasil. Jalur toko yang tidak terpetakan mengikuti respons `404` storefront. [Product Management — PM-08](product-management.md#publikasi-dan-storefront)
 - Kandidat hasil adalah produk `PUBLISHED`. Produk `DRAFT` tersembunyi meski punya stok dan memenuhi kriteria. Produk terbit tetap dapat ditemukan saat semua variannya habis. Detail publik tetap membaca status per varian melalui Inventory dan menampilkan **Habis** untuk varian bersaldo nol. [Product Management — PM-07 dan PM-08](product-management.md#publikasi-dan-storefront) · [Inventory Management — IM-05](inventory-management.md#ketersediaan-untuk-storefront)
 
+### PD-CATEGORIES — Sumber pilihan kategori publik
+
+GET tersendiri menambah satu permintaan saat daftar pilihan dimuat. Metadata pada respons produk dapat menghemat permintaan awal, dengan biaya mengirim ulang daftar pilihan pada setiap perubahan pencarian, filter, atau halaman. Dengan GET tersendiri, pilihan dapat dimuat dan dicoba ulang secara independen, sehingga daftar pilihan tetap tersedia saat hasil produk diperbarui.
+
+- Server menyediakan `GET /api/v1/storefront/categories` relatif terhadap URL toko, termasuk prefiks bila berlaku. Endpoint dapat dipanggil tanpa login. Server menentukan tenant aktif dari hostname dan prefiks sesuai pemetaan storefront. Parameter, header identitas tenant, dan sesi klien tidak dapat mengganti tenant dari URL. Untuk toko nonaktif atau alamat yang tidak terpetakan, respons yang setara adalah `404` `ProblemDetail` dengan `errorCode: "NOT_FOUND"`, tanpa data toko. [Product Management — PM-08](product-management.md#publikasi-dan-storefront) · [Tenant Management](tenant-management.md#url-publik-tenant-nonaktif)
+- Ambil kategori milik tenant apabila setidaknya satu produk `PUBLISHED` di tenant itu terhubung dengannya melalui `product_categories`. Cocokkan kepemilikan tenant pada kategori, relasi, dan produk. Relasi utama dan sekunder sama-sama memenuhi syarat, termasuk jika seluruh varian produk habis. Kategori tanpa produk dan kategori yang hanya terhubung ke Draft tidak tampil. [Product Management — PM-01 dan PM-02](product-management.md#tenant-kategori-dan-permission) · [Inventory Management — IM-05](inventory-management.md#ketersediaan-untuk-storefront)
+- Untuk tenant aktif, kembalikan `200` dengan `ApiResponse` sukses dan `data` berisi daftar `{ id, name }`. Gunakan UUID kategori sebagai `id` dan nama tersimpan sebagai `name`. Sertakan setiap ID sekali. Urutan berdasarkan nama mengikuti urutan katalog dan memudahkan pengunjung menemukan pilihan. UUID menjadi pembeda yang konsisten saat nama diurutkan setara. Tanpa kategori yang memenuhi syarat, kembalikan `data: []`. Respons memuat seluruh pilihan tanpa metadata pagination.
+- Baca keadaan katalog terkini pada setiap permintaan kategori. Kestabilan pilihan mengasumsikan tenant yang sama tetap aktif pada URL tersebut serta nama, keanggotaan kategori, dan publikasi produk yang menentukan pilihan tetap sama. Dalam keadaan itu, isi dan urutan pilihan tetap sama saat `q`, `categoryId`, `page`, dan `size` berubah, sekalipun parameter itu turut dikirim ke API kategori. Jika produk terbit terakhir yang memenuhi syarat ditarik ke Draft atau relasinya dilepas, pembacaan berikutnya menghilangkan kategori tersebut. Perubahan saldo varian tidak memengaruhi pilihan.
+
 ### Perilaku tahap frontend
 
-- Sediakan pencarian nama dan satu pilihan kategori pada daftar publik `/products`. Pilihan kategori hanya mencakup kategori toko yang memiliki setidaknya satu produk terbit, termasuk relasi kategori sekunder dan produk terbit yang habis. Pilihan tetap tersedia saat pengunjung mengubah pencarian atau berpindah halaman. Kontrak penyediaan pilihan kategori ke halaman ditetapkan pada tahap frontend.
+- Sediakan pencarian nama dan satu pilihan kategori pada daftar publik `/products`. Muat pilihan dari [API kategori publik](#pd-categories--sumber-pilihan-kategori-publik) untuk URL toko yang sama dengan daftar produk. Gunakan nama kategori sebagai label dan UUID sebagai nilai `categoryId`. Pilihan **Semua kategori** menghapus `categoryId` dari URL. Pertahankan pilihan saat pengunjung menyaring hasil, berpindah halaman, atau mendapat hasil kosong.
 - Simpan `q` dan `categoryId` yang aktif di URL relatif terhadap toko. Pertahankan kriteria saat pengunjung memilih **Sebelumnya** atau **Berikutnya**, membuka ulang URL, atau memuat ulang halaman. Kembali ke `page=0` saat kata pencarian atau kategori berubah.
 - Saat kriteria aktif menghasilkan total `0`, tampilkan **Tidak ada produk yang cocok**. Pertahankan kata pencarian dan kategori yang dipilih, serta sediakan satu tindakan untuk menghapus keduanya dan kembali ke halaman pertama daftar publik toko. Daftar tanpa kriteria mengikuti tampilan kosong yang sudah berlaku.
+- Jika `categoryId` di URL adalah UUID yang absen dari respons kategori yang berhasil, pertahankan UUID di URL dan teruskan sebagai `categoryId` ke API daftar produk. Dengan begitu, tautan tetap menjalankan filter yang diminta sampai pengunjung mengubahnya. Tampilkan status umum **Kategori yang dipilih tidak tersedia** tanpa nama kategori dari luar daftar pilihan. Pengunjung dapat memilih kategori lain atau **Semua kategori**, atau menghapus pencarian dan filter melalui tindakan pada hasil kosong.
+- Jika permintaan pilihan kategori mengalami gangguan sementara seperti galat jaringan atau `503`, tampilkan kegagalan pada kontrol kategori dan sediakan tindakan coba lagi. Pertahankan kriteria di URL dan hasil produk yang berhasil dimuat. Keberhasilan dengan `data: []` mengikuti keadaan kosong yang sesuai dengan kriteria aktif.
+- Jika URL merujuk ke toko nonaktif atau alamat tidak terpetakan, gunakan keadaan **Toko tidak tersedia** untuk seluruh halaman sesuai kontrak `404` storefront. [Tenant Management](tenant-management.md#url-publik-tenant-nonaktif)
 - Gunakan aturan identitas publik toko yang berlaku saat menampilkan daftar, termasuk saat hasilnya kosong. [Store Settings](store-settings.md#isian-penyimpanan-dan-tampilan)
 
 ## Testing Decisions
@@ -4906,16 +5038,44 @@ Petakan Toko A lewat prefiks di hostname platform dan Toko B lewat hostname lang
 | **PD-AT-08** | Browser | Di Toko A, cari `arabika` dan pilih **Kopi** lewat kontrol halaman. Buka URL hasil yang sama dengan `size=1`. Klik **Berikutnya**, muat ulang, lalu klik **Sebelumnya**. Periksa urutan kartu, kriteria di URL, dan nilai kontrol. Dari halaman berikutnya, ubah kategori ke **Oleh-oleh Gayo** dan periksa hasil pada halaman pertama. Ulangi dari halaman berikutnya dengan mengubah kata pencarian untuk membuktikan reset halaman pada kedua kontrol. |
 | **PD-AT-09** | Browser | Pilih **Teh** sambil mencari `arabika`. Periksa pesan **Tidak ada produk yang cocok**, kata pencarian, dan pilihan kategori. Gunakan tindakan hapus pencarian dan filter, lalu periksa bahwa daftar awal toko kembali pada halaman pertama. |
 
+Untuk **PD-CATEGORIES-DATA**, tambahkan skenario HTTP berikut ke koleksi Discovery dan jalankan bersama regresi PD-AT-01 sampai PD-AT-06. Gunakan fixture Discovery dan perluas data uji dengan kategori tanpa relasi, toko aktif tanpa produk terbit, dan toko nonaktif dengan produk terbit. Gunakan fixture terisolasi untuk skenario yang mengubah keadaan.
+
+| ID | Metode | Kondisi, aksi, dan hasil yang teramati |
+| --- | --- | --- |
+| **PD-CAT-AT-01** | Bruno | Fixture A dan B aktif → panggil API kategori lewat prefiks A dan hostname langsung B → keduanya memberi `200` dengan entri `{ id, name }` sesuai tenant. A berisi **Kopi** sekali, **Oleh-oleh Gayo** dari relasi sekunder produk habis, dan **Teh**, dalam urutan itu. **Khusus Draft** dan kategori tanpa relasi absen. B hanya berisi **Kopi** dengan UUID B. |
+| **PD-CAT-AT-02** | Bruno | Katalog A tetap sama → ubah `q`, `categoryId`, `page`, dan `size` saat memanggil API kategori dan daftar produk, termasuk untuk hasil berhalaman dan total `0` → isi dan urutan kategori tetap sama, sedangkan hasil produk mengikuti kriteria. |
+| **PD-CAT-AT-03** | Bruno | A dan B memiliki UUID kategori berbeda → panggil API kategori A dengan `tenantId` B, lalu API produk A dengan `categoryId` milik B, UUID tak dikenal, dan nilai bukan UUID → pilihan tetap milik A. API produk memberi `200` dengan daftar kosong dan total `0` untuk kedua UUID, serta `400 INVALID_PARAMETER` untuk nilai bukan UUID. |
+| **PD-CAT-AT-04** | Bruno | Toko aktif tanpa produk terbit, toko nonaktif dengan produk terbit, dan alamat tak terpetakan → panggil API kategori pada ketiga URL → toko aktif memberi `200` dengan `data: []`. Dua URL lainnya memberi `404 NOT_FOUND` yang setara tanpa data kategori atau identitas toko. |
+| **PD-CAT-AT-05** | Bruno | **Kopi Arabika Gayo** adalah satu-satunya produk terbit di **Oleh-oleh Gayo** dan semua variannya habis → tarik ke Draft dan baca kategori, lalu terbitkan kembali dan baca ulang → **Oleh-oleh Gayo** hilang lalu muncul kembali. **Kopi** dan **Teh** tetap ada. |
+
+Untuk **PD-UI**, jalankan build Storefront dan verifikasi PD-AT-07 sampai PD-AT-09 beserta skenario berikut di browser bawaan Orca dengan backend lokal.
+
+| ID | Metode | Kondisi, aksi, dan hasil yang teramati |
+| --- | --- | --- |
+| **PD-CAT-AT-06** | Browser | Katalog A tetap sama → cari `arabika` di **Kopi** dengan `size=1`, pindah halaman, lalu muat ulang → pilihan tetap sama dan kriteria pulih dari URL. Dari halaman lanjutan → pilih **Oleh-oleh Gayo** → halaman pertama menampilkan **Kopi Arabika Gayo** dengan varian **Habis** di detail. Dengan `arabika` aktif → pilih **Teh** lalu hapus pencarian dan filter → pesan kosong tampil dengan pilihan tetap tersedia, lalu daftar awal kembali pada halaman pertama. Di URL B → pilih **Kopi** → UUID kategori dan produk mengikuti B. |
+| **PD-CAT-AT-07** | Browser | UUID kategori B atau kategori A yang sudah tidak memenuhi syarat → buka URL A dengan UUID tersebut, lalu pilih **Kopi** → UUID awal tetap di URL dengan status kategori tidak tersedia dan hasil kosong, lalu URL memakai UUID **Kopi** A pada halaman pertama. Toko aktif tanpa produk terbit → buka daftar tanpa kriteria → tampil keadaan katalog kosong beserta identitas toko. |
+| **PD-CAT-AT-08** | Browser | Daftar produk toko aktif termuat → simulasikan `503` pada API kategori, pulihkan, lalu coba lagi → pesan kegagalan dan tindakan coba lagi tampil, hasil produk serta kriteria URL tetap tersedia, lalu pilihan pulih dalam urutan semula. Toko nonaktif atau alamat tak terpetakan → buka URL daftar → respons storefront `404` menampilkan **Toko tidak tersedia** untuk seluruh halaman. |
+
 ## Out of Scope
 
 - Implementasi halaman dan kontrol frontend pada tahap API versi pertama.
 - Pencarian lintas toko, pencarian deskripsi atau SKU, koreksi salah ketik, pengurutan berdasarkan relevansi, dan pilihan pengurutan baru.
 - Filter beberapa kategori sekaligus, filter stok atau harga, serta halaman koleksi.
+- Hierarki kategori storefront, kurasi urutan kategori, dan hitungan produk atau stok per pilihan.
 - Perubahan aturan pemetaan tenant, publikasi, stok, dan detail produk.
 
 ## Further Notes
 
 Spec ini memperluas daftar publik yang tersedia melalui [Product 03 — Publikasi dan storefront tenant](../tickets/product-management/03-publikasi-dan-storefront.md). Bukti isolasi dan visibilitas katalog mengikuti IG-01 dan IG-02. [Module Roadmap](../planning/module-roadmap.md#module-matrix) · [Development Dependencies](../planning/development-dependencies.md#integration-gates--acceptance-scenarios)
+
+Pada baseline PD-API, daftar Spring sudah menyaring berdasarkan publikasi, tenant, dan relasi kategori. Respons daftar memuat kartu, sedangkan respons detail menyertakan kategori produk yang dibuka. HTML Spring memuat daftar atau detail serta identitas toko. Endpoint kategori admin memakai `catalog.read`. [Kode StorefrontController](../../backend/src/main/java/com/dagantara/backend/modules/catalog/controller/StorefrontController.java) · [Bukti PD-API melalui Bruno](../../bruno/product-discovery/README.md#hasil-verifikasi)
+
+Fase frontend sudah dibuka melalui PD-API, TX-AT, dan CUS-AT. Endpoint pilihan kategori publik merupakan pekerjaan **PD-CATEGORIES-DATA** setelah **PD-CATEGORIES** dan **PD-API**. **PD-UI** menggunakan endpoint tersebut setelah **SF-UI** dan **PD-CATEGORIES-DATA**. [Prompt PD-CATEGORIES](../planning/progress-prompts.md#pd-categories) · [Development Dependencies](../planning/development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+### Referensi UX
+
+- **Otten Coffee.** Di browser Orca, halaman **Coffee** menampilkan **Semua** dan kelompok seperti **Coffee Beans**, **Capsules**, serta **Drip Coffee**. Memilih **Coffee Beans** membuka daftar biji kopi dengan tautan kelompok tetap tersedia. Panel filter menampilkan pilihan seperti **Arabica** dan kelompok **Roast Profile**. Dagantara mengadaptasi ketersediaan kelompok saat daftar menyempit melalui satu pilihan kategori publik sesuai PD-02, PD-03, dan PD-06. PD-CAT-AT-06 menguji adaptasi itu dari **Kopi** ke **Oleh-oleh Gayo** setelah pencarian dan perpindahan halaman. Observasi Otten mencakup navigasi kelompok serta pembukaan panel filter. Stok, pagination, dan hasil kosong di Otten belum diamati. [Katalog Coffee Otten](https://ottencoffee.co.id/categories/coffee) · [Coffee Beans Otten](https://ottencoffee.co.id/categories/coffee-beans)
+- **Carbon Design System.** Panduan membedakan ketiadaan data, hasil kosong akibat tindakan pengguna, dan data yang gagal dimuat. Untuk hasil pencarian kosong, panduan menempatkan pesan pada ruang hasil dan mengarahkan pengguna menyesuaikan pencarian atau filter. Adaptasi PD-05 menjaga kata pencarian dan pilihan kategori terlihat. Pada PD-CAT-AT-06, `arabika` bersama **Teh** memberi pesan kosong dan satu tindakan reset memulihkan daftar awal. Pada PD-CAT-AT-08, kegagalan pilihan menawarkan percobaan ulang, dengan area hasil yang berhasil tetap tersedia. [Carbon Design System — Empty states](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states)
 </script>
 <script type="text/markdown" data-doc="specs/product-management.md">
 # Product Management
@@ -5226,35 +5386,103 @@ Setelah API terkait terintegrasi, jalankan `bru run --env Local` dari `bruno/`. 
 Spesifikasi ini menutup pembahasan [SHP-SPEC](../planning/progress.md#shipping-management) untuk ongkir dan metode pada DEP-05 serta pemenuhan pada DEP-06. Implementasi dilacak di [SHP-API](../planning/progress-prompts.md#shp-api). Penerimaan terintegrasi mengikuti [TX-AT](../planning/development-dependencies.md#prasyarat-untuk-todo) dan [IG-07](../planning/development-dependencies.md#integration-gates--acceptance-scenarios). ORD-SPEC dan CHK-SPEC memakai keputusan ini untuk kontrak pesanan dan Checkout.
 </script>
 <script type="text/markdown" data-doc="specs/storefront-management.md">
-# Storefront Management
+# Storefront Management — Navigasi Katalog, Identitas Toko, dan Ketersediaan
 
-> **Status — Draf awal.** Bahas keputusan pembuka lewat prompt di [Progres Modul](../planning/progress.md#storefront). Implementasi mengikuti spesifikasi yang sudah disetujui.
+Keputusan **SF-SPEC** untuk [Storefront dan transaksi di browser](../planning/progress.md#storefront). [Desain UI 1C](../design-notes/storefront-layout.md) merinci tampilan daftar dan detail di HP dan desktop beserta skenario browser.
 
 ## Problem Statement
 
-Pengunjung perlu menemukan bagian utama toko setelah membuka URL publik. Daftar dan detail produk dasar sudah tersedia.
+Pengunjung perlu tahu toko mana yang sedang dibuka, termasuk ketika belum ada produk terbit. Dari daftar, mereka perlu bisa menilai apakah suatu produk layak dibuka, kembali ke daftar dalam konteks toko yang sama, dan mengetahui apakah pilihan pada detail belum lengkap, tidak dijual, atau habis.
 
 ## Solution
 
-Rumuskan navigasi dan susunan dasar storefront dengan memakai identitas toko dan katalog yang sudah dibahas.
+Jadikan daftar produk sebagai tujuan utama di URL setiap toko. Tampilkan identitas yang sama di daftar dan detail melalui sumber publik yang tetap tersedia saat daftar kosong. Kartu merangkum ketersediaan produk, sedangkan detail menjelaskan kombinasi yang dipilih. Pengunjung dapat menjelajah tanpa login dan hanya menerima data publik dari toko yang ditentukan server.
 
 ## User Stories
 
-Isi daftar cerita pengguna setelah pelaku, kebutuhan, dan batas versi pertama disepakati.
+1. **SF-01** — Sebagai pengunjung, saya bisa masuk ke katalog dari URL toko, membuka detail dari kartu, dan kembali ke daftar pada toko yang sama agar bisa melanjutkan penelusuran.
+2. **SF-02** — Sebagai pengunjung, saya bisa mengenali nama toko dan menemukan kontak yang dipublikasikan walaupun katalog kosong agar tahu toko mana yang sedang saya buka.
+3. **SF-03** — Sebagai pengunjung, saya bisa melihat ketersediaan produk pada kartu dan membuka detail produk terbit yang habis agar bisa menentukan apakah ingin melihat pilihannya.
+4. **SF-04** — Sebagai pengunjung, saya bisa melihat foto yang relevan dengan pilihan saya dan mengetahui apakah pilihan belum lengkap, tidak dijual, habis, atau tersedia agar dapat menyesuaikan pilihan.
+5. **SF-05** — Sebagai pengunjung, saya bisa membedakan toko yang tidak tersedia, produk yang tidak tersedia, dan hasil daftar kosong agar tahu apakah bisa melanjutkan penelusuran pada toko tersebut.
 
 ## Implementation Decisions
 
-**Keputusan pembuka.** Navigasi apa yang perlu tersedia bagi pengunjung saat membuka toko?
+### Navigasi dan batas akses publik
 
-**Rujukan pembahasan.** [Roadmap](../planning/module-roadmap.md#module-matrix)
+- Pertahankan rute Angular 0B. Pada hostname langsung, `/` mengarah ke `/products`. Pada alamat Dagantara dengan prefiks, `/{shopSlug}` mengarah ke `/{shopSlug}/products`. Detail dapat dibuka melalui `/products/{productId}` relatif terhadap URL toko, termasuk dari tautan langsung atau setelah muat ulang. [Rute Angular Storefront](../../frontend/apps/storefront/src/app.routes.ts)
+- Nama toko dan logo jika ada mengarah ke daftar awal toko yang sama. Tautan **Semua produk** pada detail juga membuka daftar awal toko itu, tanpa kriteria dan pada halaman pertama. Tombol **Kembali** milik browser memulihkan URL daftar sebelumnya, termasuk halaman dan kriteria jika tersedia. Kartu mengarahkan ke detail di URL toko yang sama. Navigasi memakai katalog sebagai halaman masuk karena rute dan perilaku daftar sudah tersedia. Halaman promosi terpisah akan menambah tujuan dan konten yang perlu dikelola. [Product Management — PM-08](product-management.md#publikasi-dan-storefront) · [Product Discovery](product-discovery.md#perilaku-tahap-frontend)
+- Server menentukan tenant aktif berdasarkan hostname langsung atau pasangan hostname Dagantara dan prefiks yang terdaftar. Konteks rute Angular dipakai untuk membentuk alamat dalam toko yang sama. Tenant ID dari browser, sesi admin, atau ID produk tidak dapat menentukan cakupan publik. Produk yang boleh dibaca berstatus `PUBLISHED` dan milik tenant tersebut. [Product Management — PM-08](product-management.md#publikasi-dan-storefront) · [Tenant Management](tenant-management.md#url-publik-tenant-nonaktif)
+- API daftar, detail, dan identitas memberi `404 NOT_FOUND` tanpa data toko untuk alamat tanpa pemetaan atau tenant nonaktif. Detail juga memberi `404 NOT_FOUND` yang setara untuk produk yang tidak ditemukan, ID tidak sah, produk Draft, atau produk tenant lain. Pada Angular, jika pembacaan identitas juga memberi `404`, tampilkan **Toko tidak tersedia** tanpa identitas, kontak, atau katalog, termasuk pada tautan langsung detail. Jika identitas berhasil dibaca dan detail memberi `404`, tampilkan **Produk tidak tersedia** dengan identitas toko aktif dan akses ke **Semua produk**. Pesan produk berlaku untuk semua penyebab `404` produk. Pertahankan respons HTML `404` halaman Spring untuk toko yang tidak tersedia sesuai kontrak Tenant Management. [Tenant Management](tenant-management.md#url-publik-tenant-nonaktif)
+
+### Sumber identitas publik
+
+- Pada **SF-DATA**, sediakan `GET /api/v1/storefront/identity` relatif terhadap URL toko, termasuk prefiks bila berlaku. Permintaan publik tanpa login pada toko aktif memberi `200` dengan `ApiResponse` yang `data`-nya memuat `name`, `logoUrl`, `publicWhatsapp`, dan `publicEmail`. `name` selalu berisi nama toko efektif. Ketiga field opsional bernilai `null` saat kosong. Pakai kembali proyeksi `StoreIdentity` dan aturan `StoreSettingsService.publicIdentity` setelah resolusi tenant aktif, sebagaimana dipakai halaman Spring. [Store Settings — SS-03 dan SS-05](store-settings.md#isian-penyimpanan-dan-tampilan)
+- Nama tampilan yang tersimpan menjadi nama efektif. Jika kosong atau pengaturan belum ada, gunakan `tenants.name`. Tampilkan nama di header, beserta logo aktif jika berhasil dimuat. `logoUrl` mengikuti rute logo publik yang sudah berlaku dan mencantumkan prefiks bila diperlukan. Jika logo kosong atau gagal dimuat, nama tetap tampil. Footer hanya menampilkan tautan WhatsApp dan email yang secara eksplisit dipublikasikan. Sembunyikan bagian kontak jika kedua kanal kosong. Pembacaan baru setelah Store Settings berhasil disimpan memakai identitas terbaru. [Store Settings](store-settings.md#isian-penyimpanan-dan-tampilan) · [Kontrak HTTP Store Settings](store-settings.md#kontrak-http)
+- Baca identitas secara mandiri pada daftar dan detail, termasuk saat katalog kosong. Respons yang terpisah memungkinkan satu proyeksi dipakai pada kedua halaman dengan bentuk respons katalog dan pagination yang tetap kompatibel. Menyertakan identitas pada setiap respons katalog akan memperluas kedua kontrak dan menduplikasi data. Bootstrap HTML akan mengaitkan Angular dengan penyajian HTML Spring. Sumber mandiri menambah satu pembacaan, yang dapat dijalankan bersamaan dengan permintaan katalog. Selama menunggu atau saat terjadi gangguan layanan, tampilkan keadaan memuat atau gagal yang sesuai. [Store Settings](store-settings.md#isian-penyimpanan-dan-tampilan) · [Product Discovery](product-discovery.md#daftar-dan-kontrak-api)
+
+### Data daftar dan detail
+
+- Pertahankan `GET /api/v1/storefront/products`, data kartu `id`, `name`, `priceIdr`, dan `imageUrl`, serta envelope `ApiResponse`, metadata, pencarian, filter dan pengurutan yang berlaku. Kartu memakai nama, harga rupiah milik produk, dan foto pertama menurut urutan media jika tersedia. Tambahkan field `availability` pada setiap kartu sebagai perluasan aditif kontrak kartu PD-API untuk memenuhi **PM-08**. `IN_STOCK` (**Tersedia**) berarti sekurangnya satu varian terdaftar memiliki stok tersedia positif. `OUT_OF_STOCK` (**Habis**) berarti semua varian terdaftar memiliki stok tersedia nol. Publikasi mensyaratkan setidaknya satu varian. Produk terbit tetap muncul serta dapat dibuka ketika semua variannya habis. [Product Management — PM-08](product-management.md#publikasi-dan-storefront) · [Product Discovery](product-discovery.md#daftar-dan-kontrak-api)
+- Hitung status kartu di server secara berkelompok untuk produk pada halaman yang diminta, memakai varian dan gudang tenant yang sama. Gunakan aturan Inventory yang sama dengan detail. Stok tersedia adalah saldo gudang tenant dikurangi unit yang masih ditahan oleh reservasi aktif sebelum tenggat. Pembacaan berikutnya mengikuti perubahan stok, pelepasan, atau berakhirnya reservasi. Publikasikan status saja. Menyediakan agregat melalui permintaan terpisah akan menambah pembacaan dan memerlukan pencocokan ulang dengan kartu. Status pada daftar dan detail adalah hasil pembacaan pada waktu masing-masing. Cart dan Checkout tetap menilai ulang ketersediaan sesuai kontrak transaksi. [Inventory — IM-05](inventory-management.md#ketersediaan-untuk-storefront) · [Reservasi stok — INV-RES-04](inventory-stock-reservation.md#implementation-decisions) · [Cart Management](cart-management.md#item-dan-ketersediaan)
+- Pada **SF-DATA**, periksa klien dengan skema ketat dan perbarui ekspektasi `deep.equal` atas kartu, termasuk data yang dipakai [Bruno Product Discovery](../../bruno/product-discovery/expected.js) dan skenario [Publikasi dan Storefront](../../bruno/product-management/03-publikasi-dan-storefront/01-publication-and-storefront.bru). Tambahkan ekspektasi nilai `availability` yang benar dengan tetap memeriksa field, urutan, filter dan hitungan yang sudah dicakup.
+- `GET /api/v1/storefront/products/{productId}` tetap menjadi sumber nama, harga produk, deskripsi dan kategori, media beserta `optionValueIds`, opsi terurut dan nilainya, serta varian terdaftar (`id`, `optionValueIds`, `availability`). Galeri mula-mula menampilkan media dalam urutan produk. Setelah ada pilihan, gunakan media untuk nilai terpilih pertama yang memiliki media menurut urutan opsi. Jika tidak ada nilai terpilih dengan media, gunakan galeri awal. Harga rupiah tetap mengikuti produk ketika pilihan berubah. [Product Management — PM-08](product-management.md#publikasi-dan-storefront)
+- Sediakan kontrol terpisah untuk tiap opsi dalam urutan produk. Awali produk beropsi tanpa nilai terpilih agar pengunjung memilih sendiri. Evaluasi kombinasi berdasarkan identitas nilai opsi, sesuai urutan opsi, dan cari pasangan tepat pada daftar varian terdaftar. Status agregat di kartu tidak menentukan status pilihan pada detail. [Product Management — PM-08](product-management.md#publikasi-dan-storefront) · [Inventory — IM-05](inventory-management.md#ketersediaan-untuk-storefront)
+
+| Kondisi pada detail | Hasil yang ditampilkan |
+| --- | --- |
+| Setidaknya satu opsi belum dipilih. | **Lengkapi pilihan produk**. |
+| Seluruh opsi terisi dan kombinasinya tidak terdaftar. | **Kombinasi tidak disediakan**. |
+| Kombinasi terdaftar dan `availability` bernilai `OUT_OF_STOCK`. | **Habis** untuk pilihan tersebut. |
+| Kombinasi terdaftar dan `availability` bernilai `IN_STOCK`. | **Tersedia** untuk pilihan tersebut. |
+| Produk tanpa opsi. | Langsung tampilkan **Tersedia** atau **Habis** dari varian bawaan. |
+
+### Daftar kosong dan pemulihan
+
+| Kondisi setelah data daftar berhasil dimuat | Hasil dan tindakan |
+| --- | --- |
+| Tanpa kriteria dan `meta.totalElements` bernilai `0`. | Tampilkan **Belum ada produk** dengan identitas toko dan kanal kontak yang tersedia. |
+| Pencarian atau filter aktif dan `meta.totalElements` bernilai `0`. | Pada **PD-UI**, tampilkan **Tidak ada produk yang cocok**, pertahankan kriteria aktif, dan sediakan satu tindakan untuk menghapus keduanya serta kembali ke halaman pertama. |
+| `data` kosong dan `meta.totalElements` positif. | Beri jalan kembali ke halaman pertama. Pertahankan kriteria bila aktif. |
+
+Gunakan total dari respons daftar yang sedang dibuka. Hasil dengan kriteria aktif mengikuti aturan Discovery tanpa pembacaan tambahan untuk menghitung katalog tanpa filter. Pesan katalog kosong berlaku setelah daftar sukses dibaca. Status memuat, gangguan layanan, dan `404` memiliki keadaan masing-masing. [Product Discovery — PD-05](product-discovery.md#perilaku-tahap-frontend) · [Tenant Management](tenant-management.md#url-publik-tenant-nonaktif)
 
 ## Testing Decisions
 
-Tetapkan kondisi, tindakan, dan hasil yang harus terlihat setelah perilaku disepakati. Gunakan Bruno untuk penerimaan kontrak HTTP bila termasuk dalam cakupan.
+Pada **SF-DATA**, jalankan penerimaan HTTP dari `bruno/` dengan `bru run --env Local` terhadap backend lokal dan data uji. Gunakan dua tenant dengan identitas, produk, dan harga berbeda. Petakan satu melalui hostname toko dan satu melalui prefiks di hostname Dagantara. Siapkan fase katalog kosong, produk Draft bersaldo positif, produk terbit tanpa opsi, dan produk terbit beropsi dengan kombinasi terdaftar positif, terdaftar nol, serta kombinasi yang tidak terdaftar. Buka API publik tanpa login. Penyiapan stok, Store Settings, dan status tenant memakai jalur yang berwenang atau fixture uji.
+
+Pada **SF-UI**, jalankan `npm run build:storefront` dari `frontend/` dan skenario browser bawaan Orca dengan backend lokal. Gunakan ukuran layar HP dan desktop. Pada **PD-UI**, jalankan kembali skenario saat kontrol pencarian dan filter tersedia, sesuai [PD-AT-07 sampai PD-AT-09](product-discovery.md#testing-decisions).
+
+| ID | Metode dan tahap | Kondisi → aksi → hasil |
+| --- | --- | --- |
+| **SF-AT-01** (SF-01, SF-02) | Browser · SF-UI | Kedua bentuk URL toko aktif dengan produk terbit → buka akar toko, buka detail dari kartu, muat ulang dan buka langsung alamat detail, lalu gunakan nama/logo atau **Semua produk** → akar membuka daftar dan semua tautan, identitas, nama, harga dan foto tetap sesuai toko. Dari halaman daftar berikutnya, buka detail lalu gunakan **Kembali** pada browser → URL daftar sebelumnya kembali. Untuk kasus prefiks `products`, petakan toko uji ke prefiks tersebut → ulangi langkah pada `/products`, `/products/products` dan `/products/products/{productId}` di hostname platform → ketiga alamat mengikuti toko uji. |
+| **SF-AT-02** (SF-02, SF-05) | Bruno · SF-DATA dan Browser · SF-UI | Toko aktif tanpa produk terbit dan tanpa pengaturan → buka identitas dan daftar tanpa login → API identitas memberi `200` dengan nama provisioning dan field opsional `null`, daftar memberi `200`, `data: []` dan total `0`. Di browser, daftar menampilkan nama dan **Belum ada produk**. Setelah admin menyimpan nama tampilan, logo dan kontak publik → buka ulang daftar dan baca identitas → data terbaru tampil walaupun katalog masih kosong. Ulangi pada detail setelah ada produk terbit dan saat logo gagal dimuat → kedua halaman tetap menampilkan nama toko yang sama dan hanya kanal kontak yang dipublikasikan. |
+| **SF-AT-03** (SF-02, SF-05) | Bruno · SF-DATA dan Browser · SF-UI | Toko A dan B punya data berbeda, serta A memiliki produk Draft → baca identitas, daftar, detail dan logo pada URL masing-masing, lalu buka produk atau logo A pada URL B dan bandingkan detail Draft serta ID yang tidak dikenal → identitas yang berhasil dibaca selalu dari toko yang dipetakan, daftar memuat produk terbit toko itu, dan lookup terlarang memberi `404` tanpa data target. Di browser, detail `404` pada B yang aktif menampilkan **Produk tidak tersedia**, identitas B dan tautan daftar B. Nonaktifkan A → ulangi permintaan pada URL A dan alamat yang tidak terpetakan → API memberi `404 NOT_FOUND` tanpa identitas atau katalog dan UI menampilkan **Toko tidak tersedia**. Aktifkan A kembali → URL asli kembali menampilkan data publik A, sementara B tetap dapat diakses sepanjang skenario. |
+| **SF-AT-04** (SF-03, SF-04) | Bruno · SF-DATA | Ada produk terbit dengan stok antarkombinasi campuran dan produk terbit lain yang seluruh variannya habis → baca daftar tanpa filter dan dengan pencarian/filter serta pagination, lalu baca detail keduanya → kartu pertama `IN_STOCK` dan kartu kedua `OUT_OF_STOCK`. Kedua produk tetap muncul bila memenuhi kriteria. Field kartu lama, urutan, envelope dan metadata memenuhi kontrak PM-08 serta PD-API. Detail menunjukkan status masing-masing varian, tanpa kuantitas publik pada kedua respons. |
+| **SF-AT-05** (SF-03, SF-04) | Bruno · SF-DATA | Produk terbit punya satu unit terakhir yang tersedia → buat reservasi lewat Checkout dan baca ulang daftar serta detail → keduanya melaporkan `OUT_OF_STOCK`, produk tetap terbit. Reservasi masih menahan unit terakhir → lepaskan secara sah, dan pada kasus terpisah baca ulang tepat pada tenggat menggunakan waktu uji terkendali → pada kedua kasus kartu dan detail kembali `IN_STOCK` dengan saldo fisik tetap. Produk pembanding milik tenant lain tetap mengikuti stoknya sendiri. |
+| **SF-AT-06** (SF-03, SF-04) | Browser · SF-UI | Daftar memuat produk terbit dengan varian campuran dan produk terbit tanpa opsi dengan varian bawaan habis → periksa kartu keduanya dan buka detail produk tanpa opsi → kartu masing-masing menampilkan **Tersedia** dan **Habis**. Detail produk tanpa opsi langsung menampilkan **Habis**. Produk dengan stok campuran memiliki opsi Warna lalu Ukuran, foto Hitam, varian Hitam/M tersedia, Hitam/L habis dan Hitam/XL tidak terdaftar → buka detail dari kartu, pilih Hitam, lalu coba M, L, dan XL → keadaan awal dan pilihan Hitam saja meminta pelengkapan, foto mengikuti Hitam, lalu label berturut-turut **Tersedia**, **Habis**, dan **Kombinasi tidak disediakan**. Harga produk tetap. Nilai tanpa foto terkait memulihkan galeri awal jika tidak ada nilai terpilih lain yang cocok. |
+| **SF-AT-07** (SF-01, SF-05) | Browser · SF-UI dan PD-UI | Toko aktif masih punya hasil tetapi halaman yang diminta di luar hasil → buka daftar pada halaman tersebut dan kembali ke halaman pertama → daftar berisi produk kembali dengan kriteria yang sama bila aktif. Toko dengan katalog terbit dan kontrol Discovery → gunakan kriteria tanpa kecocokan, bersihkan kriteria dengan satu tindakan → pesan **Tidak ada produk yang cocok** muncul sebelum tindakan, identitas dan kontrol tetap tampil, lalu daftar awal pada halaman pertama kembali. Buka detail dari daftar berkriteria dan gunakan **Kembali** browser → URL daftar beserta kriteria dan halaman sebelumnya pulih. |
 
 ## Out of Scope
 
-Catat fitur dan variasi alur yang ditunda setelah cakupan versi pertama disepakati.
+- [PD-CATEGORIES](product-discovery.md#pd-categories--sumber-pilihan-kategori-publik) menetapkan sumber pilihan kategori publik. Implementasinya masuk **PD-CATEGORIES-DATA**. Integrasi pencarian dan filter berlangsung di **PD-UI**.
+- Halaman promosi, halaman kategori atau koleksi, pengaturan menu atau tema, tautan langsung ke varian, harga per varian, dan jumlah stok publik.
+- Keranjang, checkout, pesanan, pembayaran, pengiriman, dan login pengunjung. Penerimaan reservasi di SF-DATA memakai alur transaksi yang sudah tersedia untuk menyiapkan kondisi stok.
+
+## Further Notes
+
+### Kondisi branch dan prasyarat
+
+- Pada saat pembahasan, `StorefrontController` menyajikan HTML Spring dengan identitas dan data katalog terpisah di `PageData`. `products.html` sudah menggunakan identitas itu untuk daftar kosong dan detail. `StorefrontResponses` memuat status di varian detail. Penambahan `availability` pada kartu dan endpoint mandiri identitas adalah target **SF-DATA**. Rute Angular 0B masih menggunakan halaman placeholder. [Controller](../../backend/src/main/java/com/dagantara/backend/modules/catalog/controller/StorefrontController.java) · [HTML Spring](../../backend/src/main/resources/storefront/products.html) · [DTO Storefront](../../backend/src/main/java/com/dagantara/backend/modules/catalog/dto/StorefrontResponses.java) · [Halaman Angular](../../frontend/apps/storefront/src/app.ts)
+- Prasyarat pembukaan fase frontend **PD-API**, **TX-AT**, dan **CUS-AT** tersedia pada branch saat pembahasan. **SF-DATA** memakai backend Store Settings, Product Management, dan Inventory. **SF-UI** memakai 0B melalui desain 1C, hasil FE-SMOKE, kontrak daftar dan detail, serta hasil SF-DATA. Kontrak yang disepakati di sini mengasumsikan permintaan publik Angular dapat mencapai backend dengan hostname atau prefiks toko tetap terpetakan. Penerimaan HTTP dan browser dilakukan pada tahap implementasi dan tidak dijalankan saat menyusun spesifikasi. [Development Dependencies](../planning/development-dependencies.md#fondasi-dan-integrasi-frontend)
+
+### Referensi UX dan adaptasi Dagantara
+
+| Rujukan | Pola teramati | Adaptasi dan bukti |
+| --- | --- | --- |
+| [Shopify Dawn — View demo](https://themes.shopify.com/themes/dawn/presets/dawn) | Alur **Shop now** → daftar produk → detail Louise Slide Sandal dicoba pada desktop dan preview HP 360 px. Desktop menampilkan merek dan tautan header sebaris, dengan galeri di samping nama, harga, dan pilihan pada detail. Pada HP, merek tetap terlihat di header dengan tombol menu dan foto tampil di atas nama dan harga. Daftar memakai foto, nama, dan harga, dengan tanda **Sold out** pada sebagian kartu. [Daftar demo](https://theme-dawn-demo.myshopify.com/collections/all) · [Detail demo](https://theme-dawn-demo.myshopify.com/products/louise-slide-sandal) | Dagantara memakai merek sebagai jalan ke katalog dan kartu sebagai jalan ke detail. Rute 0B langsung menuju daftar. PM-08 memakai satu harga rupiah produk, foto pertama pada daftar, dan galeri dari media produk pada detail. Susunan visual dibahas di 1C. Dibuktikan pada **SF-AT-01** dan **SF-AT-04**. |
+| [UNIQLO Indonesia — AIRism](https://www.uniqlo.com/id/id/products/E465185-000/00?colorCode=COL41&sizeCode=SMA003) dan [Shopify — Support product variants](https://shopify.dev/docs/storefronts/themes/product-merchandising/variants) | Halaman UNIQLO menunjukkan pilihan warna dan ukuran terpisah. Saat warna diganti dari biru ke putih, nama warna dan URL diperbarui dengan ukuran M tetap terpilih. Ketersediaan nyata dan kondisi kombinasi yang tidak dijual tidak terverifikasi di UNIQLO. Dokumentasi Shopify menjelaskan kontrol per opsi dan kombinasi tanpa varian, serta memberi contoh memilih varian awal dan memperbarui media serta harga. | Dagantara memakai kontrol terpisah, membiarkan pilihan produk beropsi kosong saat dibuka, dan membedakan kombinasi yang belum lengkap, tidak terdaftar, serta terdaftar tetapi habis. PM-08 dan IM-05 menentukan status dan INV-RES-04 menentukan stok tersedia. Pemilihan dapat mengubah galeri menurut urutan opsi tanpa mengubah harga produk. Dibuktikan pada **SF-AT-05** dan **SF-AT-06**. |
+| [Carbon Design System — Empty states](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states) | Panduan membedakan keadaan tanpa data, tanpa hasil setelah tindakan pencarian, dan kegagalan. Untuk pencarian, panduan mengarahkan pengguna menyesuaikan kata atau filter. Pengamatan didasarkan pada panduan pola. | Daftar toko tanpa produk mempertahankan identitas menurut Store Settings. Hasil pencarian tanpa kecocokan memberi tindakan pemulihan sesuai PD-05, dan toko yang tidak dapat diakses mengikuti Tenant Management. Dibuktikan pada **SF-AT-02**, **SF-AT-03**, dan **SF-AT-07**. |
 </script>
 <script type="text/markdown" data-doc="specs/store-settings.md">
 # Store Settings — Identitas Publik Toko
