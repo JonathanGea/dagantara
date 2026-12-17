@@ -58,8 +58,8 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `TX-AT` · Verifikasi transaksi lintas modul · [Prompt](progress-prompts.md#tx-at)
-- [ ] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · [Prompt](progress-prompts.md#cus-at)
+- [ ] `TX-AT` · Verifikasi transaksi lintas modul · Terblokir sebelum request karena Bruno CLI tidak tersedia; API CART, CHK, ORD, INV-RES, PAY, dan SHP terintegrasi dari pemeriksaan source. Tidak ada skenario yang dijalankan atau dinyatakan lulus. · [Prompt](progress-prompts.md#tx-at) · [Bukti dan langkah lanjut](tx-cus-acceptance-evidence.md#tx-at-and-cus-at-acceptance-attempt)
+- [ ] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · Terblokir sebelum request karena Bruno CLI tidak tersedia; kasus dua tenant dan identitas nomor HP berulang belum ada dalam koleksi integrasi. Tidak ada skenario yang dijalankan atau dinyatakan lulus. · [Prompt](progress-prompts.md#cus-at) · [Bukti dan langkah lanjut](tx-cus-acceptance-evidence.md#tx-at-and-cus-at-acceptance-attempt)
 
 ### Storefront dan transaksi di browser
 

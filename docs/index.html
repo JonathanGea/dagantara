@@ -378,6 +378,11 @@
         "draft":  false
     },
     {
+        "path":  "planning/tx-cus-acceptance-evidence.md",
+        "title":  "TX-AT and CUS-AT acceptance attempt",
+        "draft":  false
+    },
+    {
         "path":  "README.md",
         "title":  "Dagantara",
         "draft":  false
@@ -2545,8 +2550,8 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `TX-AT` · Verifikasi transaksi lintas modul · [Prompt](progress-prompts.md#tx-at)
-- [ ] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · [Prompt](progress-prompts.md#cus-at)
+- [ ] `TX-AT` · Verifikasi transaksi lintas modul · Terblokir sebelum request karena Bruno CLI tidak tersedia; API CART, CHK, ORD, INV-RES, PAY, dan SHP terintegrasi dari pemeriksaan source. Tidak ada skenario yang dijalankan atau dinyatakan lulus. · [Prompt](progress-prompts.md#tx-at) · [Bukti dan langkah lanjut](tx-cus-acceptance-evidence.md#tx-at-and-cus-at-acceptance-attempt)
+- [ ] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · Terblokir sebelum request karena Bruno CLI tidak tersedia; kasus dua tenant dan identitas nomor HP berulang belum ada dalam koleksi integrasi. Tidak ada skenario yang dijalankan atau dinyatakan lulus. · [Prompt](progress-prompts.md#cus-at) · [Bukti dan langkah lanjut](tx-cus-acceptance-evidence.md#tx-at-and-cus-at-acceptance-attempt)
 
 ### Storefront dan transaksi di browser
 
@@ -3936,6 +3941,30 @@ Laporan HTML: [smoke](http://127.0.0.1:9323/smoke-final-20261203-111742-580.html
 - **Tampilan responsif.** Daftar dicoba pada viewport 390 x 844 px. Console browser tidak menunjukkan error runtime aplikasi.
 - **Cara mencoba.** Buka [Tenant Admin UI-CATALOG](http://localhost:4303/pm03/admin/katalog/produk). Masuk dengan akun fixture `pm03-manager` yang dibuat pada database uji lokal. Pilih `Tambah produk`, pilih kategori, isi nama dan opsi, lalu `Simpan Draft`. Pada detail, daftarkan varian, simpan media dan tautan nilainya, isi harga pada `Edit detail`, lalu pilih `Terbitkan`. Storefront API fixture berada pada `http://localhost:8081/pm03/api/v1/storefront/products`. Password uji tidak disimpan di repository.
 - **Batas bukti.** Penerimaan UI di atas membuktikan alur inti dan penolakan permission; seluruh kasus lintas tenant, konflik SKU bersamaan, kunci SKU setelah penerimaan, dan galeri storefront mengikuti pilihan telah diverifikasi pada tiket API/backend terkait, bukan diulang dalam sesi UI ini.
+</script>
+<script type="text/markdown" data-doc="planning/tx-cus-acceptance-evidence.md">
+# TX-AT and CUS-AT acceptance attempt
+
+## Outcome
+
+**Not run — blocked before scenario execution.** On 2026-12-17, the required command `bru run --env Local` from `bruno/` returned PowerShell `CommandNotFoundException`: `bru` is not recognized as a cmdlet, function, script file, or operable program. No HTTP requests, acceptance assertions, scenario outcomes, or HTML reports were produced; TX-AT and CUS-AT remain unchecked. The repository skill `.agents/skills/bruno-api-testing/SKILL.md` was available and followed for the attempted command and reporting requirements.
+
+## Branch and integration review
+
+- Before verification, `dev_orca` was fast-forwarded from `origin/dev` to `bca84f23b3e4078e1cf56428af7f560eafbba820`. The worktree was clean (`git status --short --branch` showed `## dev_orca...origin/dev_orca [ahead 1]`).
+- Source inspection confirms the requested integrations are present: Cart API in `modules/cart/controller/CartController.java`; Checkout API in `modules/checkout/controller/CheckoutController.java` and `CheckoutService.java`; Order API in `modules/orders/controller/OrderController.java` and `OrderCreationService.java`; Inventory reservation in `modules/inventory/service/InventoryReservationService.java`; Payment API in `modules/payment/controller/PaymentController.java`; and Shipping quote/fulfillment in `modules/shipping/controller/ShippingQuoteController.java` and `ShippingFulfillmentController.java`.
+- The integration path is explicit in code: `CheckoutService` invokes `OrderCreationService`, inventory reservation, Shipping quote, and payment snapshot. Migration `18-checkout-management.sql` adds tenant/cart idempotency records; migration `16-order-management.sql` stores buyer name and phone per order. This establishes implementation availability only, not acceptance pass status.
+- Local Java 25 and a running local PostgreSQL 16 Windows service were present. No acceptance database was created or modified because Bruno was unavailable and no scenario could be executed.
+
+## Per-scenario status
+
+All requested cases are **not run**, rather than passed or failed: CART-AT-06; IG-03 inventory contention and reservation lifecycle; IG-04 server-side totals and order snapshots; IG-05 duplicate checkout/idempotency; IG-06 manual payment verification and unpaid/rejected state; IG-07 shipping/fulfillment tenant isolation; CM-AT-01 guest purchase; CM-AT-02 cross-tenant cart denial; and CM-AT-03 per-order guest identity persistence for reused phone numbers.
+
+The tracked Bruno Checkout collection contains a one-tenant fixture (`cart-management/fixture.sql` plus `checkout-management/fixture.sql`) and CHK-AT-01 submission/replay cases. It does not provide the requested complete two-tenant integrated cases for CM-AT-02, reused-phone identity persistence, or the full TX-AT set. Those missing acceptance scenarios have not been added or represented as passing.
+
+## Required next step
+
+Install or expose the Bruno CLI version used by the repository, then run the exact command `bru run --env Local` from `bruno/`. Prepare a disposable PostgreSQL acceptance database with both tenant fixtures and a backend pointed at that database; add and execute repeatable two-tenant cases for the missing coverage, then record each actual result and generate redacted per-run HTML reports as required by `.agents/skills/bruno-api-testing/SKILL.md`.
 </script>
 <script type="text/markdown" data-doc="README.md">
 # Dagantara
