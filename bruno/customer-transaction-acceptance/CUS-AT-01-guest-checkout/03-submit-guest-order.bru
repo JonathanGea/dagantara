@@ -1,0 +1,30 @@
+meta {
+  name: CM-AT-01 Submit guest checkout
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"cm-at-01-guest-20261217","confirmationFingerprint":"{{cm1Fingerprint}}","buyerName":"Pelanggan Tamu CM1","buyerPhone":"081234560001","destination":{"detail":"Jalan Tujuan CM1","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Guest checkout creates order with submitted identity and no login", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.order).to.include({transactionStatus:"PENDING_PAYMENT",buyerName:"Pelanggan Tamu CM1",buyerPhone:"081234560001",totalIdr:170000});
+    expect(res.body.data.guestAccessToken).to.match(/^[A-Za-z0-9_-]{43}$/);
+    bru.setVar("cm1OrderId", res.body.data.order.id);
+    bru.setVar("cm1Access", res.body.data.guestAccessToken);
+  });
+}

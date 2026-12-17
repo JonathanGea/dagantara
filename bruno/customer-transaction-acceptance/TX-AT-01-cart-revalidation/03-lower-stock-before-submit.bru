@@ -1,0 +1,38 @@
+meta {
+  name: CART-AT-06 Lower stock after buyer review
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"tx-at-cart06-stock-conflict","confirmationFingerprint":"{{tx06Fingerprint}}","buyerName":"Tamu CART06","buyerPhone":"081234560006","destination":{"detail":"Jalan CART06","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+script:pre-request {
+  const {execFileSync} = require("node:child_process");
+  const psql = bru.getProcessEnv("CART_PSQL") || "psql";
+  const db = bru.getProcessEnv("PGDATABASE");
+  if (!db || !/^dagantara_cart_fixture_checkout_[a-z0-9_]+$/.test(db)) throw new Error("Use isolated checkout fixture database");
+  execFileSync(psql, ["-X","-q","-v","ON_ERROR_STOP=1","-w","-d",db], {
+    input: `UPDATE inventory_stock_balances b SET quantity = COALESCE((SELECT SUM(l.quantity) FROM inventory_stock_reservation_lines l JOIN inventory_stock_reservations r ON r.id=l.reservation_id AND r.tenant_id=l.tenant_id WHERE l.tenant_id=b.tenant_id AND l.warehouse_id=b.warehouse_id AND l.variant_id=b.variant_id AND r.state='ACTIVE'),0)+1 WHERE b.tenant_id='ca000000-0000-4000-8000-000000000001' AND b.variant_id='ca500000-0000-4000-8000-000000000001';`,
+    encoding:"utf8", timeout:10000
+  });
+}
+
+tests {
+  test("Checkout revalidation rejects quantity above current available stock", function () {
+    expect(res.status).to.equal(409);
+    expect(res.body).not.to.have.property("data");
+  });
+}

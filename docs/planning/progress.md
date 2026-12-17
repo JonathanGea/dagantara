@@ -10,7 +10,7 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 - [x] `ORD-API` · Implementasi · Snapshot transaksi, daftar, detail, riwayat, akses tamu, serta transisi pembayaran, pembatalan, dan pemenuhan. Lulus tes PostgreSQL untuk akses tenant dan siklus reservasi serta Bruno untuk penolakan pembacaan tanpa autentikasi. · [Prompt](progress-prompts.md#ord-api) · [Tes PostgreSQL](../../backend/src/test/java/com/dagantara/backend/modules/orders/OrderMigrationPostgresTest.java) · [Skenario Bruno](../../bruno/order-management/ORD-AT-06-unauthenticated/) · [Commit](https://github.com/JonathanGea/dagantara/commit/41388ef)
 - [x] `CHK-API` · Implementasi · Ringkasan harga, validasi data tamu, konfirmasi ulang, dan pembuatan pesanan atomik dengan reservasi dan Payment. Bruno lulus 9 request, termasuk pengulangan dan konflik kunci. Uji HTTP paralel pada PostgreSQL membuktikan satu pesanan per keranjang dan penolakan stok habis tanpa hasil sebagian. · [Prompt](progress-prompts.md#chk-api) · [Skenario dan verifikasi SQL](../../bruno/checkout-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/303a8e7)
 
-Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Penerimaan lintas modul yang dilacak oleh TX-AT dan CUS-AT tetap menunggu tahap verifikasinya.
+Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Checkout terintegrasi, CART-AT-06, dan CM-AT-01 sampai CM-AT-03 diverifikasi pada database lokal dua tenant; [bukti dan sisa TX-AT](tx-cus-acceptance-evidence.md) mencatat hasil per skenario.
 
 ## Keputusan transaksi yang sudah disepakati
 
@@ -56,10 +56,10 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 ### Backend transaksi
 
-Checkout, Order, Payment, Shipping, dan reservasi stok belum ada di kode. Urutan berikut mengikuti [prasyarat transaksi dan keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
+Checkout, Order, Payment, Shipping, dan reservasi stok tersedia di backend; penerimaan lintas modul masih dilacak di bawah dan mengikuti [prasyarat transaksi serta keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `TX-AT` · Verifikasi transaksi lintas modul · Terblokir sebelum request karena Bruno CLI tidak tersedia; API CART, CHK, ORD, INV-RES, PAY, dan SHP terintegrasi dari pemeriksaan source. Tidak ada skenario yang dijalankan atau dinyatakan lulus. · [Prompt](progress-prompts.md#tx-at) · [Bukti dan langkah lanjut](tx-cus-acceptance-evidence.md#tx-at-and-cus-at-acceptance-attempt)
-- [ ] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · Terblokir sebelum request karena Bruno CLI tidak tersedia; kasus dua tenant dan identitas nomor HP berulang belum ada dalam koleksi integrasi. Tidak ada skenario yang dijalankan atau dinyatakan lulus. · [Prompt](progress-prompts.md#cus-at) · [Bukti dan langkah lanjut](tx-cus-acceptance-evidence.md#tx-at-and-cus-at-acceptance-attempt)
+- [ ] `TX-AT` · Verifikasi transaksi lintas modul · CART-AT-06, snapshot transaksi, dan pengulangan checkout lulus; contention, hasil review pembayaran, dan pemenuhan Shipping belum diverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status)
+- [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 
 ### Storefront dan transaksi di browser
 

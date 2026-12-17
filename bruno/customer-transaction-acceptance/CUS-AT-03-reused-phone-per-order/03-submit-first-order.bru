@@ -1,0 +1,29 @@
+meta {
+  name: CM-AT-03 Submit first identity
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"cm-at-03-first-20261217","confirmationFingerprint":"{{cm3FirstFingerprint}}","buyerName":"Nama Pertama CM3","buyerPhone":"081234560003","destination":{"detail":"Jalan CM3 Pertama","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("First order stores its own identity and guest key", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.order).to.include({buyerName:"Nama Pertama CM3",buyerPhone:"081234560003",totalIdr:85000});
+    bru.setVar("cm3FirstOrderId",res.body.data.order.id);
+    bru.setVar("cm3FirstAccess",res.body.data.guestAccessToken);
+  });
+}

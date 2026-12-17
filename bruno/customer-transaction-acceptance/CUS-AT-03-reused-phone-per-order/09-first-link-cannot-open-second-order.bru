@@ -1,0 +1,22 @@
+meta {
+  name: CM-AT-03 First link cannot access second order
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo-second/api/v1/orders/{{cm3SecondOrderId}}/guest
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{cm3FirstAccess}}
+}
+
+tests {
+  test("Guest token remains bound to the first order", function () {
+    expect(res.status).to.equal(404);
+    expect(res.body).not.to.have.property("data");
+  });
+}

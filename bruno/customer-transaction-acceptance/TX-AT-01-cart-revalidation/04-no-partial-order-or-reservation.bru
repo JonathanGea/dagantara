@@ -1,0 +1,30 @@
+meta {
+  name: CART-AT-06 Rejected checkout leaves no partial transaction
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const {execFileSync} = require("node:child_process");
+  const psql = bru.getProcessEnv("CART_PSQL") || "psql";
+  const db = bru.getProcessEnv("PGDATABASE");
+  const result = execFileSync(psql, ["-X","-qAt","-v","ON_ERROR_STOP=1","-w","-d",db], {
+    input: "SELECT count(*) FROM checkout_attempts WHERE idempotency_key='tx-at-cart06-stock-conflict';",
+    encoding:"utf8", timeout:10000
+  }).trim();
+  bru.setVar("tx06RejectedAttemptCount",result);
+}
+
+tests {
+  test("Cart remains available for correction and failed checkout made no attempt/order record", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity:2,status:"INSUFFICIENT_STOCK",availableQuantity:1});
+    expect(bru.getVar("tx06RejectedAttemptCount")).to.equal("0");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: CM-AT-01 Add two Arabika without login
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000001
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":2}
+}
+
+tests {
+  test("Guest cart accepts two units without buyer authentication", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity: 2, status: "AVAILABLE"});
+  });
+}

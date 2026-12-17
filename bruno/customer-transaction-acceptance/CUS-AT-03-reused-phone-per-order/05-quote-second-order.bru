@@ -1,0 +1,28 @@
+meta {
+  name: CM-AT-03 Quote second guest order
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo-second/api/v1/storefront/checkout/quote
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"destination":{"detail":"Jalan CM3 Kedua","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Second quote reflects same tenant pricing", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({subtotalIdr:85000,totalIdr:85000,shippingFeeIdr:0});
+    bru.setVar("cm3SecondFingerprint",res.body.data.confirmationFingerprint);
+  });
+}

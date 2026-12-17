@@ -1,0 +1,43 @@
+meta {
+  name: CM-AT-02 Create cart in tenant A
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":1}
+}
+
+tests {
+  test("Tenant A cart is valid and issues its private token", function () {
+    expect(res.status).to.equal(200);
+    const cookies = res.getHeader("set-cookie");
+    expect(cookies).to.be.an("array");
+    const cookie = cookies[0];
+    const token = cookie.match(/dagantara_cart_cart-gayo=([^;]+)/)[1];
+    expect(token).to.match(/^[A-Za-z0-9_-]{43}$/);
+    bru.setVar("cm2TenantACartToken", token);
+  });
+}
+
+script:post-response {
+  const {execFileSync} = require("child_process");
+  const psql = bru.getProcessEnv("CART_PSQL") || "psql";
+  const db = bru.getProcessEnv("PGDATABASE");
+  const counts = execFileSync(psql, ["-X","-qAt","-v","ON_ERROR_STOP=1","-w","-d",db], {
+    input: "SELECT (SELECT count(*) FROM orders WHERE tenant_id='ca000000-0000-4000-8000-000000000001')||','||(SELECT count(*) FROM orders WHERE tenant_id='ca000000-0000-4000-8000-000000000002');",
+    encoding:"utf8", timeout:10000
+  }).trim();
+  bru.setVar("cm2OrderCountsBefore",counts);
+}
