@@ -10,7 +10,7 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 - [x] `ORD-API` · Implementasi · Snapshot transaksi, daftar, detail, riwayat, akses tamu, serta transisi pembayaran, pembatalan, dan pemenuhan. Lulus tes PostgreSQL untuk akses tenant dan siklus reservasi serta Bruno untuk penolakan pembacaan tanpa autentikasi. · [Prompt](progress-prompts.md#ord-api) · [Tes PostgreSQL](../../backend/src/test/java/com/dagantara/backend/modules/orders/OrderMigrationPostgresTest.java) · [Skenario Bruno](../../bruno/order-management/ORD-AT-06-unauthenticated/) · [Commit](https://github.com/JonathanGea/dagantara/commit/41388ef)
 - [x] `CHK-API` · Implementasi · Ringkasan harga, validasi data tamu, konfirmasi ulang, dan pembuatan pesanan atomik dengan reservasi dan Payment. Bruno lulus 9 request, termasuk pengulangan dan konflik kunci. Uji HTTP paralel pada PostgreSQL membuktikan satu pesanan per keranjang dan penolakan stok habis tanpa hasil sebagian. · [Prompt](progress-prompts.md#chk-api) · [Skenario dan verifikasi SQL](../../bruno/checkout-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/303a8e7)
 
-Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Checkout terintegrasi, CART-AT-06, dan CM-AT-01 sampai CM-AT-03 diverifikasi pada database lokal dua tenant; [bukti dan sisa TX-AT](tx-cus-acceptance-evidence.md) mencatat hasil per skenario.
+Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Smoke Bruno, Checkout, CART-AT-06, IG-03 sampai IG-07, dan CM-AT-01 sampai CM-AT-03 lulus pada database lokal dua tenant; [bukti dan laporan per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) mencatat hasil.
 
 ## Keputusan transaksi yang sudah disepakati
 
@@ -58,12 +58,12 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok tersedia di backend; penerimaan lintas modul masih dilacak di bawah dan mengikuti [prasyarat transaksi serta keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `TX-AT` · Verifikasi transaksi lintas modul · CART-AT-06, snapshot transaksi, dan pengulangan checkout lulus; contention, hasil review pembayaran, dan pemenuhan Shipping belum diverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status)
+- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 - [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 
 ### Storefront dan transaksi di browser
 
-Fase ini menunggu `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
+Fase ini telah dibuka setelah `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
 
 - [ ] `SF-SPEC` · Dokumen · Navigasi dan sumber data Storefront · [Prompt](progress-prompts.md#sf-spec) <a id="storefront"></a>
 - [ ] `1C` · Dokumen · Desain layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#1c)

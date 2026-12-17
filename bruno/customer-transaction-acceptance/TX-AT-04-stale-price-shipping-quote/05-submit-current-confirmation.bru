@@ -1,0 +1,30 @@
+meta {
+  name: IG-04 Submit confirmed current total
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"tx-at-stale-quote-confirmed","confirmationFingerprint":"{{tx04NewFingerprint}}","buyerName":"Snapshot Buyer","buyerPhone":"081234560074","destination":{"detail":"Jalan Snapshot","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("Order stores confirmed item, shipping, and grand total snapshots", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.order).to.include({subtotalIdr:70000,shippingFeeIdr:3000,totalIdr:73000});
+    expect(res.body.data.order.destination).to.include({detail:"Jalan Snapshot",city:"Aceh Tengah"});
+    bru.setVar("tx04OrderId",res.body.data.order.id);
+    bru.setVar("tx04GuestAccess",res.body.data.guestAccessToken);
+  });
+}

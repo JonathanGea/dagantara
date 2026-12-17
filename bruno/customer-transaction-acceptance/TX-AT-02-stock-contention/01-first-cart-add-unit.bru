@@ -1,0 +1,45 @@
+meta {
+  name: IG-03 Prepare one available unit and add first cart
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/cart/items/ca500000-0000-4000-8000-000000000002
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"quantity":1}
+}
+
+script:pre-request {
+  const {execFileSync} = require("child_process");
+  const psql = bru.getProcessEnv("CART_PSQL") || "psql";
+  const db = bru.getProcessEnv("PGDATABASE");
+  if (!db || !/^dagantara_cart_fixture_checkout_[a-z0-9_]+$/.test(db)) throw new Error("Use isolated checkout fixture database");
+  execFileSync(psql, ["-X","-q","-v","ON_ERROR_STOP=1","-w","-d",db], {
+    input: "UPDATE inventory_stock_balances b SET quantity = COALESCE((SELECT SUM(l.quantity) FROM inventory_stock_reservation_lines l JOIN inventory_stock_reservations r ON r.id=l.reservation_id AND r.tenant_id=l.tenant_id WHERE l.tenant_id=b.tenant_id AND l.warehouse_id=b.warehouse_id AND l.variant_id=b.variant_id AND r.state='ACTIVE'),0)+1 WHERE b.tenant_id='ca000000-0000-4000-8000-000000000001' AND b.variant_id='ca500000-0000-4000-8000-000000000002';",
+    encoding:"utf8",timeout:10000
+  });
+}
+
+tests {
+  test("Fixture exposes one unit and creates first independent cart", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.items[0]).to.include({quantity:1,status:"AVAILABLE",availableQuantity:1});
+  });
+}
+
+script:post-response {
+  const cookies = res.getHeader("set-cookie");
+  if (!cookies || !cookies[0]) throw new Error("First cart cookie missing");
+  const token = cookies[0].match(/dagantara_cart_cart-gayo=([^;]+)/)[1];
+  bru.setVar("txRaceTokenA",token);
+}

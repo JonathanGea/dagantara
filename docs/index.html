@@ -379,7 +379,7 @@
     },
     {
         "path":  "planning/tx-cus-acceptance-evidence.md",
-        "title":  "TX-AT and CUS-AT acceptance attempt",
+        "title":  "TX-AT and CUS-AT acceptance evidence",
         "draft":  false
     },
     {
@@ -2502,7 +2502,7 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 - [x] `ORD-API` · Implementasi · Snapshot transaksi, daftar, detail, riwayat, akses tamu, serta transisi pembayaran, pembatalan, dan pemenuhan. Lulus tes PostgreSQL untuk akses tenant dan siklus reservasi serta Bruno untuk penolakan pembacaan tanpa autentikasi. · [Prompt](progress-prompts.md#ord-api) · [Tes PostgreSQL](../../backend/src/test/java/com/dagantara/backend/modules/orders/OrderMigrationPostgresTest.java) · [Skenario Bruno](../../bruno/order-management/ORD-AT-06-unauthenticated/) · [Commit](https://github.com/JonathanGea/dagantara/commit/41388ef)
 - [x] `CHK-API` · Implementasi · Ringkasan harga, validasi data tamu, konfirmasi ulang, dan pembuatan pesanan atomik dengan reservasi dan Payment. Bruno lulus 9 request, termasuk pengulangan dan konflik kunci. Uji HTTP paralel pada PostgreSQL membuktikan satu pesanan per keranjang dan penolakan stok habis tanpa hasil sebagian. · [Prompt](progress-prompts.md#chk-api) · [Skenario dan verifikasi SQL](../../bruno/checkout-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/303a8e7)
 
-Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Checkout terintegrasi, CART-AT-06, dan CM-AT-01 sampai CM-AT-03 diverifikasi pada database lokal dua tenant; [bukti dan sisa TX-AT](tx-cus-acceptance-evidence.md) mencatat hasil per skenario.
+Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Smoke Bruno, Checkout, CART-AT-06, IG-03 sampai IG-07, dan CM-AT-01 sampai CM-AT-03 lulus pada database lokal dua tenant; [bukti dan laporan per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) mencatat hasil.
 
 ## Keputusan transaksi yang sudah disepakati
 
@@ -2550,12 +2550,12 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok tersedia di backend; penerimaan lintas modul masih dilacak di bawah dan mengikuti [prasyarat transaksi serta keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [ ] `TX-AT` · Verifikasi transaksi lintas modul · CART-AT-06, snapshot transaksi, dan pengulangan checkout lulus; contention, hasil review pembayaran, dan pemenuhan Shipping belum diverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status)
+- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 - [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 
 ### Storefront dan transaksi di browser
 
-Fase ini menunggu `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
+Fase ini telah dibuka setelah `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
 
 - [ ] `SF-SPEC` · Dokumen · Navigasi dan sumber data Storefront · [Prompt](progress-prompts.md#sf-spec) <a id="storefront"></a>
 - [ ] `1C` · Dokumen · Desain layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#1c)
@@ -3943,44 +3943,65 @@ Laporan HTML: [smoke](http://127.0.0.1:9323/smoke-final-20261203-111742-580.html
 - **Batas bukti.** Penerimaan UI di atas membuktikan alur inti dan penolakan permission; seluruh kasus lintas tenant, konflik SKU bersamaan, kunci SKU setelah penerimaan, dan galeri storefront mengikuti pilihan telah diverifikasi pada tiket API/backend terkait, bukan diulang dalam sesi UI ini.
 </script>
 <script type="text/markdown" data-doc="planning/tx-cus-acceptance-evidence.md">
-# TX-AT and CUS-AT acceptance attempt
+# TX-AT and CUS-AT acceptance evidence
 
 ## Outcome
 
-**Partial acceptance.** The global `bru` command was unavailable, but the repository documented invocation worked: `npm exec --yes --package=@usebruno/cli -- bru ...`. A first broad `npm exec --yes --package=@usebruno/cli -- bru run --env Local` traversed the entire collection (513 requests), failed on unrelated unconfigured fixtures and a backend not yet started, and ran 0 assertions; it is not treated as smoke or acceptance evidence. After preparing an isolated database and backend, targeted smoke, Checkout, CART-AT-06, and all three CM-AT cases were run sequentially. `CUS-AT` passes; `TX-AT` remains incomplete and unchecked because transaction contention races, payment verification/rejection, and shipping fulfillment are not covered by the targeted runs.
+**Acceptance passed.** The global bru command is not installed, but the repository documented invocation npm exec --yes --package=@usebruno/cli -- bru ... works. Targeted Bruno folders and PostgreSQL-backed Payment, Order, and Shipping harnesses passed sequentially on the local PostgreSQL 16 instance. TX-AT and CUS-AT are complete; no application defects were observed.
 
-## Branch and integration review
+## Branch, integration, and local environment
 
-- Before verification, `dev_orca` was at pushed commit `11a3f44c6388a6c1b796c9b81f2c71c7a9c039eb`, already fast-forwarded from `origin/dev` to `bca84f23b3e4078e1cf56428af7f560eafbba820`. The worktree was clean before adding this acceptance work.
-- Source inspection confirms the requested integrations are present: Cart API in `modules/cart/controller/CartController.java`; Checkout API in `modules/checkout/controller/CheckoutController.java` and `CheckoutService.java`; Order API in `modules/orders/controller/OrderController.java` and `OrderCreationService.java`; Inventory reservation in `modules/inventory/service/InventoryReservationService.java`; Payment API in `modules/payment/controller/PaymentController.java`; and Shipping quote/fulfillment in `modules/shipping/controller/ShippingQuoteController.java` and `ShippingFulfillmentController.java`.
-- The integration path is explicit in code: `CheckoutService` invokes `OrderCreationService`, inventory reservation, Shipping quote, and payment snapshot. Migration `18-checkout-management.sql` adds tenant/cart idempotency records; migration `16-order-management.sql` stores buyer name and phone per order. This establishes implementation availability only, not acceptance pass status.
-- Java 25 was used. A disposable PostgreSQL 16 instance was created at `127.0.0.1:15433` under `%LOCALAPPDATA%\Dagantara-TX-CUS`, with fixture database `dagantara_cart_fixture_checkout_tx`; the shared PostgreSQL instance was not changed. Backend PID 33216 served the fixture database at `http://localhost:18084` and reported health `UP`.
-- The redacted HTML and JSON reports are outside the repository in `%TEMP%\Dagantara\Bruno-Reports`; the existing local report server returns HTTP 200 on `127.0.0.1:9323`. Reporter output was checked to ensure headers, bodies, guest tokens, and the test guest identities were absent.
+- Started from pushed commit 885f774ed6670e6b647f9d15ed58f6ab4ae15c7f on dev_orca; fetch and fast-forward from origin/dev were current, and the worktree was clean.
+- Source review confirms CART-API, CHK-API, ORD-API, INV-RES, PAY-API, and SHP-API are integrated. CheckoutService connects Cart validation, Order creation, Inventory reservation, Shipping quote, and Payment snapshot; migrations 16 and 18 store guest identities and checkout idempotency.
+- Used Java 25 and a disposable PostgreSQL 16 instance on 127.0.0.1:15433, with database dagantara_cart_fixture_checkout_tx and the two tenant fixtures. This did not modify the shared PostgreSQL instance.
+- The baseline backend used for targeted Bruno cases ran on http://localhost:18084, health UP. PaymentPostgresTest, ShippingPostgresTest, and OrderMigrationPostgresTest each used an isolated schema in the same local PostgreSQL database.
+- Redacted reports are outside the repository in %TEMP%/Dagantara/Bruno-Reports. The report server on 127.0.0.1:9323 returned HTTP 200 for each linked report. Reporter output omits headers and request/response bodies; checks found no credentials, access tokens, or guest identities.
 
-## Per-scenario status
+## Per-scenario results
 
-| Scenario | Result | Evidence |
+| Scenario / gate | Result | Evidence |
 | --- | --- | --- |
 | Smoke | Pass, 1 request / 2 tests | [HTML report](http://127.0.0.1:9323/smoke.html) |
-| CHK-AT-01 / IG-04, IG-05 | Pass, 9 requests / 9 tests; guest checkout totals, order/payment snapshot, guest access, same-key replay, conflicting replay, and foreign-tenant guest read denial | [HTML report](http://127.0.0.1:9323/checkout-integration.html) |
-| CART-AT-06 | Pass, 7 requests / 7 tests; stock reduced after quote, submit rejected `409`, cart remains unchanged and insufficient, no checkout attempt row, quantity corrected, new quote confirmed, order succeeds | [HTML report](http://127.0.0.1:9323/tx-at-cart06-retry.html) |
-| CM-AT-01 | Pass, 4 requests / 4 tests; guest adds two Arabika units, quotes 170,000 IDR, checks out without login, and reads the same identity/order | [HTML report](http://127.0.0.1:9323/cus-at-01.html) |
-| CM-AT-02 | Pass, 2 requests / 2 tests; valid tenant A token is submitted to a fully configured tenant B, returns `404`, and database checks prove tenant A/B order counts are unchanged and no checkout attempt was stored | [HTML report](http://127.0.0.1:9323/cus-at-02-final.html) |
-| CM-AT-03 | Pass, 9 requests / 9 tests; two guest orders on distinct tenant A paths reuse a phone, retain different names, and the first guest token cannot open the second order | [HTML report](http://127.0.0.1:9323/cus-at-03.html) |
+| CHK-AT-01, IG-04 and sequential IG-05 | Pass, 9 requests / 9 tests; checkout totals, Order and Payment snapshots, guest access, identical replay, changed-payload conflict, foreign-tenant guest read denial | [HTML report](http://127.0.0.1:9323/checkout-integration.html) |
+| CART-AT-06 | Pass, 7 requests / 7 tests; post-quote stock reduction returned 409, cart and attempt state remained unchanged, quantity was corrected, and checkout succeeded | [HTML report](http://127.0.0.1:9323/tx-at-cart06-retry.html) |
+| IG-03 final-unit contention | Pass, 5 requests / 5 tests; two tenant A carts submitted concurrently for one available unit, yielding one 200, one 409, and one active reservation line | [HTML report](http://127.0.0.1:9323/tx-at-stock-contention.html) |
+| IG-03 reservation lifecycle | Pass, OrderMigrationPostgresTest: 6/6 PostgreSQL tests cover reserve, commit on payment, release on cancellation, expiry, and cancellation after expiry | [Maven report](http://127.0.0.1:9323/orders.OrderMigrationPostgresTest-postgres.txt) |
+| IG-04 stale price/rate and snapshots | Pass, 6 requests / 6 tests; stale quote rejected without an attempt, revised quote totals 70,000 item + 3,000 shipping, Order preserves destination and total 73,000, Payment remains 73,000 after catalog/rate changes | [HTML report](http://127.0.0.1:9323/tx-at-stale-price-shipping.html) |
+| IG-05 simultaneous idempotency | Pass, 3 requests / 3 tests; concurrent same-cart requests with the same key and payload both returned the same order; PostgreSQL showed one attempt, one order, and one active reservation | [HTML report](http://127.0.0.1:9323/tx-at-same-cart-concurrent.html) |
+| IG-06 manual transfer and tenant/payment guards | Pass, PaymentPostgresTest: 6/6 PostgreSQL tests; PAY-AT-02: 3/3, PAY-AT-03: 5/5, PAY-AT-04: 4/4, PAY-AT-05: 3/3, PAY-AT-07: 3/3. Approval committed stock once; expired approval left payment, order, and stock unchanged. | [Maven report](http://127.0.0.1:9323/payment.PaymentPostgresTest-postgres.txt), [PAY-AT-02](http://127.0.0.1:9323/payment-PAY-AT-02-proof-submit.html), [PAY-AT-03](http://127.0.0.1:9323/payment-PAY-AT-03-review-and-resubmit.html), [PAY-AT-04](http://127.0.0.1:9323/payment-PAY-AT-04-approve.html), [PAY-AT-05](http://127.0.0.1:9323/payment-PAY-AT-05-expired-inventory-reservation.html), [PAY-AT-07](http://127.0.0.1:9323/payment-PAY-AT-07-access-denials.html) |
+| IG-07 shipping and fulfillment isolation | Pass, ShippingPostgresTest: 8/8 PostgreSQL tests; SHP-AT-01: 23/23 Bruno requests cover tenant-specific quote/config, foreign and limited-staff denials, READY_TO_SHIP → SHIPPED → RECEIVED, replay, and guest access | [Maven report](http://127.0.0.1:9323/shipping.ShippingPostgresTest-postgres.txt), [HTML report](http://127.0.0.1:9323/shipping-SHP-AT-01.html) |
+| CM-AT-01 | Pass, 4 requests / 4 tests; guest checked out two Arabika units without login and read the saved identity/order | [HTML report](http://127.0.0.1:9323/cus-at-01.html) |
+| CM-AT-02 | Pass, 2 requests / 2 tests; valid tenant A cart token submitted to configured tenant B was rejected with 404, order counts remained unchanged, and no attempt was stored | [HTML report](http://127.0.0.1:9323/cus-at-02-final.html) |
+| CM-AT-03 | Pass, 9 requests / 9 tests; two tenant A guest orders reused a phone, retained different names, and the first guest token could not open the second order | [HTML report](http://127.0.0.1:9323/cus-at-03.html) |
 
-Not run: IG-03 concurrent checkout contention and complete reservation lifecycle; the concurrency portion of IG-05; IG-06 manual transfer proof review/approval/rejection and resulting stock transitions; and IG-07 tenant-isolated shipping quote and fulfillment transitions. The successful checkout cases prove initial stock holds and snapshots, not the omitted contention/payment/shipping transitions. A broad full-collection run also failed before acceptance (0 assertions) because unrelated suites lacked their own environment and the backend was not yet listening; it is excluded from the pass evidence.
+The TX-AT and CUS-AT requirements are satisfied. The initial broad collection command npm exec --yes --package=@usebruno/cli -- bru run --env Local remains a failed, excluded attempt: it selected 513 requests across unrelated suites before their fixtures and the default backend were ready, and ran zero tests. Targeted scenarios ran separately and sequentially.
 
-### Setup failures and reruns
+## Verification commands
 
-- Broad command `npm exec --yes --package=@usebruno/cli -- bru run --env Local` from `bruno/`: **fail before acceptance**; 513 requests failed and 0/0 tests ran. The collection-wide default included unrelated suites and the default backend target was not listening. Subsequent runs selected smoke and acceptance folders with `baseUrl=http://localhost:18084`.
-- First CART-AT-06 attempt without `--sandbox developer`: the pre-request stock mutation failed with `Cannot find module node:child_process`; expected `409`/insufficient stock, actual stock remained unchanged and the request proceeded to `200`. This was a fixture setup failure, not an application assertion. Rerunning with the repository's documented developer sandbox executed the stock adjustment and all seven requests passed.
-- First CM-AT-02 attempt after CART-AT-06 used Arabika, whose remaining stock was zero after previous successful holds; setup `PUT` expected `200`, actual `409`. The fixture case was adjusted to use tenant A's Robusta 250 g variant, which had available stock, and rerun with database postcondition checks; both requests passed.
+From backend/, with database passwords supplied only through process environment variables:
 
-Added the two-tenant Checkout setup and repeatable CM-AT-01 through CM-AT-03 and CART-AT-06 Bruno folders under `bruno/customer-transaction-acceptance/`. The fixture gives tenant B valid shipping and payment settings, and a second tenant A path provides an independent guest cart while preserving tenant ownership. TX-AT remains unchecked until contention races, payment review outcomes, and shipping fulfillment are run.
+    .\mvnw.cmd -B -ntp '-Dtest=PaymentPostgresTest' test
+    .\mvnw.cmd -B -ntp '-Dtest=ShippingPostgresTest' test
+    .\mvnw.cmd -B -ntp '-Dtest=OrderMigrationPostgresTest' test
 
-## Required next step
+Payment used PAY_TEST_DB_URL, PAY_TEST_DB_USERNAME, PAY_TEST_DB_PASSWORD, PAY_BRUNO_NODE, and PAY_BRUNO_CLI. Shipping used SHP_TEST_DB_URL, SHP_TEST_DB_USERNAME, SHP_TEST_DB_PASSWORD, SHP_BRUNO_NODE, and SHP_BRUNO_CLI. Order used ORD_TEST_DB_URL, ORD_TEST_DB_USERNAME, and ORD_TEST_DB_PASSWORD.
 
-Complete the missing transaction contention, payment review, and shipping fulfillment acceptance coverage against this isolated fixture or an equivalent fresh two-tenant database. Use sequential `npm exec --yes --package=@usebruno/cli -- bru run ... --env Local` invocations from `bruno/` and add redacted HTML/JSON reports for each run before checking TX-AT.
+Targeted Bruno folders ran from bruno/ with:
+
+    npm exec --yes --package=@usebruno/cli -- bru run <scenario> --env Local --env-var baseUrl=http://localhost:18084 --sandbox developer --reporter-html <temp-report> --reporter-json <temp-json> --reporter-skip-all-headers --reporter-skip-body
+
+Every linked report returned HTTP 200 from the local report server. Reports omit headers and request/response bodies; checks found no credentials, access tokens, or guest identities.
+
+## Setup errors and reruns
+
+- The global bru command was unavailable, but npm exec downloaded and ran Bruno CLI 4.4.0.
+- The broad collection run failed because it included unrelated fixtures and the default backend URL was not listening; it is excluded from the acceptance results.
+- The first CART-AT-06 attempt without --sandbox developer could not load node:child_process in Bruno's default sandbox. The stock mutation did not execute, so state expectations failed. With the documented developer sandbox, the stock mutation ran and all seven requests passed.
+- The first CM-AT-02 attempt used Arabika after earlier runs exhausted available quantity; cart setup returned 409. The case switched to tenant A Robusta 250 g, and the final run passed with database order-count postconditions.
+- One initial Payment Maven launch used an invalid guessed JAVA_HOME and stopped before tests. The corrected launch used the active JDK 25 and all six Payment tests passed.
+- No feature defect was reproduced.
+
+TX-AT and CUS-AT are complete. The linked reports are ready for review.
 </script>
 <script type="text/markdown" data-doc="README.md">
 # Dagantara

@@ -1,0 +1,56 @@
+meta {
+  name: IG-03 Concurrent checkout contention for last unit
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/actuator/health
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const base = bru.getEnvVar("baseUrl");
+  const destinationA = {detail:"Jalan Race A",province:"Aceh",city:"Aceh Tengah",district:"Bebesen",postalCode:"24519"};
+  const destinationB = {detail:"Jalan Race B",province:"Aceh",city:"Aceh Tengah",district:"Bebesen",postalCode:"24519"};
+  const requests = [
+    axios.post(base + "/cart-gayo/api/v1/storefront/checkout", {
+      idempotencyKey:"tx-at-stock-race-a",confirmationFingerprint:bru.getVar("txRaceFingerprintA"),
+      buyerName:"Race Buyer A",buyerPhone:"081234560071",destination:destinationA
+    }, {headers:{Origin:base,"Sec-Fetch-Site":"same-origin",Cookie:"dagantara_cart_cart-gayo="+bru.getVar("txRaceTokenA")},validateStatus:()=>true}),
+    axios.post(base + "/cart-gayo-second/api/v1/storefront/checkout", {
+      idempotencyKey:"tx-at-stock-race-b",confirmationFingerprint:bru.getVar("txRaceFingerprintB"),
+      buyerName:"Race Buyer B",buyerPhone:"081234560072",destination:destinationB
+    }, {headers:{Origin:base,"Sec-Fetch-Site":"same-origin",Cookie:"dagantara_cart_cart-gayo-second="+bru.getVar("txRaceTokenB")},validateStatus:()=>true})
+  ];
+  const results = await Promise.all(requests);
+  bru.setVar("txRaceHttpStatuses",results.map(r=>r.status).sort().join(","));
+  bru.setVar("txRaceOrderIds",results.filter(r=>r.status===200).map(r=>r.data.data.order.id).join(","));
+}
+
+tests {
+  test("Two real simultaneous orders yield one success and one insufficient-stock conflict", function () {
+    expect(res.status).to.equal(200);
+    expect(bru.getVar("txRaceHttpStatuses")).to.equal("200,409");
+    expect(bru.getVar("txRaceOrderIds").split(",")).to.have.length(1);
+  });
+}
+
+script:post-response {
+  const {execFileSync} = require("child_process");
+  const psql = bru.getProcessEnv("CART_PSQL") || "psql";
+  const db = bru.getProcessEnv("PGDATABASE");
+  const state = execFileSync(psql,["-X","-qAt","-v","ON_ERROR_STOP=1","-w","-d",db],{
+    input:"SELECT (SELECT count(*) FROM checkout_attempts WHERE idempotency_key IN ('tx-at-stock-race-a','tx-at-stock-race-b'))||','||(SELECT count(*) FROM inventory_stock_reservations r WHERE r.order_id IN (SELECT order_id FROM checkout_attempts WHERE idempotency_key IN ('tx-at-stock-race-a','tx-at-stock-race-b')) AND r.state='ACTIVE')||','||(SELECT COALESCE(sum(l.quantity),0) FROM inventory_stock_reservation_lines l JOIN inventory_stock_reservations r ON r.id=l.reservation_id WHERE r.order_id IN (SELECT order_id FROM checkout_attempts WHERE idempotency_key IN ('tx-at-stock-race-a','tx-at-stock-race-b')) AND r.state='ACTIVE');",
+    encoding:"utf8",timeout:10000
+  }).trim();
+  bru.setVar("txRacePersistedState",state);
+}
+
+tests {
+  test("Only one attempt, one active reservation, and one unit are persisted", function () {
+    expect(bru.getVar("txRacePersistedState")).to.equal("1,1,1");
+  });
+}

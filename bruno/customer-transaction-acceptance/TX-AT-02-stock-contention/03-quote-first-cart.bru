@@ -1,0 +1,28 @@
+meta {
+  name: IG-03 Quote first cart
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout/quote
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"destination":{"detail":"Jalan Race A","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519"}}
+}
+
+tests {
+  test("First cart quote is valid at the final-unit stock level", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include({subtotalIdr:65000,totalIdr:65000});
+    bru.setVar("txRaceFingerprintA",res.body.data.confirmationFingerprint);
+  });
+}
