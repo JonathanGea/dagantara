@@ -1,0 +1,26 @@
+meta {
+  name: SHP-AT-07 Tolak staf tenant B membaca fulfillment A
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherShippingToken}}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Staf tenant B tidak dapat membaca alamat atau status order tenant A", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

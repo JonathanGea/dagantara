@@ -1,0 +1,27 @@
+meta {
+  name: CHK-AT-07 Tolak perubahan isi dengan kunci yang sama
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"local-guest-checkout","confirmationFingerprint":"{{checkoutFingerprint}}","buyerName":"Nama Berubah","buyerPhone":"081234567890","buyerEmail":"guest@example.test","destination":{"detail":"Jalan Tujuan 2","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519","village":"Blang Gele","landmark":"Gedung Uji"}}
+}
+
+tests {
+  test("Server menolak konflik idempotensi", function () {
+    expect(res.status).to.equal(409);
+    expect(res.body.errorCode).to.equal("IDEMPOTENCY_CONFLICT");
+  });
+}

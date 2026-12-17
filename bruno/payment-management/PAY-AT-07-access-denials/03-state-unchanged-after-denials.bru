@@ -1,0 +1,29 @@
+meta {
+  name: PAY-AT-07 denied access leaves proof state unchanged
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/tenant/orders/{{orderId}}/payment
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{reviewerToken}}
+}
+
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_REVIEWER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('reviewerToken', token);
+}
+
+tests {
+  test("Unauthorized attempts have no effect on the payment", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.proofStatus).to.equal("PENDING");
+    expect(res.body.data.latestProofId).to.equal(null);
+  });
+}

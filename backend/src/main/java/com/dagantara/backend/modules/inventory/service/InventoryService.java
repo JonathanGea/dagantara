@@ -23,6 +23,7 @@ import com.dagantara.backend.modules.inventory.dto.InventoryResponses.VariantSto
 import com.dagantara.backend.modules.inventory.dto.ReceiveInventoryRequest;
 import com.dagantara.backend.modules.inventory.repository.InventoryCorrectionRepository;
 import com.dagantara.backend.modules.inventory.repository.InventoryReceiptRepository;
+import com.dagantara.backend.modules.inventory.repository.InventoryReservationRepository;
 import com.dagantara.backend.modules.inventory.repository.InventoryStockRepository;
 import com.dagantara.backend.modules.users.dto.AccountSession;
 import java.math.BigInteger;
@@ -56,16 +57,18 @@ public class InventoryService {
     private final InventoryReceiptRepository receipts;
     private final InventoryCorrectionRepository corrections;
     private final InventoryStockRepository stock;
+    private final InventoryReservationRepository reservations;
 
     public InventoryService(CatalogAccess access, CatalogRepository catalog, CatalogVariantRepository variants,
                             InventoryReceiptRepository receipts, InventoryCorrectionRepository corrections,
-                            InventoryStockRepository stock) {
+                            InventoryStockRepository stock, InventoryReservationRepository reservations) {
         this.access = access;
         this.catalog = catalog;
         this.variants = variants;
         this.receipts = receipts;
         this.corrections = corrections;
         this.stock = stock;
+        this.reservations = reservations;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -138,6 +141,15 @@ public class InventoryService {
         if (!receipts.lockReceipt(tenantId, receiptId)) {
             throw notFound("Receipt not found");
         }
+        List<ReceiptLine> receiptLines = receipts.listLines(tenantId, receiptId);
+        Set<UUID> targetLineIds = requested.keySet();
+        List<UUID> targetVariantIds = receiptLines.stream().filter(line -> targetLineIds.contains(line.id()))
+                .map(ReceiptLine::variantId).distinct().sorted().toList();
+        if (targetVariantIds.size() != requested.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RECEIPT_LINE",
+                    "Each line must belong to the original receipt");
+        }
+        reservations.lockVariantIds(tenantId, targetVariantIds);
         Map<UUID, Long> effective = corrections.effectiveQuantities(tenantId, receiptId, requested.keySet());
         if (effective.size() != requested.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RECEIPT_LINE",
@@ -145,7 +157,7 @@ public class InventoryService {
         }
         corrections.insertCorrection(tenantId, receipt.warehouseId(), receiptId, actor.id(), correctionId, reason);
         // The receipt lines use the same PostgreSQL variant UUID order as receipt writers.
-        for (ReceiptLine line : receipts.listLines(tenantId, receiptId)) {
+        for (ReceiptLine line : receiptLines) {
             if (!requested.containsKey(line.id())) {
                 continue;
             }

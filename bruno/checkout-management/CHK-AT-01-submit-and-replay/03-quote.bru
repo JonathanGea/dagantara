@@ -1,0 +1,31 @@
+meta {
+  name: CHK-AT-01 Ringkasan dua varian dan tarif nol
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout/quote
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"destination":{"detail":"Jalan Tujuan 2","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519","village":"Blang Gele","landmark":"Gedung Uji"}}
+}
+
+tests {
+  test("Ringkasan memakai harga katalog dan ongkir tenant", function () {
+    expect(res.status).to.equal(200);
+    const quote = res.body.data;
+    expect(quote).to.include({subtotalIdr: 235000, shippingFeeIdr: 0, totalIdr: 235000, shippingMethod: "REGULAR"});
+    expect(quote.items).to.have.length(2);
+    expect(quote.confirmationFingerprint).to.match(/^[A-Za-z0-9_-]{43}$/);
+    bru.setVar("checkoutFingerprint", quote.confirmationFingerprint);
+  });
+}

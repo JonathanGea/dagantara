@@ -22,8 +22,10 @@ import com.dagantara.backend.modules.inventory.dto.ReceiveInventoryRequest.Line;
 import com.dagantara.backend.modules.inventory.repository.InventoryCorrectionRepository;
 import com.dagantara.backend.modules.inventory.repository.InventoryReceiptRepository;
 import com.dagantara.backend.modules.inventory.repository.InventoryStockRepository;
+import com.dagantara.backend.modules.inventory.repository.InventoryReservationRepository;
 import com.dagantara.backend.modules.inventory.service.InventoryAvailabilityService;
 import com.dagantara.backend.modules.inventory.service.InventoryService;
+import com.dagantara.backend.modules.inventory.service.InventoryReservationService;
 import com.dagantara.backend.modules.tenants.repository.TenantAccountRepository;
 import com.dagantara.backend.modules.users.dto.AccountSession;
 import com.dagantara.backend.modules.users.repository.RolePermissionRepository;
@@ -85,6 +87,7 @@ class InventoryPostgresTest {
     private CatalogService catalog;
     private InventoryService inventory;
     private InventoryAvailabilityService availability;
+    private InventoryReservationService reservations;
     private AccountSession existingOwner;
 
     @BeforeAll
@@ -108,19 +111,23 @@ class InventoryPostgresTest {
                 migration("07-product-media")).execute(dataSource);
         existingOwner = createOwner(false);
         new ResourceDatabasePopulator(migration("08-inventory-receipts"),
-                migration("09-inventory-corrections")).execute(dataSource);
+                migration("09-inventory-corrections"), migration("15-inventory-stock-reservation")).execute(dataSource);
 
         context = new AnnotationConfigApplicationContext();
         context.registerBean(JdbcClient.class, () -> jdbc);
         context.registerBean(JdbcTransactionManager.class, () -> transactionManager);
+        context.registerBean(InventoryReservationService.class, () -> new InventoryReservationService(
+                new InventoryReservationRepository(jdbc), new InventoryStockRepository(jdbc)));
         context.register(TransactionConfig.class, CatalogAccess.class, CatalogRepository.class,
                 CatalogVariantRepository.class, CatalogMediaRepository.class, CatalogService.class,
                 TenantAccountRepository.class,
                 InventoryReceiptRepository.class, InventoryCorrectionRepository.class, InventoryStockRepository.class,
+                InventoryReservationRepository.class,
                 InventoryService.class, InventoryAvailabilityService.class);
         context.refresh();
         inventory = context.getBean(InventoryService.class);
         availability = context.getBean(InventoryAvailabilityService.class);
+        reservations = context.getBean(InventoryReservationService.class);
         catalog = context.getBean(CatalogService.class);
     }
 
@@ -531,6 +538,97 @@ class InventoryPostgresTest {
                         .param("hash", new byte[32]).update()));
     }
 
+    @Test
+    void invResAt01To06HoldReleaseCommitExpiryAndTenantIsolation() {
+        AccountSession owner = createOwner(true);
+        AccountSession other = createOwner(true);
+        Product item = product(owner, "RESERVABLE");
+        Product foreign = product(other, "FOREIGN-RESERVABLE");
+        inventory.receive(owner, "reserve-seed", request(line(item.variant().sku(), 5)));
+        var created = java.time.Instant.now();
+        UUID firstOrder = UUID.randomUUID();
+        var first = reservations.reserve(owner.tenantId(), firstOrder, Map.of(item.variant().id(), 4L), created);
+        assertEquals(created.plus(Duration.ofHours(24)), first.expiresAt());
+        assertEquals(1L, reservationsAvailable(owner.tenantId(), item.variant().id()));
+        assertThrows(RuntimeException.class, () -> reservations.reserve(owner.tenantId(), UUID.randomUUID(),
+                Map.of(item.variant().id(), 2L), created));
+        assertThrows(RuntimeException.class, () -> reservations.reserve(other.tenantId(), UUID.randomUUID(),
+                Map.of(foreign.variant().id(), 1L), created));
+        assertEquals(0L, availability.availableQuantities(other.tenantId(), List.of(foreign.variant().id()))
+                .get(foreign.variant().id()));
+
+        UUID releaseOrder = UUID.randomUUID();
+        reservations.reserve(owner.tenantId(), releaseOrder, Map.of(item.variant().id(), 1L), created);
+        var released = reservations.release(owner.tenantId(), releaseOrder);
+        assertEquals(InventoryReservationRepository.State.RELEASED, released.state());
+        assertEquals(releaseOrder, released.orderId());
+        assertEquals(1L, reservationsAvailable(owner.tenantId(), item.variant().id()));
+
+        UUID commitOrder = UUID.randomUUID();
+        reservations.reserve(owner.tenantId(), commitOrder, Map.of(item.variant().id(), 1L), created);
+        assertEquals(InventoryReservationRepository.State.COMMITTED,
+                reservations.commit(owner.tenantId(), commitOrder).state());
+        assertEquals(4L, quantity(owner, item));
+
+        Product expiryItem = product(owner, "EXPIRY-ITEM");
+        inventory.receive(owner, "expiry-seed", request(line(expiryItem.variant().sku(), 2)));
+        UUID expiryOrder = UUID.randomUUID();
+        reservations.reserve(owner.tenantId(), expiryOrder, Map.of(expiryItem.variant().id(), 1L), created.minus(Duration.ofDays(2)));
+        var expired = reservations.release(owner.tenantId(), expiryOrder);
+        assertEquals(InventoryReservationRepository.State.EXPIRED, expired.state());
+        assertEquals(expiryOrder, expired.orderId());
+        assertEquals(2L, quantity(owner, expiryItem));
+
+        Product overdueItem = product(owner, "OVERDUE-ITEM");
+        inventory.receive(owner, "overdue-seed", request(line(overdueItem.variant().sku(), 1)));
+        UUID overdueOrder = UUID.randomUUID();
+        reservations.reserve(owner.tenantId(), overdueOrder, Map.of(overdueItem.variant().id(), 1L),
+                java.time.Instant.now().minus(Duration.ofDays(2)));
+        assertEquals("RESERVATION_EXPIRED", assertThrows(ApiException.class,
+                () -> reservations.commit(owner.tenantId(), overdueOrder)).getErrorCode());
+        var repeatedRelease = reservations.release(owner.tenantId(), overdueOrder);
+        assertEquals(overdueOrder, repeatedRelease.orderId());
+        assertEquals(InventoryReservationRepository.State.EXPIRED, repeatedRelease.state());
+        assertEquals(true, repeatedRelease.changed());
+        var unchangedRelease = reservations.release(owner.tenantId(), overdueOrder);
+        assertEquals(overdueOrder, unchangedRelease.orderId());
+        assertEquals(InventoryReservationRepository.State.EXPIRED, unchangedRelease.state());
+        assertEquals(false, unchangedRelease.changed());
+
+        Product protectedItem = product(owner, "PROTECTED-STOCK");
+        var protectedReceipt = inventory.receive(owner, "protected-seed", request(line(protectedItem.variant().sku(), 5)));
+        UUID heldOrder = UUID.randomUUID();
+        reservations.reserve(owner.tenantId(), heldOrder, Map.of(protectedItem.variant().id(), 4L), java.time.Instant.now());
+        assertEquals(5L, quantity(owner, protectedItem));
+        assertEquals(1L, reservationsAvailable(owner.tenantId(), protectedItem.variant().id()));
+        var protectedLine = protectedReceipt.lines().getFirst();
+        assertThrows(RuntimeException.class, () -> inventory.correct(owner, protectedReceipt.id(), "under-held-correction",
+                correction("cannot reduce below hold", protectedLine.id(), 3)));
+        assertEquals(5L, quantity(owner, protectedItem));
+        assertEquals(1L, reservationsAvailable(owner.tenantId(), protectedItem.variant().id()));
+
+    }
+
+    @Test
+    void correctionAndReserveSerializeOnSortedVariantLock() throws Exception {
+        AccountSession owner = createOwner(true);
+        Product item = product(owner, "CORRECTION-RESERVATION-RACE");
+        var receipt = inventory.receive(owner, "race-seed", request(line(item.variant().sku(), 5)));
+        UUID orderId = UUID.randomUUID();
+        UUID lineId = receipt.lines().getFirst().id();
+        try (ExecutorService workers = Executors.newSingleThreadExecutor()) {
+            var correction = transactions.execute(status -> {
+                reservations.reserve(owner.tenantId(), orderId, Map.of(item.variant().id(), 4L), java.time.Instant.now());
+                var blockedCorrection = whileCurrentTransactionHoldsLocks(workers, () -> inventory.correct(owner,
+                        receipt.id(), "race-correction", correction("lower to three", lineId, 3)));
+                return blockedCorrection;
+            });
+            assertRejectedFuture("STOCK_BALANCE_CONFLICT", correction);
+        }
+        assertEquals(5L, quantity(owner, item));
+        assertEquals(1L, reservationsAvailable(owner.tenantId(), item.variant().id()));
+    }
+
     private AccountSession createOwner(boolean permissionsSeeded) {
         return transactions.execute(status -> {
             UUID tenant = UUID.randomUUID();
@@ -587,6 +685,22 @@ class InventoryPostgresTest {
 
     private long quantity(AccountSession account, Product product) {
         return inventory.getProductStock(account, product.id()).variants().getFirst().quantity();
+    }
+
+    private long reservationsAvailable(UUID tenantId, UUID variantId) {
+        return jdbc.sql("""
+                SELECT GREATEST(COALESCE(b.quantity, 0) - COALESCE((
+                    SELECT sum(l.quantity) FROM inventory_stock_reservations r
+                    JOIN inventory_stock_reservation_lines l ON l.reservation_id = r.id
+                    WHERE r.tenant_id = :tenant AND r.warehouse_id = w.id AND l.variant_id = v.id
+                        AND r.state = 'ACTIVE' AND r.expires_at > statement_timestamp()
+                ), 0), 0)
+                FROM product_variants v
+                JOIN inventory_warehouses w ON w.tenant_id = v.tenant_id
+                LEFT JOIN inventory_stock_balances b ON b.tenant_id = v.tenant_id
+                    AND b.warehouse_id = w.id AND b.variant_id = v.id
+                WHERE v.tenant_id = :tenant AND v.id = :variant
+                """).param("tenant", tenantId).param("variant", variantId).query(Long.class).single();
     }
 
     private List<Long> availabilityQuantities(AccountSession account, Product first, Product second) {

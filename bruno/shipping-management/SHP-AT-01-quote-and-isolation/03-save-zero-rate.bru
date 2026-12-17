@@ -1,0 +1,30 @@
+meta {
+  name: SHP-AT-01 Tarif rupiah nol dapat disimpan
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/shp-a/api/v1/shipping/rates
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {
+    "province": " Jawa Barat ",
+    "city": "Bandung",
+    "feeIdr": 0
+  }
+}
+
+tests {
+  test("Tarif nol sah dan konfigurasi tenant terbatas", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data[0].feeIdr).to.equal(0);
+  });
+}

@@ -5,6 +5,7 @@ target/
 *.log
 logs/
 store-logos/
+payment-proofs/
 .idea/
 .settings/
 .classpath

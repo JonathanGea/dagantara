@@ -1,0 +1,29 @@
+meta {
+  name: SHP-AT-07 Login staf tenant B
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/shp-b/api/v1/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  const username = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_OTHER_USERNAME");
+  const password = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_OTHER_PASSWORD");
+  if (!username || !password) throw new Error("Configure second isolated tenant staff fixture credentials");
+  req.setBody({ username, password });
+}
+
+tests {
+  test("Staf tenant B login fixture tersedia", function () {
+    expect(res.getStatus()).to.equal(200);
+    bru.setVar("otherShippingToken", res.getBody().data.accessToken);
+  });
+}

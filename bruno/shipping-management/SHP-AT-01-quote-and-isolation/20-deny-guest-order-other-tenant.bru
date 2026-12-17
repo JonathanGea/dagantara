@@ -1,0 +1,28 @@
+meta {
+  name: SHP-AT-07 Tolak pesanan pada URL tenant lain
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/shp-b/api/v1/orders/{{shippingOrderId}}/fulfillment/guest
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{shippingOrderAccess}}
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  const access = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ACCESS");
+  if (!orderId || !access) throw new Error("Configure isolated order and guest access fixtures");
+  bru.setVar("shippingOrderId", orderId);
+  bru.setVar("shippingOrderAccess", access);
+}
+
+tests {
+  test("Bukti pesanan tenant A tidak dapat dipakai melalui tenant B", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

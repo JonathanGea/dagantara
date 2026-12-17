@@ -4,11 +4,13 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 
 ## Implementasi siap dimulai
 
-- [ ] `SHP-API` · Implementasi · Pilihan kirim dan pemenuhan berdasarkan [SHP-SPEC](#shipping-management). Penerimaan terintegrasi mengikuti TX-AT. · [Prompt](progress-prompts.md#shp-api)
-- [ ] `INV-RES` · Implementasi · [Reservasi stok](#reservasi-stok) · [Prompt](progress-prompts.md#inv-res)
-- [ ] `PAY-API` · Implementasi · Transfer manual dan verifikasi admin · [Prompt](progress-prompts.md#pay-api)
-- [ ] `ORD-API` · Implementasi · Pembuatan, pembacaan, dan siklus pesanan · [Prompt](progress-prompts.md#ord-api)
-- [ ] `CHK-API` · Implementasi · Validasi checkout dan pengiriman pesanan · [Prompt](progress-prompts.md#chk-api)
+- [x] `SHP-API` · Implementasi · Asal dan tarif per tenant, pilihan Pengiriman Reguler, serta pemenuhan dengan snapshot alamat. Bruno lulus 23 request untuk tarif, pemenuhan, pengulangan aksi, dan isolasi. · [Prompt](progress-prompts.md#shp-api) · [Skenario Bruno](../../bruno/shipping-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/6efd876)
+- [x] `INV-RES` · Implementasi · Tahan, lepas, komit, kedaluwarsa, stok tersedia, dan perlindungan koreksi. Lulus 16 tes Inventory pada PostgreSQL, termasuk persaingan koreksi dan penahanan. Uji Checkout bersamaan membuktikan penahanan tanpa kelebihan alokasi. · [Prompt](progress-prompts.md#inv-res) · [Reservasi stok](#reservasi-stok) · [Bukti](../../bruno/inventory-stock-reservation/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/0c0d98d)
+- [x] `PAY-API` · Implementasi · Transfer manual, unggah bukti privat, permintaan perbaikan, dan verifikasi berizin. Lulus 7 tes PostgreSQL, termasuk Bruno untuk persetujuan, pengulangan, reservasi kedaluwarsa, dan penolakan akses. · [Prompt](progress-prompts.md#pay-api) · [Skenario Bruno](../../bruno/payment-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/fb224a7)
+- [x] `ORD-API` · Implementasi · Snapshot transaksi, daftar, detail, riwayat, akses tamu, serta transisi pembayaran, pembatalan, dan pemenuhan. Lulus tes PostgreSQL untuk akses tenant dan siklus reservasi serta Bruno untuk penolakan pembacaan tanpa autentikasi. · [Prompt](progress-prompts.md#ord-api) · [Tes PostgreSQL](../../backend/src/test/java/com/dagantara/backend/modules/orders/OrderMigrationPostgresTest.java) · [Skenario Bruno](../../bruno/order-management/ORD-AT-06-unauthenticated/) · [Commit](https://github.com/JonathanGea/dagantara/commit/41388ef)
+- [x] `CHK-API` · Implementasi · Ringkasan harga, validasi data tamu, konfirmasi ulang, dan pembuatan pesanan atomik dengan reservasi dan Payment. Bruno lulus 9 request, termasuk pengulangan dan konflik kunci. Uji HTTP paralel pada PostgreSQL membuktikan satu pesanan per keranjang dan penolakan stok habis tanpa hasil sebagian. · [Prompt](progress-prompts.md#chk-api) · [Skenario dan verifikasi SQL](../../bruno/checkout-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/303a8e7)
+
+Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Penerimaan lintas modul yang dilacak oleh TX-AT dan CUS-AT tetap menunggu tahap verifikasinya.
 
 ## Keputusan transaksi yang sudah disepakati
 

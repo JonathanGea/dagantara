@@ -1,0 +1,34 @@
+meta {
+  name: PAY-AT-03 guest resubmits corrected image
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{orderId}}/payment/proofs
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+body:multipart-form {
+  proof: @file({{proofPath}}) @contentType(image/png)
+}
+
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_BUYER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('buyerAccessToken', token);
+}
+
+tests {
+  test("Corrected image is accepted after a correction request", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.id).to.be.a("string");
+    expect(res.body.data.url).to.equal(undefined);
+    bru.setVar("proofId",res.body.data.id);
+  });
+}

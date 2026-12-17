@@ -1,0 +1,30 @@
+meta {
+  name: CHK-AT-07 Ulangi isi dan kunci yang sama
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/cart-gayo/api/v1/storefront/checkout
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+  Sec-Fetch-Site: same-origin
+}
+
+body:json {
+  {"idempotencyKey":"local-guest-checkout","confirmationFingerprint":"{{checkoutFingerprint}}","buyerName":"Tamu Checkout","buyerPhone":"081234567890","buyerEmail":"guest@example.test","destination":{"detail":"Jalan Tujuan 2","province":"Aceh","city":"Aceh Tengah","district":"Bebesen","postalCode":"24519","village":"Blang Gele","landmark":"Gedung Uji"}}
+}
+
+tests {
+  test("Replay mempertahankan ID, tenggat, dan bukti akses", function () {
+    expect(res.status).to.equal(200);
+    const result = res.body.data;
+    expect(result.order).to.include({id: bru.getVar("checkoutOrderId"),
+      reservationExpiresAt: bru.getVar("checkoutDeadline"), totalIdr: 235000});
+    expect(result.guestAccessToken === bru.getVar("checkoutGuestToken")).to.equal(true);
+  });
+}

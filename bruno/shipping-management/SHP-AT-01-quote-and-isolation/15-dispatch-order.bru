@@ -1,0 +1,44 @@
+meta {
+  name: SHP-AT-05 Tandai paket dikirim
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/dispatch
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {
+    "courierName": "Kurir Reguler",
+    "trackingNumber": "SHP-AT-TRACK-01"
+  }
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Order dibayar beralih ke SHIPPED dengan snapshot alamat dan kontak", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().data;
+    expect(data.transactionStatus).to.equal("PAID");
+    expect(data.fulfillmentStatus).to.equal("SHIPPED");
+    expect(data.courierName).to.equal("Kurir Reguler");
+    expect(data.trackingNumber).to.equal("SHP-AT-TRACK-01");
+    expect(data.origin.detail).to.equal("Jl. Melati 1");
+    expect(data.destination.detail).to.equal("Jl. Mawar 8");
+    expect(data.items[0].quantity).to.equal(1);
+    expect(data).not.to.have.property("paymentMethod");
+    expect(data).not.to.have.property("transferInstructions");
+  });
+}

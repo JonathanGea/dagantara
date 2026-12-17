@@ -18,7 +18,7 @@ Excluded by decision: automated database migration tooling, Redis/cache, rate li
 ## Development
 
 1. Install JDK 25 and PostgreSQL 15 or later with ICU support. Storefront name search uses the `und-x-icu` collation.
-2. Create an empty PostgreSQL database named dagantara, apply migrations 01–13 below in order, and grant your local database user access.
+2. Create an empty PostgreSQL database named dagantara, apply the numbered migrations below in order, and grant your local database user access.
 3. Copy `.env.example` to `.env`. Set `DB_PASSWORD` and `APP_JWT_SECRET_BASE64`. The `dev` profile defaults to PostgreSQL at `127.0.0.1:5433` with user `dagantara_app`. Set `DB_URL` and `DB_USERNAME` if your local instance differs. Export the values before launching Spring Boot.
 4. Generate a signing secret: `openssl rand -base64 48`. Do not reuse one secret across environments.
 5. For first-time Admin Platform setup, set the two bootstrap variables described below.
@@ -188,6 +188,20 @@ psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/13-cart-management.sql
 ```
 
 Migrasi 13 menyimpan keranjang tamu per tenant dan snapshot item keranjang. Jika TLS diterminasi di proxy, konfigurasikan proxy tepercaya dan container servlet agar request tiba dengan skema, hostname, serta port publik yang benar untuk atribut cookie `Secure` dan pemeriksaan origin. [Spesifikasi Cart](../docs/specs/cart-management.md) · [Penerimaan lokal](../bruno/cart-management/README.md)
+
+## Migrasi transaksi
+
+Setelah migrasi 01–13, jalankan perintah berikut dari folder `backend/` sebelum startup.
+
+```powershell
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/14-shipping-management.sql
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/15-inventory-stock-reservation.sql
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/16-order-management.sql
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/17-payment-management.sql
+psql -X -v ON_ERROR_STOP=1 -f src/main/resources/db/18-checkout-management.sql
+```
+
+Konfigurasi operasional rekening aktif setiap tenant disimpan di `tenant_transfer_instructions` dengan nama bank, nomor rekening, dan nama pemilik rekening. Tetapkan `APP_PAYMENT_PROOF_DIRECTORY` ke direktori privat yang dapat ditulis oleh proses backend dan disimpan secara persisten. Pembacaan gambar bukti memakai API Payment dengan izin verifikasi tenant. [Spesifikasi Checkout](../docs/specs/checkout-management.md) · [Penerimaan Payment](../bruno/payment-management/README.md)
 
 ## Verification
 

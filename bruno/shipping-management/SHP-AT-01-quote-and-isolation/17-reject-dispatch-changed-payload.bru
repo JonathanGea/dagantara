@@ -1,0 +1,35 @@
+meta {
+  name: SHP-AT-06 Tolak dispatch ulang dengan isi berbeda
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/shp-a/api/v1/orders/{{shippingOrderId}}/fulfillment/dispatch
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shippingToken}}
+}
+
+body:json {
+  {
+    "courierName": "Kurir Lain",
+    "trackingNumber": "SHP-AT-TRACK-99"
+  }
+}
+
+script:pre-request {
+  const orderId = bru.getProcessEnv("DAGANTARA_TEST_SHIPPING_ORDER_ID");
+  if (!orderId) throw new Error("Configure isolated order fixture");
+  bru.setVar("shippingOrderId", orderId);
+}
+
+tests {
+  test("Isi dispatch yang sudah tercatat tidak dapat diganti", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().errorCode).to.equal("ORDER_STATE_CONFLICT");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: PAY-AT-07 guest token cannot read another order payment
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/orders/{{foreignOrderId}}/payment
+  body: none
+  auth: none
+}
+
+headers {
+  X-Order-Access: {{buyerAccessToken}}
+}
+
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_BUYER_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('buyerAccessToken', token);
+}
+
+tests {
+  test("Foreign guest proof is indistinguishable from missing order", function () {
+    expect(res.status).to.equal(404);
+  });
+}

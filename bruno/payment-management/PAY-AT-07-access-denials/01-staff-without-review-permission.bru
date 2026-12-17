@@ -1,0 +1,27 @@
+meta {
+  name: PAY-AT-07 staff without payments.verify cannot review
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/{{shopSlug}}/api/v1/tenant/orders/{{orderId}}/payment
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{limitedStaffToken}}
+}
+
+script:pre-request {
+  const token = bru.getProcessEnv('DAGANTARA_TEST_PAYMENT_LIMITED_ACCESS');
+  if (!token) throw new Error('Configure isolated payment test credentials');
+  bru.setVar('limitedStaffToken', token);
+}
+
+tests {
+  test("Staff without review permission is denied", function () {
+    expect(res.status).to.equal(403);
+  });
+}
