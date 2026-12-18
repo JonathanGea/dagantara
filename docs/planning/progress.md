@@ -10,7 +10,7 @@ Bilang **lanjutkan** untuk mengambil baris pertama yang belum dicentang. Buka pr
 - [x] `ORD-API` · Implementasi · Snapshot transaksi, daftar, detail, riwayat, akses tamu, serta transisi pembayaran, pembatalan, dan pemenuhan. Lulus tes PostgreSQL untuk akses tenant dan siklus reservasi serta Bruno untuk penolakan pembacaan tanpa autentikasi. · [Prompt](progress-prompts.md#ord-api) · [Tes PostgreSQL](../../backend/src/test/java/com/dagantara/backend/modules/orders/OrderMigrationPostgresTest.java) · [Skenario Bruno](../../bruno/order-management/ORD-AT-06-unauthenticated/) · [Commit](https://github.com/JonathanGea/dagantara/commit/41388ef)
 - [x] `CHK-API` · Implementasi · Ringkasan harga, validasi data tamu, konfirmasi ulang, dan pembuatan pesanan atomik dengan reservasi dan Payment. Bruno lulus 9 request, termasuk pengulangan dan konflik kunci. Uji HTTP paralel pada PostgreSQL membuktikan satu pesanan per keranjang dan penolakan stok habis tanpa hasil sebagian. · [Prompt](progress-prompts.md#chk-api) · [Skenario dan verifikasi SQL](../../bruno/checkout-management/README.md) · [Commit](https://github.com/JonathanGea/dagantara/commit/303a8e7)
 
-Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Smoke Bruno, Checkout, CART-AT-06, IG-03 sampai IG-07, dan CM-AT-01 sampai CM-AT-03 lulus pada database lokal dua tenant; [bukti dan laporan per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) mencatat hasil.
+Verifikasi gabungan di `dev_orca` berhasil pada migrasi 01–18 dan 57 tes backend PostgreSQL melalui `mvnw.cmd -B -ntp clean verify`. Smoke Bruno dan 47 request regresi Cart lulus dengan environment `Local`. Smoke Bruno, Checkout, CART-AT-06, IG-03 sampai IG-07, dan CM-AT-01 sampai CM-AT-03 lulus pada database lokal dua tenant; [bukti dan laporan per skenario](tx-cus-acceptance-evidence.md#per-scenario-results) mencatat hasil.
 
 ## Keputusan transaksi yang sudah disepakati
 
@@ -58,29 +58,29 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
 
 Checkout, Order, Payment, Shipping, dan reservasi stok tersedia di backend; penerimaan lintas modul masih dilacak di bawah dan mengikuti [prasyarat transaksi serta keputusan DEP-03, DEP-05, DEP-06, DEP-07](development-dependencies.md#prasyarat-untuk-todo).
 
-- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
-- [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-status) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
+- [x] TX-AT · Verifikasi transaksi lintas modul · CART-AT-06 dan gate IG-03 sampai IG-07 lulus melalui Bruno serta tes PostgreSQL terintegrasi; contention, snapshot, idempotensi, review pembayaran, reservasi, dan pemenuhan tenant-terisolasi terverifikasi. · [Prompt](progress-prompts.md#tx-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-results) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
+- [x] `CUS-AT` · Verifikasi identitas tamu pada Cart, Checkout, dan Order · CM-AT-01 sampai CM-AT-03 lulus pada database PostgreSQL dua tenant; identitas order tetap terpisah saat nomor HP digunakan ulang dan keranjang lintas tenant ditolak tanpa membuat pesanan. · [Prompt](progress-prompts.md#cus-at) · [Bukti per skenario](tx-cus-acceptance-evidence.md#per-scenario-results) · [Koleksi Bruno](../../bruno/customer-transaction-acceptance/README.md)
 
 ### Storefront dan transaksi di browser
 
-Fase ini telah dibuka setelah `TX-AT` dan `CUS-AT`. Untuk `SF-DATA`, cek ulang data identitas dan ketersediaan yang sudah dipakai halaman Spring terhadap kontrak `SF-SPEC`. Search dan filter sudah bisa dipanggil lewat API. Sumber pilihan kategori dan integrasi Angular masih dilacak di bawah ini.
+Fase ini telah dibuka setelah `PD-API`, `TX-AT`, dan `CUS-AT`. API produk sudah mendukung pencarian dan filter. `SF-DATA` menyiapkan identitas publik dan status ketersediaan kartu untuk Angular. `PD-CATEGORIES-DATA` menyediakan pilihan kategori. Desain keranjang dan transaksi menunggu halaman produk dari `SF-UI` sesuai [prasyarat frontend](development-dependencies.md#fondasi-dan-integrasi-frontend).
 
-- [ ] `SF-SPEC` · Dokumen · Navigasi dan sumber data Storefront · [Prompt](progress-prompts.md#sf-spec) <a id="storefront"></a>
-- [ ] `1C` · Dokumen · Desain layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#1c)
-- [ ] `PD-CATEGORIES` · Dokumen · Sumber pilihan kategori publik · [Prompt](progress-prompts.md#pd-categories)
+- [x] `SF-SPEC` · Dokumen · Navigasi katalog, sumber identitas toko, dan ketersediaan produk serta varian · [Prompt](progress-prompts.md#sf-spec) · [Spec Storefront dan skenario penerimaan](../specs/storefront-management.md) <a id="storefront"></a>
+- [x] `1C` · Dokumen · Desain daftar dan detail produk publik di HP dan desktop · [Prompt](progress-prompts.md#1c) · [Layout dan skenario browser](../design-notes/storefront-layout.md)
+- [x] `PD-CATEGORIES` · Dokumen · Pilihan kategori dari seluruh katalog terbit toko, termasuk kategori sekunder dan produk habis · [Prompt](progress-prompts.md#pd-categories) · [Kontrak dan skenario Discovery](../specs/product-discovery.md#pd-categories--sumber-pilihan-kategori-publik)
 - [ ] `SF-DATA` · Implementasi · Data identitas dan ketersediaan Storefront · [Prompt](progress-prompts.md#sf-data)
 - [ ] `PD-CATEGORIES-DATA` · Implementasi · Sumber pilihan kategori publik · [Prompt](progress-prompts.md#pd-categories-data)
 - [ ] `SF-UI` · Implementasi · Layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#sf-ui)
 - [ ] `PD-UI` · Implementasi · Pencarian dan filter kategori publik · [Prompt](progress-prompts.md#pd-ui)
-- [ ] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen)
+- [ ] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen) · Menunggu `SF-UI` untuk masuk dari detail produk.
 - [ ] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi)
-- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen)
+- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · Menunggu `UI-CART` untuk memulai checkout dari keranjang.
 - [ ] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi)
-- [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen)
+- [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · Menunggu `UI-CHECKOUT` untuk membuka pesanan dari konfirmasi.
 - [ ] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi)
-- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen)
+- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · Menunggu `UI-ORDER` untuk menyerahkan dan memeriksa bukti dari halaman pesanan.
 - [ ] `UI-PAYMENT` · Implementasi · Bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-implementasi)
-- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen)
+- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen) · Menunggu `UI-ORDER` untuk mengakses pemenuhan dan pelacakan dari halaman pesanan.
 - [ ] `UI-SHIPPING` · Implementasi · Pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-implementasi)
 
 ### Penerimaan MVP

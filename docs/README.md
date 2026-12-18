@@ -20,6 +20,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Inventory Management](specs/inventory-management.md)
 - [Inventory — Reservasi Stok Pesanan Checkout](specs/inventory-stock-reservation.md)
 - [Store Settings — Identitas Publik Toko](specs/store-settings.md)
+- [Storefront Management — Navigasi Katalog, Identitas Toko, dan Ketersediaan](specs/storefront-management.md)
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
 - [Address & Location Management](specs/address-location-management.md)
