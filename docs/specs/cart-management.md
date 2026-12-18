@@ -60,6 +60,12 @@ Jalankan `bru run --env Local` dari `bruno/`. Gunakan Toko Kopi Gayo dengan prod
 | **CART-AT-05** (CART-03, CART-05) | Uji produk yang kembali ke Draft dan varian yang tidak lagi dijual dengan dua data uji. Pada setiap kasus, baca item tersimpan, coba menambah jumlah dan menambah varian tersebut ke keranjang baru. Hapus satu item yang bermasalah. Pada kasus lain, buat pilihan yang sama tersedia kembali dan baca keranjang. | Item tersimpan mempertahankan label dan jumlah dengan status `UNAVAILABLE`. Kedua bentuk penambahan ditolak. Item yang dipilih untuk dihapus hilang. Item yang dipulihkan kembali `AVAILABLE` jika stok cukup. |
 | **CART-AT-06** (CART-06, integrasi Checkout) | Siapkan keranjang valid. Setelah pembeli meninjau keranjang, turunkan stok di bawah jumlah pilihan atau tarik produk/varian sebelum permintaan pengiriman pesanan. Ulangi pengiriman setelah jumlah disesuaikan, item bermasalah dihapus, atau produk/varian kembali tersedia. | Setiap pengiriman yang masih bermasalah ditolak tanpa membuat pesanan. Checkout dapat membuat pesanan setelah semua pilihan bisa dipenuhi dan data checkout lainnya valid. |
 
+## Desain UI
+
+**UI-CART** memakai detail produk SF-UI untuk menambah varian dan tautan **Keranjang** di header untuk membuka halaman penuh di toko yang sama. Pembeli tamu bisa meninjau pilihan tersimpan, mengubah jumlah, menghapus, dan memperbaiki item bermasalah berdasarkan status Cart. Rancangan memetakan CART-01–05 ke alur dan skenario browser untuk tahap Implementasi. [Desain keranjang Storefront](../design-notes/storefront-cart-ui.md)
+
+**Checkout sebagai tamu** menjadi aksi utama yang terlihat sejak awal halaman pada HP ketika UI-CHECKOUT siap dan semua item dapat dilanjutkan. Sampai navigasinya tersedia, halaman menyediakan **Lanjut belanja**. CART-06 tetap berlaku saat pengiriman pesanan dan penerimaan browser alur itu mengikuti UI-CHECKOUT. [Prompt UI-CART](../planning/progress-prompts.md#ui-cart-dokumen) · [Prompt UI-CHECKOUT](../planning/progress-prompts.md#ui-checkout-dokumen)
+
 ## Out of Scope
 
 - Pemulihan keranjang lintas browser atau perangkat dan akun pembeli.
