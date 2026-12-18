@@ -50,6 +50,12 @@ Setelah API terintegrasi, jalankan `bru run --env Local` dari `bruno/`. Periksa 
 | CHK-AT-07 | Setelah sukses, ubah harga, ongkir, asal, dan rekening. Ulangi kunci dan isi awal, lalu uji isi berbeda dengan kunci yang sama. | Ulangan sah mengembalikan pesanan dan tenggat semula. Tautan membuka snapshot dan instruksi rekening awal. Konflik isi ditolak. Checkout baru memakai konfigurasi terkini setelah konfirmasi. |
 | CHK-AT-08 | Kirim keranjang yang sama secara bersamaan dengan kunci sama dan berbeda. Untuk keranjang berbeda, perebutkan unit terakhir dan uji keranjang beberapa item ketika satu item gagal ditahan. | Satu pengiriman keranjang menghasilkan paling banyak satu pesanan dan satu reservasi. Hanya satu keranjang memperoleh unit terakhir. Kegagalan tidak meninggalkan pesanan, penahanan sebagian, atau keranjang yang ditandai telah diproses. |
 
+## Desain UI
+
+**UI-CHECKOUT** membuka formulir Checkout langsung dari aksi utama **Checkout sebagai tamu** di awal keranjang valid pada HP dan di panel tindakan pada desktop. Pembeli mengisi kontak dan tujuan, meninjau item, harga, ongkir, dan total dari server, lalu memilih **Kirim pesanan**. Perubahan ringkasan memerlukan konfirmasi ulang meski total sama. Penolakan item mengarahkan pembeli ke keranjang toko yang sama. Pengiriman dengan hasil tak pasti dapat diulang dengan kunci dan payload awal selama upaya masih tersedia di memori halaman. [Rancangan dan skenario CHK-AT-01–08 serta CART-AT-06](../design-notes/storefront-checkout-ui.md)
+
+Konfirmasi menampilkan hasil pesanan, tagihan, instruksi transfer, tenggat reservasi dari server, dan tautan privat yang dapat disalin. Saat UI-CHECKOUT tersedia, tautan sudah membuka ringkasan privat minimal dari API Order pada perangkat lain. UI-ORDER melengkapi halaman pesanan pada rute tersebut. [Akses privat dan batas tahap](../design-notes/storefront-checkout-ui.md#konfirmasi-dan-akses-privat) · [Prompt UI-CHECKOUT](../planning/progress-prompts.md#ui-checkout-dokumen)
+
 ## Out of Scope
 
 - Implementasi API dan UI, termasuk pengelolaan rekening melalui UI admin.
