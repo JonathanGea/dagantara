@@ -1,0 +1,93 @@
+<a class="skip-link" href="#content" (click)="skipToContent($event)">Lewati ke konten</a>
+
+@if (store(); as identity) {
+  <header class="store-header">
+    <div class="container">
+      <a class="brand" [routerLink]="listPath()">
+        @if (identity.logoUrl && failedLogo() !== identity) {
+          <img [src]="identity.logoUrl" alt="" (error)="failedLogo.set(identity)">
+        }
+        <span>{{ identity.name }}</span>
+      </a>
+    </div>
+  </header>
+}
+
+<main #main id="content" class="container content" tabindex="-1" aria-labelledby="page-heading">
+  @let state = view();
+  @if (store() && state.route?.productId !== undefined) {
+    <a class="back-link" [routerLink]="listPath()"><span aria-hidden="true">←</span> Semua produk</a>
+  }
+
+  @if (detail(); as product) {
+    <app-product-detail [product]="product" />
+  } @else {
+    <h1 id="page-heading">{{ heading() }}</h1>
+
+    @if (state.identity.status === 'error') {
+      <button type="button" class="control" (click)="retry('store')">Coba lagi</button>
+    } @else if (store()) {
+      @if (state.catalog.status === 'loading' && state.route?.productId === undefined) {
+        <p class="state" role="status">Memuat produk…</p>
+      } @else if (state.catalog.status === 'error') {
+        @if (state.route?.productId === undefined) {
+          <p class="state" role="status">Produk gagal dimuat</p>
+        }
+        <button type="button" class="control" (click)="retry('products')">Coba lagi</button>
+      } @else if (list(); as page) {
+        @if (page.data.length) {
+          <ul class="product-grid">
+            @for (product of page.data; track product.id) {
+              <li>
+                <a class="product-card" [routerLink]="[listPath(), product.id]"
+                   [attr.data-product-card]="product.id" (click)="rememberCard($event, product.id)">
+                  <app-product-photo class="card-photo" [url]="product.imageUrl" />
+                  <div class="card-info">
+                    <h2>{{ product.name }}</h2>
+                    <p class="card-price">{{ formatPrice(product.priceIdr) }}</p>
+                    <span class="stock" [class.available]="product.availability === 'IN_STOCK'">
+                      {{ stockLabel(product.availability) }}
+                    </span>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+          @if (!page.meta.first || !page.meta.last) {
+            <nav class="pagination" aria-label="Halaman produk">
+              @if (!page.meta.first) {
+                <a class="control" [routerLink]="pageLink(page.meta.page - 1)">Sebelumnya</a>
+              }
+              @if (!page.meta.last) {
+                <a class="control" [routerLink]="pageLink(page.meta.page + 1)">Berikutnya</a>
+              }
+            </nav>
+          }
+        } @else if (page.meta.totalElements === 0) {
+          <p class="state">Belum ada produk</p>
+        } @else {
+          <p class="state">Halaman ini tidak berisi produk</p>
+          <a class="control" [routerLink]="pageLink(0)">Ke halaman pertama</a>
+        }
+      }
+    }
+  }
+</main>
+
+@if (store(); as identity) {
+  @if (identity.publicWhatsapp || identity.publicEmail) {
+    <footer class="store-footer">
+      <div class="container">
+        <h2>Kontak toko</h2>
+        <ul>
+          @if (identity.publicWhatsapp; as whatsapp) {
+            <li><a [href]="'https://wa.me/' + whatsapp.replace(/[^0-9]/g, '')">Hubungi via WhatsApp</a></li>
+          }
+          @if (identity.publicEmail; as email) {
+            <li><a [href]="'mailto:' + email">{{ email }}</a></li>
+          }
+        </ul>
+      </div>
+    </footer>
+  }
+}
