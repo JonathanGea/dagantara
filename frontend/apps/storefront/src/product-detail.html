@@ -37,10 +37,46 @@
           </select>
         </label>
       }
-      <p role="status" class="stock detail-stock" [class.available]="selectedVariant()?.availability === 'IN_STOCK'">
+      <p id="detail-stock" role="status" class="stock detail-stock" [class.available]="selectedVariant()?.availability === 'IN_STOCK'">
         {{ availabilityLabel() }}
       </p>
     </div>
+    <section class="detail-cart" aria-label="Keranjang produk">
+      @let item = selectedItem();
+      @if (item) {
+        <p>Jumlah di keranjang: <strong>{{ item.quantity }}</strong></p>
+        @if (item.status === 'UNAVAILABLE' || item.availableQuantity === undefined || item.availableQuantity <= item.quantity) {
+          <p class="cart-labels">Lihat keranjang untuk menyesuaikan pilihan ini.</p>
+        }
+      }
+      <div class="cart-controls">
+        <button #addControl type="button" class="control primary-control" [attr.aria-disabled]="!canAdd()"
+          aria-describedby="detail-stock detail-cart-feedback"
+          (click)="add()">{{ item ? 'Tambah 1 lagi' : 'Tambah ke keranjang' }}</button>
+        @if (item) {
+          <a #cartLink class="control" data-cart-link="detail" [routerLink]="prefix() + '/cart'"
+            (click)="leavingForCart.emit({ event: $event, choices: choices() })">Lihat keranjang</a>
+        }
+      </div>
+      <div id="detail-cart-feedback" class="cart-feedback" role="status" aria-atomic="true">
+        @if (cart.reading()) {
+          <p>Memuat keranjang…</p>
+        }
+        @if (cart.pending()) {
+          <p>{{ cart.pending() }}</p>
+        }
+        @if (cart.notice()) {
+          <p>{{ cart.notice() }}</p>
+        }
+        @if (cart.readError()) {
+          <p>{{ cart.readError() }}</p>
+        }
+      </div>
+      @if (cart.readError()) {
+        <button type="button" class="control" [attr.aria-disabled]="cart.reading() || !!cart.pending()"
+          (click)="reloadCart($event)">Coba baca keranjang lagi</button>
+      }
+    </section>
     @if (product().description; as description) {
       <section class="description">
         <h2>Deskripsi</h2>

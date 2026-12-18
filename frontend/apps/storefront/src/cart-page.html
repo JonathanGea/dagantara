@@ -1,0 +1,100 @@
+@let items = cart.items();
+@let edit = editor();
+@let pending = cart.pending();
+<div class="cart-layout">
+  <aside class="cart-actions" aria-label="Tindakan keranjang">
+    <a class="control" [routerLink]="prefix() + '/products'">Lanjut belanja</a>
+    <div id="cart-feedback" class="cart-feedback" role="status" aria-atomic="true">
+      @if (cart.reading()) {
+        <p>Memuat keranjang…</p>
+      }
+      @if (pending) {
+        <p>{{ pending }}</p>
+      }
+      @if (cart.notice()) {
+        <p>{{ cart.notice() }}</p>
+      }
+      @if (cart.readError()) {
+        <p>{{ cart.readError() }}</p>
+        @if (items !== null) {
+          <p>Belum diperbarui</p>
+        }
+      }
+    </div>
+    @if (cart.readError()) {
+      <button data-cart-retry type="button" class="control" [attr.aria-disabled]="!!pending || cart.reading()"
+        (click)="reload()">{{ items === null ? 'Coba lagi' : 'Coba baca keranjang lagi' }}</button>
+    }
+  </aside>
+
+  <section class="cart-results" aria-label="Isi keranjang" data-cart-result tabindex="-1">
+    @if (items !== null) {
+      @if (items.length === 0) {
+        <h2 id="empty-cart" class="cart-empty" tabindex="-1">Keranjang kosong</h2>
+      } @else {
+        <ul class="cart-items">
+          @for (item of items; track item.variantId) {
+            <li class="cart-item">
+              <h2 [attr.data-item]="item.variantId" tabindex="-1">{{ item.productName }}</h2>
+              @if (item.variantLabels.length) {
+                <p class="cart-labels">{{ item.variantLabels.join(' · ') }}</p>
+              }
+              <div class="cart-item-state">
+                <p>Jumlah tersimpan: <strong>{{ item.quantity }}</strong></p>
+                @switch (item.status) {
+                  @case ('AVAILABLE') {
+                    <p class="stock available">Tersedia: {{ item.availableQuantity }}</p>
+                  }
+                  @case ('INSUFFICIENT_STOCK') {
+                    <p class="stock">
+                      @if (item.availableQuantity === noStock) {
+                        Habis · Stok 0
+                      } @else {
+                        Stok tersisa {{ item.availableQuantity }}, jumlah di keranjang {{ item.quantity }}
+                      }
+                    </p>
+                  }
+                  @case ('UNAVAILABLE') {
+                    <p class="stock">Tidak tersedia</p>
+                  }
+                }
+              </div>
+              @if (item.status === 'INSUFFICIENT_STOCK') {
+                <p class="cart-labels">
+                  @if (item.availableQuantity === noStock) {
+                    Hapus pilihan ini untuk menyelesaikan masalah stok.
+                  } @else {
+                    Kurangi jumlah hingga {{ item.availableQuantity }} sesuai stok saat ini.
+                  }
+                </p>
+              }
+              @if (edit?.variantId === item.variantId) {
+                <form class="cart-editor" (submit)="save($event, item)">
+                  <label for="cart-quantity">Jumlah</label>
+                  <input #quantity id="cart-quantity" type="text" inputmode="numeric"
+                    [value]="edit?.draft ?? ''" (input)="draft(quantity.value)" [readOnly]="!!pending"
+                    [attr.aria-invalid]="inputError() ? 'true' : null"
+                    [attr.aria-describedby]="inputError() ? 'cart-quantity-error' : cart.notice() ? 'cart-feedback' : null">
+                  <p id="cart-quantity-error" class="cart-input-error" role="status">{{ inputError() }}</p>
+                  <div class="cart-controls">
+                    <button type="submit" class="control primary-control" [attr.aria-disabled]="cart.locked()">Simpan jumlah</button>
+                    <button type="button" class="control" [attr.aria-disabled]="!!pending"
+                      (click)="!pending && closeEditor()">Batal</button>
+                  </div>
+                </form>
+              } @else {
+                <div class="cart-controls">
+                  <button type="button" class="control" [attr.data-edit]="item.variantId"
+                    [attr.aria-label]="'Ubah jumlah · ' + itemLabel(item)"
+                    [attr.aria-disabled]="cart.locked() || !!edit" (click)="openEditor(item)">Ubah jumlah</button>
+                  <button type="button" class="control" [attr.aria-label]="'Hapus · ' + itemLabel(item)"
+                    [attr.aria-disabled]="cart.locked() || !!edit" (click)="remove(item)">Hapus</button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
+</div>

@@ -2,7 +2,8 @@ import { Component, ElementRef, afterEveryRender, computed, inject, signal, view
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
-import { Observable, Subject, combineLatest, filter, map, of, startWith, switchMap, tap } from 'rxjs';
+import { Observable, Subject, combineLatest, filter, firstValueFrom, map, of, startWith, switchMap, tap } from 'rxjs';
+import { CartPage } from './cart-page';
 import {
   LoadResult, ProductDetail, ProductPage, StoreIdentity, formatPrice, getIdentity, getProducts, loading, stockLabel,
 } from './storefront-api';
@@ -17,7 +18,7 @@ interface View {
 }
 
 @Component({
-  imports: [RouterLink, ProductDetailView, ProductPhoto],
+  imports: [RouterLink, CartPage, ProductDetailView, ProductPhoto],
   templateUrl: './storefront-page.html',
 })
 export class StorefrontPage {
@@ -25,10 +26,14 @@ export class StorefrontPage {
   private readonly title = inject(Title);
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
   private readonly retryStore = new Subject<void>();
-  private readonly retryCatalog = new Subject<void>();
+  private readonly retryCatalog = new Subject<boolean>();
+  private readonly checkedIdentity = signal<{ route: StorefrontRoute; result: LoadResult<StoreIdentity> } | null>(null);
   private focusResult = false;
   private initialNavigation = true;
   private returnCard?: string;
+  protected returnCartLink?: string;
+  protected returnCartChoices?: Record<string, string>;
+  private navigationFocusFrom: Element | null = null;
 
   protected readonly formatPrice = formatPrice;
   protected readonly stockLabel = stockLabel;
@@ -36,8 +41,15 @@ export class StorefrontPage {
   protected readonly view = toSignal(this.router.events.pipe(
     tap((event) => {
       if (event instanceof NavigationStart) {
+        this.navigationFocusFrom = document.activeElement;
         this.returnCard = event.navigationTrigger === 'popstate'
           ? event.restoredState?.['storefrontCard']
+          : undefined;
+        this.returnCartLink = event.navigationTrigger === 'popstate'
+          ? event.restoredState?.['storefrontCartLink']
+          : undefined;
+        this.returnCartChoices = this.returnCartLink === 'detail'
+          ? event.restoredState?.['storefrontCartChoices']
           : undefined;
       }
     }),
@@ -58,8 +70,14 @@ export class StorefrontPage {
     }),
   ), { initialValue: { route: { prefix: '', atRoot: true, query: '' }, identity: loading, catalog: loading } as View });
 
+  protected readonly identity = computed(() => {
+    const view = this.view();
+    const checked = this.checkedIdentity();
+    return checked && checked.route === view.route ? checked.result : view.identity;
+  });
   protected readonly store = computed(() => {
-    const { identity, catalog, route } = this.view();
+    const { catalog, route } = this.view();
+    const identity = this.identity();
     if (identity.status === 'ready' && (route?.productId !== undefined || catalog.status !== 'missing')) {
       return identity.data;
     }
@@ -67,6 +85,7 @@ export class StorefrontPage {
   });
   protected readonly failedLogo = signal<StoreIdentity | null>(null);
   protected readonly listPath = computed(() => (this.view().route?.prefix ?? '') + '/products');
+  protected readonly cartPath = computed(() => (this.view().route?.prefix ?? '') + '/cart');
   protected readonly detail = computed(() => {
     const { catalog } = this.view();
     return this.store() && catalog.status === 'ready' && 'variants' in catalog.data ? catalog.data : null;
@@ -76,11 +95,13 @@ export class StorefrontPage {
     return this.store() && catalog.status === 'ready' && 'meta' in catalog.data ? catalog.data : null;
   });
   protected readonly heading = computed(() => {
-    const { route, identity, catalog } = this.view();
+    const { route, catalog } = this.view();
+    const identity = this.identity();
     if (!route) return 'Halaman tidak ditemukan';
     if (identity.status === 'loading' || route.atRoot) return 'Memuat toko…';
     if (identity.status === 'error') return 'Toko gagal dimuat';
     if (!this.store()) return 'Toko tidak tersedia';
+    if (route.cart) return 'Keranjang';
     if (route.productId === undefined) return 'Produk';
     if (catalog.status === 'loading') return 'Memuat produk…';
     if (catalog.status === 'missing') return 'Produk tidak tersedia';
@@ -95,9 +116,10 @@ export class StorefrontPage {
       const pageTitle = store ? `${heading} | ${store.name}` : heading;
       if (this.title.getTitle() !== pageTitle) this.title.setTitle(pageTitle);
 
-      const { identity, catalog, route } = this.view();
+      const { catalog, route } = this.view();
+      const identity = this.identity();
       if (route?.atRoot || (route && identity.status === 'loading') ||
-          (store && catalog.status === 'loading')) return;
+          (store && !route?.cart && catalog.status === 'loading')) return;
       const unavailable = !route || identity.status === 'missing' || catalog.status === 'missing';
       const shouldFocus = this.focusResult || (this.initialNavigation && unavailable);
       this.initialNavigation = false;
@@ -106,9 +128,12 @@ export class StorefrontPage {
       if (!main || !shouldFocus) return;
       const card = this.returnCard && Array.from(main.querySelectorAll<HTMLElement>('[data-product-card]'))
         .find((link) => link.dataset['productCard'] === this.returnCard);
+      const cartLink = this.returnCartLink && Array.from(document.querySelectorAll<HTMLElement>('[data-cart-link]'))
+        .find((link) => link.dataset['cartLink'] === this.returnCartLink);
       this.returnCard = undefined;
-      if (card || document.activeElement === document.body || document.activeElement === main) {
-        (card || main).focus();
+      if (card || cartLink || document.activeElement === document.body || document.activeElement === main ||
+          document.activeElement === this.navigationFocusFrom) {
+        (cartLink || card || main).focus();
       }
     });
   }
@@ -121,7 +146,15 @@ export class StorefrontPage {
 
   protected rememberCard(event: MouseEvent, id: string): void {
     if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
-      history.replaceState({ ...history.state, storefrontCard: id }, '');
+      history.replaceState({ ...history.state, storefrontCard: id, storefrontCartLink: undefined }, '');
+    }
+  }
+
+  protected rememberCartLink(event: MouseEvent, link: string, choices?: Record<string, string>): void {
+    if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+      history.replaceState({
+        ...history.state, storefrontCard: undefined, storefrontCartLink: link, storefrontCartChoices: choices,
+      }, '');
     }
   }
 
@@ -130,25 +163,55 @@ export class StorefrontPage {
     this.main()?.nativeElement.focus();
   }
 
-  protected retry(kind: 'store' | 'products'): void {
+  protected async retry(kind: 'store' | 'products'): Promise<void> {
     this.focusResult = true;
-    (kind === 'store' ? this.retryStore : this.retryCatalog).next();
+    this.navigationFocusFrom = document.activeElement;
+    if (kind === 'products') {
+      this.retryCatalog.next(false);
+      return;
+    }
+    const checked = this.checkedIdentity();
+    if (checked && checked.route === this.view().route) {
+      this.checkedIdentity.set({ route: checked.route, result: loading });
+      const result = await firstValueFrom(getIdentity(checked.route.prefix).pipe(filter(({ status }) => status !== 'loading')));
+      if (checked.route === this.view().route) this.checkedIdentity.set({ route: checked.route, result });
+      return;
+    }
+    this.retryStore.next();
   }
 
-  private readCatalog(route: StorefrontRoute) {
+  protected cartStoreIssue(route: StorefrontRoute, result: LoadResult<StoreIdentity>): void {
+    if (route !== this.view().route) return;
+    this.navigationFocusFrom = document.activeElement;
+    this.focusResult = true;
+    this.checkedIdentity.set({ route, result });
+  }
+
+  protected refreshDetail(route: StorefrontRoute): void {
+    if (route === this.view().route) this.retryCatalog.next(true);
+  }
+
+  private readCatalog(route: StorefrontRoute): Observable<LoadResult<ProductDetail | ProductPage>> {
+    if (route.cart) return of(loading);
     return this.retryCatalog.pipe(
-      startWith(undefined),
-      switchMap(() => getProducts(route.prefix, route.productId, route.query)),
+      startWith(false),
+      switchMap((background) => getProducts(route.prefix, route.productId, route.query).pipe(
+        filter(({ status }) => !background || status !== 'loading'),
+      )),
     );
   }
 
   private readAmbiguousRoute(route: StorefrontRoute) {
-    const prefixed = { prefix: '/products', atRoot: route.productId === undefined, query: route.query };
+    const prefixed = {
+      prefix: route.cart ? '/cart' : '/products',
+      atRoot: route.productId === undefined,
+      query: route.query,
+    };
     return this.retryStore.pipe(
       startWith(undefined),
       switchMap(() => getIdentity('').pipe(
         switchMap((identity) => {
-          // The same path can be a direct-host catalog or the root of the slug "products".
+          // These paths can name a direct-host page or a store slug.
           // Only a definitive 404 allows the prefixed lookup.
           if (identity.status !== 'missing') return of({ route, identity });
           return getIdentity(prefixed.prefix).pipe(map((result) => ({ route: prefixed, identity: result })));
