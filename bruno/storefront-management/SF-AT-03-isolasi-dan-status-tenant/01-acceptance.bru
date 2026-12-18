@@ -1,0 +1,19 @@
+meta {
+  name: SF-AT-03 Identitas, daftar, detail, logo dan siklus status tenant
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/actuator/health
+  body: none
+  auth: none
+}
+
+tests {
+  const { scenario } = require("./storefront-management/scenario.js");
+
+  test("SF-AT-03 Identitas, daftar, detail, logo dan siklus status tenant", async function () {
+    await scenario(bru, expect, res).tenantIsolation();
+  });
+}

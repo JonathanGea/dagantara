@@ -10,7 +10,7 @@ public final class StorefrontResponses {
     private StorefrontResponses() {
     }
 
-    public record ProductCard(UUID id, String name, long priceIdr, String imageUrl) {
+    public record ProductCard(UUID id, String name, long priceIdr, String imageUrl, Availability availability) {
     }
 
     public record ProductDetail(UUID id, String name, long priceIdr, String description, List<Category> categories,

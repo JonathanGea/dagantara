@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_PRODUCTS;
+import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_IDENTITY;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCTS;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCT_ID;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_SHOP;
@@ -50,6 +51,12 @@ public class StorefrontController {
         // Preserve integer rupiah prices beyond JavaScript's safe integer range.
         this.pageWriter = mapper.writer().with(JsonWriteFeature.WRITE_NUMBERS_AS_STRINGS.mappedFeature());
         this.template = new ClassPathResource("storefront/products.html").getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @GetMapping({STOREFRONT_IDENTITY, STOREFRONT_SHOP + STOREFRONT_IDENTITY})
+    public ApiResponse<StoreIdentity> identity(HttpServletRequest request,
+                                               @PathVariable(required = false) String shopSlug) {
+        return ApiResponse.success("Store identity", settings.publicIdentity(tenantId(request), shopSlug));
     }
 
     @GetMapping({STOREFRONT_API_PRODUCTS, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS})
