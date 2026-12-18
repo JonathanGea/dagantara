@@ -1,0 +1,19 @@
+meta {
+  name: SF-AT-04 Ketersediaan kartu, filter, pagination dan kombinasi varian
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/actuator/health
+  body: none
+  auth: none
+}
+
+tests {
+  const { scenario } = require("./storefront-management/scenario.js");
+
+  test("SF-AT-04 Ketersediaan kartu, filter, pagination dan kombinasi varian", async function () {
+    await scenario(bru, expect, res).listAndDetail();
+  });
+}

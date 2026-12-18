@@ -9,7 +9,8 @@ const cards = {
 };
 
 function card(suffix, name, priceIdr) {
-  return { id: "d4000000-0000-4000-8000-000000000" + suffix, name, priceIdr, imageUrl: null };
+  return { id: "d4000000-0000-4000-8000-000000000" + suffix, name, priceIdr, imageUrl: null,
+    availability: "OUT_OF_STOCK" };
 }
 
 function expectPage(expect, res, expectedCards, { totalElements = expectedCards.length, page = 0, size = 20 } = {}) {

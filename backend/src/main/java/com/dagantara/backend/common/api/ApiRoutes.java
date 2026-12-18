@@ -6,6 +6,7 @@ public final class ApiRoutes {
     public static final String STORE_SETTINGS_API = V1 + "/store-settings";
     public static final String STORE_SETTINGS_PAGE = "/admin/store-settings";
     public static final String STOREFRONT_LOGO = V1 + "/storefront/logo";
+    public static final String STOREFRONT_IDENTITY = V1 + "/storefront/identity";
     public static final String STOREFRONT_API_PRODUCTS = V1 + "/storefront/products";
     public static final String STOREFRONT_CART = V1 + "/storefront/cart";
     public static final String STOREFRONT_CART_ITEM = STOREFRONT_CART + "/items/{variantId}";

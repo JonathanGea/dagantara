@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @EnabledIfEnvironmentVariable(named = "PRODUCT03_TEST_DB_URL", matches = ".+")
 class StorefrontPostgresTest {
     private static final String PRODUCT_API = "/api/v1/storefront/products";
+    private static final String IDENTITY_API = "/api/v1/storefront/identity";
     private static final String SHOP = "/products";
     private static final String SCRIPT_LIKE_NAME = "</script><script>untrusted</script>";
 
@@ -95,6 +96,21 @@ class StorefrontPostgresTest {
     }
 
     @Test
+    void sfAt02And03IdentityUsesTheSameActiveHostAndPrefixAsTheCatalog() throws Exception {
+        for (var address : List.of(List.of("localhost", SHOP), List.of("127.0.0.1", ""))) {
+            var identity = fetch("GET", address.get(0), address.get(1) + IDENTITY_API);
+            assertEquals(200, identity.statusCode());
+            assertEquals(json.readTree("""
+                    {"name":"Fixture","logoUrl":null,"publicWhatsapp":null,"publicEmail":null}
+                    """), json.readTree(identity.body()).path("data"));
+        }
+        var unmapped = fetch("GET", "localhost", "/unknown" + IDENTITY_API);
+        assertEquals(404, unmapped.statusCode());
+        assertEquals("NOT_FOUND", json.readTree(unmapped.body()).path("errorCode").asText());
+        assertEquals(401, fetch("PUT", "localhost", SHOP + IDENTITY_API).statusCode());
+    }
+
+    @Test
     void pmAt08PrefixedPagesResolveEvenWhenShopSlugIsProductsAndEscapeDocumentData() throws Exception {
         var list = fetch("GET", "localhost", SHOP + "/products");
         assertEquals(200, list.statusCode());
@@ -111,6 +127,13 @@ class StorefrontPostgresTest {
 
     @Test
     void pmAt08MissingForeignAndDraftAreEquivalentAndWritesStayProtected() throws Exception {
+        var cards = fetch("GET", "localhost", SHOP + PRODUCT_API);
+        assertEquals(200, cards.statusCode());
+        var card = json.readTree(cards.body()).at("/data/0");
+        assertEquals(publicProduct.toString(), card.path("id").asText());
+        assertEquals("OUT_OF_STOCK", card.path("availability").asText());
+        assertEquals(5, card.size());
+
         var positive = fetch("GET", "localhost", SHOP + PRODUCT_API + "/" + publicProduct);
         assertEquals(200, positive.statusCode());
         var variant = json.readTree(positive.body()).at("/data/variants/0");

@@ -1,6 +1,5 @@
 package com.dagantara.backend.modules.catalog.repository;
 
-import com.dagantara.backend.modules.catalog.dto.StorefrontResponses.ProductCard;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -58,8 +58,24 @@ public class StorefrontRepository {
     public record PublishedVariant(UUID productId, String productName, List<String> variantLabels) {
     }
 
-    public Page<ProductCard> listPublished(UUID tenantId, Pageable page, String query, UUID categoryId) {
-        List<ProductCard> items = jdbc.sql("""
+    public record PublishedProductRow(UUID id, String name, long priceIdr, String imageUrl) {
+    }
+
+    public record ProductVariantRow(UUID productId, UUID variantId) {
+    }
+
+    public List<ProductVariantRow> listVariantIds(UUID tenantId, List<UUID> productIds) {
+        return jdbc.sql("""
+                SELECT product_id, id
+                FROM product_variants
+                WHERE tenant_id = :tenantId AND product_id = ANY(:productIds)
+                """).param("tenantId", tenantId).param("productIds", new SqlArrayValue("uuid", productIds.toArray()))
+                .query((row, index) -> new ProductVariantRow(row.getObject("product_id", UUID.class),
+                        row.getObject("id", UUID.class))).list();
+    }
+
+    public Page<PublishedProductRow> listPublished(UUID tenantId, Pageable page, String query, UUID categoryId) {
+        List<PublishedProductRow> items = jdbc.sql("""
                 SELECT p.id, p.name, p.price_idr, photo.url
                 FROM products p
                 LEFT JOIN LATERAL (
@@ -71,7 +87,7 @@ public class StorefrontRepository {
                 ORDER BY p.name, p.id LIMIT :size OFFSET :offset
                 """).param("tenantId", tenantId).param("query", query).param("categoryId", categoryId)
                 .param("size", page.getPageSize()).param("offset", page.getOffset())
-                .query((row, index) -> new ProductCard(row.getObject("id", UUID.class), row.getString("name"),
+                .query((row, index) -> new PublishedProductRow(row.getObject("id", UUID.class), row.getString("name"),
                         row.getLong("price_idr"), row.getString("url"))).list();
         long total = jdbc.sql("SELECT count(*) FROM products p " + PUBLISHED_FILTER)
                 .param("tenantId", tenantId).param("query", query).param("categoryId", categoryId)

@@ -12,15 +12,21 @@ import com.dagantara.backend.modules.catalog.repository.CatalogRepository;
 import com.dagantara.backend.modules.catalog.repository.CatalogVariantRepository;
 import com.dagantara.backend.modules.catalog.repository.CatalogVariantRepository.VariantRow;
 import com.dagantara.backend.modules.catalog.repository.StorefrontRepository;
+import com.dagantara.backend.modules.catalog.repository.StorefrontRepository.ProductVariantRow;
+import com.dagantara.backend.modules.catalog.repository.StorefrontRepository.PublishedProductRow;
 import com.dagantara.backend.modules.inventory.service.InventoryAvailabilityService;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
+import static com.dagantara.backend.modules.inventory.service.InventoryAvailabilityService.Availability.IN_STOCK;
+import static com.dagantara.backend.modules.inventory.service.InventoryAvailabilityService.Availability.OUT_OF_STOCK;
 
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -46,7 +52,23 @@ public class StorefrontService {
 
     public Page<ProductCard> list(UUID tenantId, Pageable page, String query, UUID categoryId) {
         String search = query == null ? "" : query.strip();
-        return storefront.listPublished(tenantId, PageableRules.enforce(page, Set.of()), search, categoryId);
+        var products = storefront.listPublished(tenantId, PageableRules.enforce(page, Set.of()), search, categoryId);
+        if (products.isEmpty()) {
+            return products.map(product -> card(product, false));
+        }
+
+        var registered = storefront.listVariantIds(tenantId, products.stream().map(PublishedProductRow::id).toList());
+        var availability = inventory.availability(tenantId, registered.stream().map(ProductVariantRow::variantId).toList());
+        var inStock = registered.stream()
+                .filter(variant -> availability.get(variant.variantId()) == IN_STOCK)
+                .map(ProductVariantRow::productId)
+                .collect(Collectors.toSet());
+        return products.map(product -> card(product, inStock.contains(product.id())));
+    }
+
+    private static ProductCard card(PublishedProductRow product, boolean inStock) {
+        return new ProductCard(product.id(), product.name(), product.priceIdr(), product.imageUrl(),
+                inStock ? IN_STOCK : OUT_OF_STOCK);
     }
 
     public ProductDetail detail(UUID tenantId, UUID productId) {
