@@ -68,7 +68,7 @@ Checkout, Order, Payment, Shipping, dan reservasi stok sudah terintegrasi. `dev`
 
 ### Storefront dan transaksi di browser
 
-`SF-UI` memakai desain `1C` dan data dari `SF-DATA`. Setelah `SF-UI` dan `PD-CATEGORIES-DATA` tersedia, `PD-UI` bisa berjalan bersama desain `UI-CART`. `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel setelah `UI-ORDER`. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
+Desain `UI-CHECKOUT` memakai hasil `UI-CART`, `TX-AT` dan `CUS-AT`. `PD-UI` masih memerlukan `PD-CATEGORIES-DATA`. `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel setelah `UI-ORDER`. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
 
 - [x] `1C` · Dokumen · Desain daftar dan detail produk publik di HP dan desktop · [Prompt](progress-prompts.md#1c) · [Layout dan skenario browser](../design-notes/storefront-layout.md)
 - [x] `SF-DATA` · Implementasi · Identitas publik dan ketersediaan kartu setelah reservasi · [Prompt](progress-prompts.md#sf-data) · [SF-AT-02–05, regresi dan batas fixture Bruno](../../bruno/storefront-management/README.md#hasil-verifikasi) · [Commit](https://github.com/JonathanGea/dagantara/commit/25d0713)
@@ -76,8 +76,8 @@ Checkout, Order, Payment, Shipping, dan reservasi stok sudah terintegrasi. `dev`
 - [x] `SF-UI` · Implementasi · Layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#sf-ui) · [Build, URL dan bukti browser 1C](sf-ui-evidence.md)
 - [ ] `PD-UI` · Implementasi · Pencarian dan filter kategori publik · [Prompt](progress-prompts.md#pd-ui)
 - [x] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen) · [Desain dan skenario CART-AT-01–05](../design-notes/storefront-cart-ui.md)
-- [ ] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi)
-- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · Menunggu `UI-CART` untuk memulai checkout dari keranjang.
+- [x] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi) · [Build, URL dan penerimaan browser CART-AT-01–05](ui-cart-evidence.md)
+- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen)
 - [ ] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi)
 - [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · Menunggu `UI-CHECKOUT` untuk membuka pesanan dari konfirmasi.
 - [ ] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi)

@@ -3,6 +3,7 @@ import { PRIMARY_OUTLET, Router } from '@angular/router';
 export interface StorefrontRoute {
   prefix: string;
   productId?: string;
+  cart?: boolean;
   atRoot?: boolean;
   ambiguous?: boolean;
   query: string;
@@ -15,10 +16,14 @@ export function readStorefrontRoute(router: Router, url: string): StorefrontRout
   if (path.length === 0) return { prefix: '', atRoot: true, query };
 
   const [first, second, third] = path;
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(first) || path.length > 3) return;
+  if (first === 'cart' && path.length === 1) return { prefix: '', cart: true, ambiguous: true, query };
+  if (second === 'cart' && path.length === 2) {
+    return { prefix: '/' + first, cart: true, query };
+  }
   if (first === 'products' && path.length <= 2) {
     return { prefix: '', productId: second, ambiguous: !second || second === 'products', query };
   }
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(first) || path.length > 3) return;
   if (path.length === 1) return { prefix: '/' + first, atRoot: true, query };
   if (second === 'products') return { prefix: '/' + first, productId: third, query };
   return;
