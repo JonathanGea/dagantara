@@ -24,7 +24,7 @@ Spesifikasi yang disepakati ditautkan di bagian ini. Judul atau nama file tanpa 
 - [Product Catalog / Discovery — Pencarian dan Filter Produk Publik](specs/product-discovery.md)
 - [Customer Management — Checkout Tamu v1](specs/customer-management.md)
 - [Address & Location Management](specs/address-location-management.md)
-- [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md)
+- [Cart Management — Keranjang Tamu dan Ketersediaan Stok v1](specs/cart-management.md) · [Desain keranjang tamu](design-notes/storefront-cart-ui.md)
 - [Kontrak Transaksi Checkout, Order, Payment, Shipping, dan Inventory](specs/transaction-contract.md)
 - [Payment Management — Transfer Bank Manual dan Verifikasi](specs/payment-management.md)
 - [Shipping Management — Ongkir Checkout dan Pemenuhan Pesanan v1](specs/shipping-management.md)
