@@ -2676,10 +2676,10 @@ Checkout, Order, Payment, Shipping, dan reservasi stok sudah terintegrasi. `dev`
 
 ### Storefront dan transaksi di browser
 
-Pekerjaan `SF-DATA` dan `PD-CATEGORIES-DATA` bisa dimulai secara paralel. `SF-UI` memakai desain `1C` dan data dari `SF-DATA`. Setelah `SF-UI` dan `PD-CATEGORIES-DATA` tersedia, `PD-UI` bisa berjalan bersama desain `UI-CART`. `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel setelah `UI-ORDER`. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
+`SF-UI` memakai desain `1C` dan data dari `SF-DATA`. Setelah `SF-UI` dan `PD-CATEGORIES-DATA` tersedia, `PD-UI` bisa berjalan bersama desain `UI-CART`. `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel setelah `UI-ORDER`. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
 
 - [x] `1C` · Dokumen · Desain daftar dan detail produk publik di HP dan desktop · [Prompt](progress-prompts.md#1c) · [Layout dan skenario browser](../design-notes/storefront-layout.md)
-- [ ] `SF-DATA` · Implementasi · Data identitas dan ketersediaan Storefront · [Prompt](progress-prompts.md#sf-data)
+- [x] `SF-DATA` · Implementasi · Identitas publik dan ketersediaan kartu setelah reservasi · [Prompt](progress-prompts.md#sf-data) · [SF-AT-02–05, regresi dan batas fixture Bruno](../../bruno/storefront-management/README.md#hasil-verifikasi) · [Commit](https://github.com/JonathanGea/dagantara/commit/25d0713)
 - [ ] `PD-CATEGORIES-DATA` · Implementasi · Sumber pilihan kategori publik · [Prompt](progress-prompts.md#pd-categories-data)
 - [ ] `SF-UI` · Implementasi · Layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#sf-ui)
 - [ ] `PD-UI` · Implementasi · Pencarian dan filter kategori publik · [Prompt](progress-prompts.md#pd-ui)
