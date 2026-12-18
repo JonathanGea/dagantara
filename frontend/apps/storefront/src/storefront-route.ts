@@ -1,0 +1,25 @@
+import { PRIMARY_OUTLET, Router } from '@angular/router';
+
+export interface StorefrontRoute {
+  prefix: string;
+  productId?: string;
+  atRoot?: boolean;
+  ambiguous?: boolean;
+  query: string;
+}
+
+export function readStorefrontRoute(router: Router, url: string): StorefrontRoute | undefined {
+  const tree = router.parseUrl(url);
+  const path = tree.root.children[PRIMARY_OUTLET]?.segments.map(({ path }) => path) ?? [];
+  const query = url.split('#', 1)[0].match(/\?.*/)?.[0] ?? '';
+  if (path.length === 0) return { prefix: '', atRoot: true, query };
+
+  const [first, second, third] = path;
+  if (first === 'products' && path.length <= 2) {
+    return { prefix: '', productId: second, ambiguous: !second || second === 'products', query };
+  }
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(first) || path.length > 3) return;
+  if (path.length === 1) return { prefix: '/' + first, atRoot: true, query };
+  if (second === 'products') return { prefix: '/' + first, productId: third, query };
+  return;
+}

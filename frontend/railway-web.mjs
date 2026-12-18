@@ -16,6 +16,8 @@ if (backend && backend.protocol !== 'http:') {
   throw new Error('BACKEND_URL must be an HTTP address on the private network.');
 }
 const backendPath = /^(?:\/[^/]+)?\/(?:api(?:\/|$)|admin\/store-settings$)|^\/actuator\/health$/;
+const storefrontBackendPath = /^(?:\/[^/]+)?\/api\/v1(?:\/|$)|^\/actuator\/health$/;
+const storefrontDetailPath = /^(?:\/[a-z0-9][a-z0-9-]{0,62})?\/products\/[^/]+\/?$/;
 const contentTypes = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
@@ -45,8 +47,17 @@ function proxyToBackend(req, res) {
   delete headers.forwarded;
   delete headers['x-forwarded-host'];
   headers.host = req.headers.host;
-  headers['x-forwarded-proto'] = 'https';
-  headers['x-forwarded-port'] = '443';
+  if (app === 'storefront') {
+    // Railway terminates HTTPS before the app. Outside Railway the socket is the source of truth.
+    const isHttps = req.socket.encrypted
+      || Boolean(process.env.RAILWAY_ENVIRONMENT_ID && req.headers['x-forwarded-proto'] === 'https');
+    const port = req.headers.host.match(/:(\d+)$/)?.[1];
+    headers['x-forwarded-proto'] = isHttps ? 'https' : 'http';
+    headers['x-forwarded-port'] = port || (isHttps ? '443' : '80');
+  } else {
+    headers['x-forwarded-proto'] = 'https';
+    headers['x-forwarded-port'] = '443';
+  }
 
   const upstream = request(backend, { path: req.url, method: req.method, headers }, (reply) => {
     res.writeHead(reply.statusCode, forwardableHeaders(reply.headers));
@@ -75,7 +86,9 @@ createServer(async (req, res) => {
     return res.writeHead(400).end();
   }
 
-  if (backendPath.test(pathname)) return proxyToBackend(req, res);
+  if ((app === 'storefront' ? storefrontBackendPath : backendPath).test(pathname)) {
+    return proxyToBackend(req, res);
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   if (pathname === '/healthz') return res.writeHead(200).end('OK');
 
@@ -83,7 +96,9 @@ createServer(async (req, res) => {
   if (file !== root && !file.startsWith(root + sep)) return res.writeHead(404).end();
   const entry = await stat(file).catch(() => null);
   if (!entry?.isFile()) {
-    if (extname(pathname)) return res.writeHead(404).end();
+    if (extname(pathname) && !(app === 'storefront' && storefrontDetailPath.test(pathname))) {
+      return res.writeHead(404).end();
+    }
     file = index;
   }
 
