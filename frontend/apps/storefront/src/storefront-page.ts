@@ -4,6 +4,8 @@ import { Title } from '@angular/platform-browser';
 import { NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
 import { Observable, Subject, combineLatest, filter, firstValueFrom, map, of, startWith, switchMap, tap } from 'rxjs';
 import { CartPage } from './cart-page';
+import { CheckoutPage } from './checkout-page';
+import { GuestOrderPage } from './guest-order-page';
 import {
   LoadResult, ProductDetail, ProductPage, StoreIdentity, formatPrice, getIdentity, getProducts, loading, stockLabel,
 } from './storefront-api';
@@ -18,7 +20,7 @@ interface View {
 }
 
 @Component({
-  imports: [RouterLink, CartPage, ProductDetailView, ProductPhoto],
+  imports: [RouterLink, CartPage, CheckoutPage, GuestOrderPage, ProductDetailView, ProductPhoto],
   templateUrl: './storefront-page.html',
 })
 export class StorefrontPage {
@@ -33,6 +35,7 @@ export class StorefrontPage {
   private returnCard?: string;
   protected returnCartLink?: string;
   protected returnCartChoices?: Record<string, string>;
+  protected checkoutReturn?: 'checkout' | 'repair';
   private navigationFocusFrom: Element | null = null;
 
   protected readonly formatPrice = formatPrice;
@@ -57,6 +60,8 @@ export class StorefrontPage {
     switchMap((event): Observable<View> => {
       this.focusResult = !this.initialNavigation;
       const route = readStorefrontRoute(this.router, event.urlAfterRedirects);
+      const returned = history.state?.['checkoutReturn'];
+      this.checkoutReturn = route?.cart && (returned === 'checkout' || returned === 'repair') ? returned : undefined;
       if (!route) return of({ identity: loading, catalog: loading });
       if (route.atRoot) {
         this.openCatalog(route);
@@ -98,10 +103,12 @@ export class StorefrontPage {
     const { route, catalog } = this.view();
     const identity = this.identity();
     if (!route) return 'Halaman tidak ditemukan';
+    if (route.orderId) return 'Pesanan';
     if (identity.status === 'loading' || route.atRoot) return 'Memuat toko…';
     if (identity.status === 'error') return 'Toko gagal dimuat';
     if (!this.store()) return 'Toko tidak tersedia';
     if (route.cart) return 'Keranjang';
+    if (route.checkout) return 'Checkout sebagai tamu';
     if (route.productId === undefined) return 'Produk';
     if (catalog.status === 'loading') return 'Memuat produk…';
     if (catalog.status === 'missing') return 'Produk tidak tersedia';
@@ -119,7 +126,7 @@ export class StorefrontPage {
       const { catalog, route } = this.view();
       const identity = this.identity();
       if (route?.atRoot || (route && identity.status === 'loading') ||
-          (store && !route?.cart && catalog.status === 'loading')) return;
+          (store && !route?.cart && !route?.checkout && !route?.orderId && catalog.status === 'loading')) return;
       const unavailable = !route || identity.status === 'missing' || catalog.status === 'missing';
       const shouldFocus = this.focusResult || (this.initialNavigation && unavailable);
       this.initialNavigation = false;
@@ -192,7 +199,7 @@ export class StorefrontPage {
   }
 
   private readCatalog(route: StorefrontRoute): Observable<LoadResult<ProductDetail | ProductPage>> {
-    if (route.cart) return of(loading);
+    if (route.cart || route.checkout || route.orderId) return of(loading);
     return this.retryCatalog.pipe(
       startWith(false),
       switchMap((background) => getProducts(route.prefix, route.productId, route.query).pipe(
@@ -203,7 +210,7 @@ export class StorefrontPage {
 
   private readAmbiguousRoute(route: StorefrontRoute) {
     const prefixed = {
-      prefix: route.cart ? '/cart' : '/products',
+      prefix: route.checkout ? '/checkout' : route.cart ? '/cart' : '/products',
       atRoot: route.productId === undefined,
       query: route.query,
     };

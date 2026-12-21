@@ -1,6 +1,7 @@
 import { DestroyRef, computed, signal } from '@angular/core';
 import { filter, firstValueFrom, fromEvent, takeUntil, timeout } from 'rxjs';
 import { CartChange, CartItem, CartResult, requestCart, stockProblem } from './cart-api';
+import { notifyCartContext } from './cart-context-events';
 import { LoadResult, StoreIdentity, getIdentity } from './storefront-api';
 
 export const quantityError = 'Masukkan jumlah bulat lebih dari 0 dalam rentang yang didukung.';
@@ -88,6 +89,9 @@ export class CartSession {
     const result = await requestCart(this.prefix(), this.lifetime.signal, change);
     if (this.lifetime.signal.aborted) return 'review';
     if (result.ok) {
+      if (this.items()?.length === 0 && result.items.length > 0) {
+        notifyCartContext({ prefix: this.prefix(), kind: 'refilled' });
+      }
       this.items.set(result.items);
       return 'saved';
     }

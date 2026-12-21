@@ -29,6 +29,14 @@
         (storeIssue)="cartStoreIssue(route, $event)" (refreshDetail)="refreshDetail(route)"
         (leavingForCart)="rememberCartLink($event.event, 'detail', $event.choices)" />
     }
+  } @else if (state.route?.orderId) {
+    @for (route of [state.route!]; track route) {
+      <app-guest-order [prefix]="route.prefix" [orderId]="route.orderId!" />
+    }
+  } @else if (state.route?.checkout && store()) {
+    @for (route of [state.route!]; track route) {
+      <app-checkout [prefix]="route.prefix" (storeIssue)="cartStoreIssue(route, $event)" />
+    }
   } @else {
     <h1 id="page-heading">{{ heading() }}</h1>
 
@@ -37,7 +45,7 @@
     } @else if (store()) {
       @if (state.route?.cart) {
         @for (route of [state.route!]; track route) {
-          <app-cart-page [prefix]="route.prefix" (storeIssue)="cartStoreIssue(route, $event)" />
+          <app-cart-page [prefix]="route.prefix" [checkoutReturn]="checkoutReturn" (storeIssue)="cartStoreIssue(route, $event)" />
         }
       } @else if (state.catalog.status === 'loading' && state.route?.productId === undefined) {
         <p class="state" role="status">Memuat produk…</p>
