@@ -6,9 +6,10 @@ const tenant = "ca000000-0000-4000-8000-000000000001";
 const arabika = "ca500000-0000-4000-8000-000000000001";
 const robusta = "ca500000-0000-4000-8000-000000000002";
 const largeRobusta = "ca500000-0000-4000-8000-000000000003";
+const withdrawalVariant = "ca500000-0000-4000-8000-000000000005";
 const robustaProduct = "ca400000-0000-4000-8000-000000000002";
 const robustaWeight = "ca700000-0000-4000-8000-000000000002";
-const largeOption = "ca800000-0000-4000-8000-000000000003";
+const withdrawalOption = "ca800000-0000-4000-8000-000000000005";
 const warehouse = "ca600000-0000-4000-8000-000000000001";
 const shop = "/cart-gayo";
 const destination = {
@@ -250,29 +251,28 @@ async function publication(f, record) {
   placed(await f.submit(cart, payload(recovered)), recovered.totalIdr);
   record("Draft product rejected; removing the affected item recovers checkout");
 
-  // The 500 g variant is empty of reservation history when this folder runs on a fresh fixture.
-  const withdrawalCart = await f.add(null, largeRobusta, 1);
+  const withdrawalCart = await f.add(null, withdrawalVariant, 1);
   await f.add(withdrawalCart, arabika, 1);
   const beforeWithdrawal = await f.quote(withdrawalCart);
-  check(f.sql(`SELECT count(*) FROM inventory_stock_reservation_lines WHERE variant_id = '${largeRobusta}';`) === "0",
-    "Variant withdrawal requires a fresh 500 g fixture without reservation history");
+  check(f.sql(`SELECT count(*) FROM inventory_stock_reservation_lines WHERE variant_id = '${withdrawalVariant}';`) === "0",
+    "Variant withdrawal requires its dedicated fixture without reservation history");
   const withdrawn = f.sql(`
     BEGIN;
-    DELETE FROM inventory_stock_balances WHERE tenant_id = '${tenant}' AND variant_id = '${largeRobusta}';
-    DELETE FROM product_variant_option_values WHERE variant_id = '${largeRobusta}';
-    DELETE FROM product_variants WHERE tenant_id = '${tenant}' AND id = '${largeRobusta}' RETURNING 1;
+    DELETE FROM inventory_stock_balances WHERE tenant_id = '${tenant}' AND variant_id = '${withdrawalVariant}';
+    DELETE FROM product_variant_option_values WHERE variant_id = '${withdrawalVariant}';
+    DELETE FROM product_variants WHERE tenant_id = '${tenant}' AND id = '${withdrawalVariant}' RETURNING 1;
     COMMIT;`);
   try {
     check(withdrawn === "1", "Exactly one fixture variant must be withdrawn");
-    await rejected(beforeWithdrawal, largeRobusta, withdrawalCart);
+    await rejected(beforeWithdrawal, withdrawalVariant, withdrawalCart);
   } finally {
     f.sql(`BEGIN;
       INSERT INTO product_variants (id, tenant_id, product_id, sku, sku_mode, combination_key)
-      VALUES ('${largeRobusta}', '${tenant}', '${robustaProduct}', 'CART-R-500', 'MANUAL', ARRAY['${largeOption}'::uuid]);
+      VALUES ('${withdrawalVariant}', '${tenant}', '${robustaProduct}', 'CART-R-750', 'MANUAL', ARRAY['${withdrawalOption}'::uuid]);
       INSERT INTO product_variant_option_values (product_id, variant_id, option_id, option_value_id)
-      VALUES ('${robustaProduct}', '${largeRobusta}', '${robustaWeight}', '${largeOption}');
+      VALUES ('${robustaProduct}', '${withdrawalVariant}', '${robustaWeight}', '${withdrawalOption}');
       INSERT INTO inventory_stock_balances (tenant_id, warehouse_id, variant_id, quantity)
-      VALUES ('${tenant}', '${warehouse}', '${largeRobusta}', 3);
+      VALUES ('${tenant}', '${warehouse}', '${withdrawalVariant}', 3);
       COMMIT;`);
   }
   const restored = await f.quote(withdrawalCart);
