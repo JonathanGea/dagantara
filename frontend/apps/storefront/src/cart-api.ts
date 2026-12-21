@@ -39,14 +39,18 @@ export function stockProblem(quantity?: bigint): string {
   return 'Jumlah yang diminta melebihi stok.' + (quantity === undefined ? '' : ` Stok tersedia: ${quantity}.`);
 }
 
-function readCartJson(body: string) {
+export function readIntegerJson(body: string, integerKeys: readonly string[]) {
   return JSON.parse(body, (key, value, context?: { source?: string }) => {
-    if ((key !== 'quantity' && key !== 'availableQuantity') || typeof value !== 'number') return value;
+    if (!integerKeys.includes(key) || typeof value !== 'number') return value;
     const source = context?.source;
     if (source !== undefined && /^\d+$/.test(source)) return BigInt(source);
     if (Number.isSafeInteger(value) && value >= 0) return BigInt(value);
     return undefined;
   });
+}
+
+function readCartJson(body: string) {
+  return readIntegerJson(body, ['quantity', 'availableQuantity']);
 }
 
 function isCartItem(value: unknown): value is CartItem {

@@ -1,0 +1,37 @@
+<div class="checkout-layout order-layout">
+  <section class="checkout-panel" aria-label="Status pesanan">
+    <dl class="checkout-contact">
+      <div><dt>Nomor pesanan</dt><dd><strong>{{ order().orderNumber }}</strong></dd></div>
+      <div><dt>Status</dt><dd><span class="stock available">{{ status() }}</span></dd></div>
+      <div><dt>Tenggat reservasi</dt><dd><time [attr.datetime]="order().reservationExpiresAt">{{ deadline() }}</time></dd></div>
+    </dl>
+    @if (order().reservationExpired) { <p class="checkout-notice">Reservasi kedaluwarsa.</p> }
+  </section>
+  <section class="checkout-panel checkout-costs" aria-labelledby="order-bill">
+    <h2 id="order-bill">Tagihan</h2>
+    <p class="checkout-total">{{ formatPrice(order().totalIdr) }}</p>
+    <h3>Transfer Bank Manual</h3>
+    @if (canPay()) { <p>Transfer sesuai tagihan sebelum tenggat reservasi.</p> }
+    <dl class="checkout-contact">
+      <div><dt>Bank</dt><dd>{{ order().transferInstructions.bankName }}</dd></div>
+      <div><dt>Nomor rekening</dt><dd>{{ order().transferInstructions.accountNumber }}</dd></div>
+      <div><dt>Pemilik rekening</dt><dd>{{ order().transferInstructions.accountHolder }}</dd></div>
+    </dl>
+  </section>
+  <section class="checkout-panel private-actions" aria-labelledby="private-access">
+    <h2 id="private-access">Tautan privat</h2>
+    <p>Siapa pun yang memiliki tautan ini dapat membuka pesanan ini.</p>
+    <div class="cart-controls">
+      <button type="button" class="control primary-control" [attr.aria-disabled]="copying()" (click)="copy()">Salin tautan privat</button>
+      @if (created()) { <button type="button" class="control" (click)="open()">Buka pesanan</button> }
+    </div>
+    <p class="checkout-live" role="status">{{ copyMessage() }}</p>
+    @if (manual()) {
+      <div class="checkout-field">
+        <label for="private-order-link">Tautan untuk disalin</label>
+        <input #copyInput id="private-order-link" type="text" autocomplete="off" readonly
+          [value]="link()" (focus)="copyInput.select()">
+      </div>
+    }
+  </section>
+</div>

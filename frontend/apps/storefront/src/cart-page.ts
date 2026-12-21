@@ -1,5 +1,5 @@
 import {
-  Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, inject, input, output, signal,
+  Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, computed, inject, input, output, signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CartItem, cartIncreaseProblem, parseQuantity } from './cart-api';
@@ -21,6 +21,7 @@ interface QuantityEditor {
 export class CartPage {
   protected readonly noStock = 0n;
   readonly prefix = input.required<string>();
+  readonly checkoutReturn = input<'checkout' | 'repair'>();
   readonly storeIssue = output<LoadResult<StoreIdentity>>();
 
   protected readonly cart = new CartSession(
@@ -28,19 +29,46 @@ export class CartPage {
   );
   protected readonly editor = signal<QuantityEditor | null>(null);
   protected readonly inputError = signal('');
+  protected readonly blockedItem = computed(() => this.cart.items()?.find((item) => item.status !== 'AVAILABLE'));
+  protected readonly canCheckout = computed(() =>
+    !this.cart.locked() && !this.editor() && !!this.cart.items()?.length && !this.blockedItem());
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private focusAfterRender?: { target: string; from: Element | null };
 
   constructor() {
-    afterNextRender(() => void this.cart.reload());
+    afterNextRender(async () => {
+      const from = document.activeElement;
+      await this.cart.reload();
+      if (this.checkoutReturn()) {
+        const blocked = this.blockedItem();
+        const target = this.checkoutReturn() === 'repair'
+          ? blocked ? `[data-item="${blocked.variantId}"]` : '[data-cart-result]'
+          : this.canCheckout() ? '[data-checkout-link]' : '[data-cart-result]';
+        this.focus(target, from);
+      }
+    });
     afterEveryRender(() => {
       const focus = this.focusAfterRender;
       this.focusAfterRender = undefined;
       if (!focus) return;
-      if (document.activeElement === focus.from || (!focus.from?.isConnected && document.activeElement === document.body)) {
+      if (document.activeElement === focus.from ||
+          (document.activeElement === document.body && !focus.from?.isConnected) ||
+          (this.checkoutReturn() && document.activeElement?.id === 'content')) {
         this.element.nativeElement.querySelector<HTMLElement>(focus.target)?.focus();
       }
     });
+  }
+
+  protected rememberCheckout(event: MouseEvent): void {
+    if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+      history.replaceState({ ...history.state, checkoutReturn: 'checkout' }, '');
+    }
+  }
+
+  protected focusBlocked(): void {
+    const item = this.blockedItem();
+    if (!this.cart.locked() && item) this.element.nativeElement
+      .querySelector<HTMLElement>(`[data-item="${item.variantId}"]`)?.focus();
   }
 
   protected restore(event: PageTransitionEvent): void {

@@ -3,6 +3,12 @@
 @let pending = cart.pending();
 <div class="cart-layout">
   <aside class="cart-actions" aria-label="Tindakan keranjang">
+    @if (canCheckout()) {
+      <a class="control primary-control" data-checkout-link [routerLink]="prefix() + '/checkout'"
+        (click)="rememberCheckout($event)">Checkout sebagai tamu</a>
+    } @else if (!cart.locked() && !edit && blockedItem()) {
+      <button class="control primary-control" type="button" (click)="focusBlocked()">Perbaiki pilihan sebelum checkout</button>
+    }
     <a class="control" [routerLink]="prefix() + '/products'">Lanjut belanja</a>
     <div id="cart-feedback" class="cart-feedback" role="status" aria-atomic="true">
       @if (cart.reading()) {
@@ -19,6 +25,11 @@
         @if (items !== null) {
           <p>Belum diperbarui</p>
         }
+      }
+      @if (checkoutReturn() === 'repair' && cart.ready() && !cart.notice()) {
+        <p>Keranjang sudah dibaca ulang. Perbaiki pilihan, lalu isi kembali data checkout.</p>
+      } @else if (checkoutReturn() === 'checkout' && canCheckout() && !cart.notice()) {
+        <p>Isi kembali data checkout saat melanjutkan.</p>
       }
     </div>
     @if (cart.readError()) {
