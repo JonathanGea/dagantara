@@ -79,7 +79,7 @@ Desain `UI-CHECKOUT` memakai hasil `UI-CART`, `TX-AT` dan `CUS-AT`. `PD-UI` masi
 - [x] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi) · [Build, URL dan penerimaan browser CART-AT-01–05](ui-cart-evidence.md)
 - [x] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · [Desain, evaluasi Baymard dan skenario CHK-AT-01–08](../design-notes/storefront-checkout-ui.md)
 - [x] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi) · [Bukti HTTP dan SQL](ui-checkout-http-evidence.md) · [Build dan penerimaan browser CHK-AT-01–08 dan CART-AT-06](ui-checkout-evidence.md)
-- [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen)
+- [x] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · [Desain dan skenario ORD-AT-06/07](../design-notes/order-ui.md)
 - [ ] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi)
 - [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · Menunggu `UI-ORDER` untuk menyerahkan dan memeriksa bukti dari halaman pesanan.
 - [ ] `UI-PAYMENT` · Implementasi · Bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-implementasi)
