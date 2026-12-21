@@ -61,6 +61,12 @@ Gunakan aturan [TX-CONTRACT](transaction-contract.md), [Reservasi Stok](inventor
 
 Permintaan dengan bukti hilang, salah, untuk pesanan lain, atau dipakai pada URL tenant lain ditolak tanpa mengungkap apakah pesanan target ada. Pemeriksaan tenant juga berlaku untuk staf berizin yang memakai referensi atau URL tenant lain. Penolakan tidak mengubah pesanan, riwayat, bukti, atau stok.
 
+## Desain UI
+
+Rancangan untuk tahap `UI-ORDER` mengikuti [ORD-01–04](#implementation-decisions). Di Tenant Admin, **Pesanan** membuka daftar berhalaman dan detail dengan riwayat bagi staf `orders.read` pada tenant aktif. Di Storefront, **Buka pesanan** dan tautan privat dari konfirmasi Checkout membuka satu pesanan dengan snapshot, tagihan, status bukti, dan perkembangan pengiriman.
+
+[Rancangan layar, batas akses, dan skenario browser](../design-notes/order-ui.md) merinci pemulihan saat pembacaan gagal serta titik masuk untuk `UI-PAYMENT` dan `UI-SHIPPING`. Pembatalan, verifikasi atau unggah bukti, serta pencatatan pengiriman dan penerimaan berada di luar `UI-ORDER`.
+
 ## Testing Decisions
 
 Setelah API terkait terintegrasi, jalankan `bru run --env Local` dari `bruno/`. Periksa respons serta keadaan pesanan, riwayat, dan stok setelah aksi. Gunakan pengujian transaksi PostgreSQL dan waktu yang dapat dikendalikan sesuai INV-RES-SPEC untuk persaingan transaksi dan batas tenggat.
