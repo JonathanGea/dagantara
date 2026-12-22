@@ -78,6 +78,9 @@ export class App implements AfterViewInit {
     ).subscribe(() => {
       if (this.state() === 'app' && this.token) void this.refreshAccess();
     });
+    this.sessionAccess.recheckRequested.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.state() === 'app' && this.token) void this.refreshAccess();
+    });
     this.sessionAccess.unauthorized.pipe(takeUntilDestroyed()).subscribe(() => this.logout());
     const raw = sessionStorage.getItem(this.tokenKey);
     if (!raw) { this.state.set('login'); this.setPageTitle('Masuk'); return; }

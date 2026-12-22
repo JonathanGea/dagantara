@@ -228,8 +228,11 @@ app-checkout, app-guest-order { display: block; overflow-wrap: anywhere; }
 }
 .checkout-items li + li, .checkout-totals .checkout-total { padding-top: 10px; border-top: 1px solid var(--line); }
 .checkout-total { color: var(--forest); font-weight: 750; font-size: 1.16rem; }
+.order-items > li { display: grid; grid-template-columns: minmax(0, 1fr); }
+.order-items .checkout-totals { gap: 4px; }
 .checkout-recovery .control, .checkout-panel > .control:not(.primary-control) { justify-self: start; }
-app-checkout [tabindex="-1"]:focus, app-guest-order [tabindex="-1"]:focus {
+app-checkout [tabindex="-1"]:focus, app-guest-order [tabindex="-1"]:focus,
+app-guest-order .control:focus, app-guest-order #private-order-link:focus {
   outline: 3px solid #217656;
   outline-offset: 3px;
 }

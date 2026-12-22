@@ -49,18 +49,18 @@
     <main #pageContent id="app-main" class="page" tabindex="-1">
       @if (sessionAccess.permissionState() === 'unknown') { <p role="status">Memeriksa akses…</p> }
       @if (offline()) {
-        <admin-access-recovery [busy]="retrying()" (retry)="retryAccess.emit()" />
+        <div #orderAccessMessage tabindex="-1"><admin-access-recovery [busy]="retrying()" (retry)="retryAccess.emit()" /></div>
       } @else if (sessionAccess.permissionState() === 'denied') {
         <h1>Akses ditolak</h1>
       } @else if (canKeepPage() && active(); as context) {
         <div [hidden]="sessionAccess.permissionState() !== 'ready'">
         @if (hasPageAccess(context.page.path)) {
           <span class="page-icon" aria-hidden="true"><app-icon [name]="pageIcon()" /></span>
-          @if (title() && !context.page.path.startsWith('tim-akses/')) { <h1>{{ title() }}</h1> }
+          @if (title() && context.page.path !== ordersPage.path && !context.page.path.startsWith('tim-akses/')) { <h1>{{ title() }}</h1> }
           <ng-content />
           <router-outlet />
         } @else {
-          <h1>Akses ditolak</h1><p role="alert">Anda tidak memiliki izin untuk membuka halaman ini.</p>
+          <h1 #orderAccessMessage tabindex="-1">Akses ditolak</h1><p role="alert">Anda tidak memiliki izin untuk membuka halaman ini.</p>
         }
         </div>
       }
@@ -96,7 +96,8 @@
     @if (mode !== 'compact' && menuQuery()) {
       @for (page of menuResults(); track page.path) {
         <a class="nav-item search-result" [class.active-indicator]="active()?.page?.path === page.path"
-          [attr.aria-current]="active()?.page?.path === page.path ? (active()?.product ? 'location' : 'page') : null"
+          [attr.data-orders-menu]="page.path === ordersPage.path ? '' : null"
+          [attr.aria-current]="active()?.page?.path === page.path ? (active()?.product || active()?.detail ? 'location' : 'page') : null"
           [routerLink]="routeTo(page.path)" (click)="selectPage(); pageContent.focus()">
           <span>{{ page.label }}</span>
           @if (page.group) { <small>{{ page.group }}</small> }
@@ -113,6 +114,16 @@
         @if (group.icon === 'team') {
           <p class="section-label section-start">Pengelolaan</p>
         }
+        @if (group.label === ordersPage.label) {
+          <div class="nav-group">
+            <a class="nav-item settings-link" data-orders-menu [class.active-indicator]="active()?.page?.path === ordersPage.path"
+              [attr.aria-current]="active()?.page?.path === ordersPage.path ? (active()?.detail ? 'location' : 'page') : null"
+              [attr.aria-label]="ordersPage.label" [routerLink]="routeTo(ordersPage.path)" (click)="selectPage()">
+              <app-icon [name]="group.icon" /><span class="nav-label">{{ ordersPage.label }}</span>
+            </a>
+            @if (mode === 'compact') { <span class="rail-tooltip" aria-hidden="true">{{ ordersPage.label }}</span> }
+          </div>
+        } @else {
         <div class="nav-group" data-layout-popover>
           <button type="button" class="nav-item group-button"
             [class.group-current]="active()?.group === group.label"
@@ -138,6 +149,7 @@
             }
           </div>
         </div>
+        }
       }
       @if (hasPageAccess(settingsPage.path)) {
       <div class="nav-group">

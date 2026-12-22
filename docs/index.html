@@ -423,6 +423,16 @@
         "draft":  false
     },
     {
+        "path":  "planning/ui-order-guest-evidence.md",
+        "title":  "UI-ORDER · Bukti penerimaan Storefront tamu",
+        "draft":  false
+    },
+    {
+        "path":  "planning/ui-order-staff-evidence.md",
+        "title":  "UI-ORDER · Bukti penerimaan Tenant Admin",
+        "draft":  false
+    },
+    {
         "path":  "README.md",
         "title":  "Dagantara",
         "draft":  false
@@ -2984,10 +2994,10 @@ Desain `UI-CHECKOUT` memakai hasil `UI-CART`, `TX-AT` dan `CUS-AT`. `PD-UI` masi
 - [x] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · [Desain, evaluasi Baymard dan skenario CHK-AT-01–08](../design-notes/storefront-checkout-ui.md)
 - [x] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi) · [Bukti HTTP dan SQL](ui-checkout-http-evidence.md) · [Build dan penerimaan browser CHK-AT-01–08 dan CART-AT-06](ui-checkout-evidence.md)
 - [x] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · [Desain dan skenario ORD-AT-06/07](../design-notes/order-ui.md)
-- [ ] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi)
-- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · Menunggu `UI-ORDER` untuk menyerahkan dan memeriksa bukti dari halaman pesanan.
+- [x] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi) · [Tenant Admin, ORD-AT-06 dan hasil Bruno](ui-order-staff-evidence.md) · [Storefront, ORD-AT-07 dan akses privat](ui-order-guest-evidence.md)
+- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen)
 - [ ] `UI-PAYMENT` · Implementasi · Bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-implementasi)
-- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen) · Menunggu `UI-ORDER` untuk mengakses pemenuhan dan pelacakan dari halaman pesanan.
+- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen)
 - [ ] `UI-SHIPPING` · Implementasi · Pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-implementasi)
 
 ### Penerimaan MVP
@@ -4699,6 +4709,132 @@ if ($LASTEXITCODE) { throw 'CHK-AT-01 failed' }
 `verify.sql` memakai hitungan absolut dan dijalankan segera setelah CHK-AT-01 pada basis data baseline. Pada suite rekursif, CHK-AT-04 menyimpan riwayat reservasi varian 500 g dan CHK-AT-05 menarik varian fixture 750 g sendiri. Konfigurasi, publikasi, varian, dan trigger dipulihkan pada akhir kasus. Run sukses menahan stok fixture. Siapkan basis data fixture baru untuk setiap run. Pengujian CHK-AT-03 memakai tab untuk memodelkan data konfigurasi tidak lengkap yang dapat lolos dari pemeriksaan spasi PostgreSQL. Pengujian CHK-AT-08 menyuntikkan perubahan saldo selama transaksi hanya pada database fixture. Bukti interaksi browser, cookie di dua bentuk URL toko, dan pemulihan respons pada UI mengikuti penerimaan Storefront.
 
 Laporan HTML disimpan tanpa header serta body request dan response di luar repository. Seluruh tautan laporan run ini mengembalikan HTTP 200 melalui server laporan lokal `127.0.0.1:9323`. Pemeriksaan isi tidak menemukan nilai kontak, cookie Cart, atau bearer token fixture.
+</script>
+<script type="text/markdown" data-doc="planning/ui-order-guest-evidence.md">
+# UI-ORDER · Bukti penerimaan Storefront tamu
+
+Implementasi Storefront mencakup ORD-01–04 dan pembacaan tamu pada ORD-AT-07. Konfirmasi Checkout membuka pesanan pada host dan prefiks aktif. Halaman privat menyajikan snapshot pesanan, status transaksi dan pemenuhan, tenggat dari server, status bukti, serta kurir dan resi. Bagian tautan privat tetap menjadi tindakan terakhir. [Spesifikasi Order](../specs/order-management.md#implementation-decisions) · [Desain pembacaan tamu](../design-notes/order-ui.md#storefront-privat) · [Bukti UI-CHECKOUT](ui-checkout-evidence.md)
+
+## Lingkungan dan perintah
+
+Branch child `jonathan/order-guest-walrus` memakai basis `0d32c6b` (`origin/dev_orca`). Penerimaan menjalankan hasil build Angular melalui server Storefront di port `4339`. Spring Boot SF-DATA pada `127.0.0.1:18142` merespons `UP` dan memakai PostgreSQL `Dagantara-SF-Data` pada `127.0.0.1:15442`. [Penyiapan SF-DATA](../../bruno/storefront-management/README.md#siapkan-backend-dan-fixture)
+
+```powershell
+# Dari frontend/
+npm ci --no-audit --no-fund
+npm run build:storefront
+$env:PORT = '4339'
+$env:BACKEND_URL = 'http://127.0.0.1:18142'
+node railway-web.mjs storefront
+```
+
+`npm ci` memasang 257 paket. `npm run build:storefront` lulus dengan bundle awal 320,29 kB (85,64 kB estimasi transfer).
+
+Selama uji gangguan, ganti `BACKEND_URL` dengan relay loopback pada `127.0.0.1:18262` yang meneruskan host, prefiks dan header ke port `18142`. Relay mengembalikan `503` satu kali atau menahan satu respons GET privat yang sudah diterima dari Spring. Relay hanya mencatat metode, status dan penanda keberadaan header. Tautan fixture berpindah antartab melalui relay di memori dan alamat yang tercatat di sini hanya rute publik. Gunakan profil Orca terisolasi yang berbeda untuk asal Checkout dan pembaca baru.
+
+```powershell
+orca tab profile create --label 'Dagantara Order Guest QA' --scope isolated --json
+orca tab profile create --label 'Dagantara Order Guest Fresh' --scope isolated --json
+orca tab create --profile <profil> --url http://localhost:4339/ui-order-guest/cart --json
+orca goto --page <browserPageId> --url http://localhost:4339/orders/products --json
+orca reload --page <browserPageId> --json
+orca viewport --page <browserPageId> --width 320 --height 850 --mobile --json
+orca viewport --page <browserPageId> --width 390 --height 850 --mobile --json
+orca viewport --page <browserPageId> --width 1280 --height 850 --json
+orca keypress --page <browserPageId> --key Tab --json
+orca keypress --page <browserPageId> --key Shift+Tab --json
+orca keypress --page <browserPageId> --key Enter --json
+orca keypress --page <browserPageId> --key Space --json
+orca eval --page <browserPageId> --expression <pemeriksaan-DOM-yang-mengembalikan-boolean> --json
+```
+
+## Ulangi skenario
+
+1. Salin fixture SF-DATA sebelum bagian jam uji dengan UUID baru untuk dua tenant dan seluruh baris turunannya. Gunakan `psql.exe -X -q -w -h 127.0.0.1 -p 15442 -d dagantara -v ON_ERROR_STOP=1` dengan akun aplikasi dari berkas kredensial terenkripsi state `Dagantara-SF-Data`. Di tenant A, pasang stok 50 untuk varian uji, instruksi rekening dan tarif Rp0 untuk Aceh Tengah. Di B, pasang konfigurasi dan tarif Rp7.000. Petakan A ke `localhost/ui-order-guest` dengan alias tambahan `127.0.0.4/products`, serta B ke `localhost/orders` dan `127.0.0.3` tanpa prefiks. Periksa alias bentrok sebelum memasang fixture. [SQL fixture](../../bruno/storefront-management/fixture.sql)
+2. Di profil pertama, tambah barang dari katalog atau lewat `PUT {prefix}/api/v1/storefront/cart/items/{variantId}` pada tab toko untuk menyiapkan Cart. Buka Checkout, isi data fiktif, tinjau dan kirim, lalu gunakan **Buka pesanan**. Untuk pesanan pertama A, gunakan dua item, alamat panjang, kelurahan dan patokan. Buat juga satu pesanan pada host langsung B. Buka tautannya dari profil kedua, termasuk melalui slug `orders` milik B. Ulangi di alamat bersih setelah reload dan periksa saat fragmen dimasukkan kembali.
+3. Ubah harga dan nama produk, ongkir, alamat asal serta bank milik A setelah pesanan pertama dibuat. Buat pesanan A berikutnya dengan nomor HP sama dan nama serta tujuan berbeda. Bandingkan tampilan lama dan baru. Uji tautan lengkap, bukti A untuk UUID pesanan kedua, prefiks B, toko nonaktif, serta alamat bersih yang hanya membawa nomor/kontak fiktif. Coba penggantian bukti pada rute yang sama saat relay menahan pembacaan yang sah.
+4. Melalui SQL yang dibatasi ke tenant dan pesanan fixture, isi `payment_proof_status` dengan `PENDING` dan `CHANGES_REQUESTED` beserta `payment_review_reason`. Atur tenggat pesanan dan reservasi ke masa lalu untuk kasus pemeriksaan bukti saat kedaluwarsa. Siapkan `CANCELLED` pada satu pesanan dan `PAID` dengan `READY_TO_SHIP`, `SHIPPED` serta `RECEIVED` pada pesanan lain. Gunakan resi panjang dan uji juga `tracking_number` kosong. Buka ulang dari tautan sah setiap kali keadaan berubah.
+5. Simulasikan Clipboard API yang menolak penyalinan dan gateway yang gagal sementara. Periksa pemulihan lewat keyboard, fokus, pengumuman status, batas lebar serta target sentuh. Hapus baris yang dibuat untuk kedua UUID tenant fixture beserta turunannya setelah sesi, lalu verifikasi tenant reguler dan health tetap tersedia.
+
+URL publik selama fixture sementara tersedia mencakup [Cart A](http://localhost:4339/ui-order-guest/cart), [katalog slug orders](http://localhost:4339/orders/products) dan [katalog host langsung](http://127.0.0.3:4339/products). Untuk mencoba kembali dengan fixture SF-DATA reguler, buka [katalog di slug products](http://localhost:4339/products/products), pilih barang tersedia, isi alamat fiktif di Aceh Tengah dan lanjutkan dari Checkout ke **Buka pesanan**.
+
+## Hasil per skenario
+
+| Skenario | Hasil di browser Orca dan backend SF-DATA |
+| --- | --- |
+| ORD-AT-07 / CHK-AT-06 · Akses dari konfirmasi | **Lulus.** Checkout A berprefiks dan Checkout B pada host langsung membuka detail melalui **Buka pesanan**. Konfirmasi dan detail dapat menyalin tautan pada asal yang benar. Profil baru membuka pesanan tanpa Cart. Pada tenant B, akses yang sama sah pada slug `orders` dan host langsung. Reload alamat bersih memerlukan tautan lengkap dan menempel ulang tautan memulihkan pembacaan. GET privat membawa header akses tanpa cookie, query, atau referrer, dengan `Cache-Control: no-store` dan `Referrer-Policy: no-referrer` pada respons sukses yang diperiksa. |
+| ORD-AT-01/07 · Snapshot dan nomor HP sama | **Lulus.** Nama dan harga produk, tarif, alamat asal, serta bank fixture diubah setelah Checkout. Pesanan lama tetap bertagihan Rp134.000 dengan ongkir Rp0 serta tampilan barang, rekening dan alamat snapshot. Pesanan kedua bertagihan Rp102.000 dengan konfigurasi terbaru. SQL membuktikan ada dua nomor pesanan dan dua nama berbeda dengan satu nilai nomor HP pada tenant A. Pembacaan pertama tidak menampilkan email pesanan kedua, alamat asal, riwayat, gambar bukti atau tombol pembatalan. |
+| ORD-AT-07 · Penolakan dan penggantian akses | **Lulus.** Alamat bersih, rute privat berformat salah, bukti salah, bukti pesanan pertama untuk UUID pesanan kedua yang memakai nomor HP sama, URL tenant lain, dan toko nonaktif semua memberi pesan umum tanpa detail. Selama respons sukses pada rute yang sama ditahan, layar memuat tanpa data sebelumnya. Penggantian dengan bukti salah langsung menutup akses dan respons `200` terlambat tidak mengembalikan detail. Bukti sah dapat membuka kembali layar. Jumlah pesanan, riwayat, reservasi dan saldo fisik fixture sama sebelum dan setelah rangkaian penolakan. |
+| ORD-AT-03–05/07 · Pembayaran dan pemenuhan | **Lulus.** Bukti **Sedang diperiksa** sebelum tenggat dan **Perlu perbaikan** meniadakan ajakan transfer, serta alasan perbaikan tampil jika tersedia. Setelah backend membaca tenggat yang lewat, **Menunggu Pembayaran**, **Sedang diperiksa** dan **Reservasi kedaluwarsa** tampil bersamaan. Tautan yang sama tetap berlaku setelah **Dibatalkan**. Pada pesanan lain, **Dibayar** tampil terpisah dari **Siap Dikirim**, **Dikirim** dan **Diterima**. Kurir tampil dan resi yang kosong terbaca sebagai **Resi belum dicatat**. Resi yang kemudian terisi tampil pada status kirim dan terima. |
+| ORD-AT-07 · Rute tenant dan pemulihan navigasi | **Lulus.** Slug `orders` tetap dapat membuka katalog, Cart dan detail privat pada tujuan masing-masing. Alias `products` membuka katalog dari akar slug, tetap berprefiks saat menavigasi ke detail produk, dan juga membuka pesanan dari rute privat di alias tersebut. Nomor pesanan dan nomor HP yang benar tanpa bukti menghasilkan penolakan yang sama. Simulasi `pagehide`/`pageshow` dengan `persisted: true` menghapus detail dan meminta tautan lengkap, lalu akses sah dapat dibuka kembali. |
+| Kondisi baca dan aksesibilitas | **Lulus.** Gateway `503` menampilkan kegagalan sementara dan **Coba buka lagi**. Fokus menuju pesan setelah gagal. Tab mencapai retry, Enter memicu percobaan gagal kedua dengan fokus tetap pada tombol, dan Spasi mengulang pembacaan dengan sukses serta memulihkan fokus ke judul. Enter pada **Salin tautan privat** dengan Clipboard API gagal membuka kolom hanya-baca dengan teks terpilih dan pesan status. Shift+Tab kembali ke tombol. Pada 320, 390, dan 1280 CSS px, label, alamat dan resi panjang membungkus tanpa gulir mendatar. Kontrol salin setinggi 44 px. Detail tersusun satu kolom di HP dan dua kolom di desktop. |
+
+## Batas verifikasi
+
+Penerimaan memakai HTTP lokal, emulasi viewport Orca dan pemeriksaan fokus DOM dengan keyboard. Aturan outline solid 3 px pada kontrol diverifikasi melalui stylesheet karena tab otomatisasi di latar tidak mengaktifkan pseudo-class fokus visual. Pemulihan cache navigasi diuji melalui event `PageTransitionEvent`, dan Clipboard API diuji dengan hasil sukses dan gagal yang dikendalikan. Status Payment dan Shipping berasal dari data fixture yang disiapkan lewat SQL dan dibaca dari API Order aktual. Tahap ini mencakup pembacaan Storefront. Pemeriksaan perangkat fisik, pembaca layar, HTTPS deployment, serta transisi melalui UI Payment dan Shipping berada di luar run ini. Penerimaan Tenant Admin dan Bruno memakai lingkungan worker terpisah.
+
+Dua tab dan profil Orca uji sudah ditutup dan dihapus. SQL sesudah pembersihan memberikan `0|0|0|0|0|2` untuk jumlah tenant sementara, alias, Cart, pesanan, reservasi, dan total tenant yang tersisa. Preview kembali meneruskan langsung ke port `18142`. Pemeriksaan `curl.exe` mengembalikan `200` untuk health preview, katalog publik, kedua identitas toko reguler dan health Spring. Kedua alias sementara yang diperiksa mengembalikan `404`.
+</script>
+<script type="text/markdown" data-doc="planning/ui-order-staff-evidence.md">
+# UI-ORDER · Bukti penerimaan Tenant Admin
+
+Cakupan `ORD-AT-06` pada branch `jonathan/order-staff-walrus`, berbasis `0d32c6b` dari `origin/dev_orca`. Staf dengan `orders.read` dapat membaca daftar, detail, dan riwayat pada konteks toko yang aktif. Bagian Pembayaran dan Pengiriman menampilkan ringkasan dari `OrderView`. [Desain UI-ORDER](../design-notes/order-ui.md#tenant-admin) · [ORD-01–04](../specs/order-management.md#implementation-decisions) · [Bukti UI-TA-ACCESS](progress-prompts.md#bukti-ui-ta-access)
+
+## Lingkungan
+
+- Browser Orca memakai profil terisolasi **Dagantara Order Staff**. Setiap perintah untuk satu tab memakai `--page` dengan `browserPageId` profil tersebut. Uji pada 320, 390, dan 1280 CSS px.
+- Tenant Admin menyajikan hasil build produksi pada port `4345`. Backend Spring Boot port `18145` memakai Java 25 dan database `dagantara` dalam instance PostgreSQL 16 `Dagantara-Order-Staff` di port `15445`. Health mengembalikan HTTP 200 dan `UP`.
+- `npm run build:tenant-admin` lulus pada 22 Desember 2026. Artefak awal sebesar 477,97 kB raw dan 112,72 kB estimasi transfer.
+- Bruno memakai backend port `18146` dengan database disposable terpisah `dagantara_order_staff_bru` pada instance yang sama. Database tersebut berisi skema dari migrasi 01–18. Akun, data, dan konfigurasi pengujian browser disiapkan di database browser.
+- Halaman lokal untuk mencoba dengan fixture aktif. [Daftar Tenant A berprefiks](http://localhost:4345/tenant-a/admin/pesanan) · [Halaman kedua](http://localhost:4345/tenant-a/admin/pesanan?page=1) · [Daftar Tenant B](http://localhost:4345/tenant-b/admin/pesanan) · [Tenant kosong](http://localhost:4345/tenant-empty/admin/pesanan) · [Tenant A melalui host langsung](http://127.0.0.1:4345/admin/pesanan)
+
+## Hasil browser
+
+| Rujukan | Kondisi → aksi → hasil |
+| --- | --- |
+| ORD-AT-06 · Navigasi dan pagination | Akun pembaca Tenant A menemukan **Pesanan** di menu dan pencarian. Daftar berisi 23 pesanan A, 20 di halaman pertama dan 3 di halaman kedua. Enter membuka halaman kedua. Reload, Back, dan **Kembali ke pesanan** mempertahankan `?page=1`. Fokus kembali ke nomor pesanan asal. `?page=42` diganti dengan halaman terakhir. |
+| ORD-AT-06 · Isolasi | Akun staf tanpa `orders.read` pada daftar dan detail langsung, akun platform pada host bersama, serta sesi A pada URL B ditolak sebelum UI meminta Order. UUID B yang dibuka pada URL A dan UUID yang tidak dikenal menampilkan pesan **Pesanan tidak tersedia** dan tidak membuka detail atau riwayat. Pembacaan di host langsung menggunakan `/api/v1/orders` pada origin yang sama. |
+| ORD-AT-06 · Pemeriksaan HTTP tambahan | Sebagai staf dengan `orders.read`, GET riwayat sendiri mengembalikan 200, sedangkan riwayat UUID asing dan tidak dikenal sama-sama 404. GET daftar dengan prefiks tenant lain mengembalikan 403. Ringkasan verifikasi Payment, gambar bukti, dan proyeksi pemenuhan Shipping masing-masing mengembalikan 403. Semua pemeriksaan memakai GET. |
+| ORD-AT-06 / AA-AT-06–08 · Perubahan akses | Cabut `orders.read` dari role pembaca ketika respons riwayat asli ditahan di browser. Saat dokumen kembali aktif, pembacaan izin menutup data, menu, dan hasil pencarian. Fokus berpindah ke penolakan. Pelepasan respons tertunda tidak mengembalikan data. Pemulihan izin membuka UUID yang sama. Respons detail asli yang ditahan saat navigasi ke daftar juga diabaikan. Kenaikan `session_version` menghasilkan login pada URL tenant dan UUID semula. |
+| ORD-AT-06 · Penolakan Order | Simulasi satu HTTP 403 pada detail ketika API izin tetap memberi `orders.read`. UI menutup detail, memeriksa izin sekali lagi, lalu menunggu **Coba lagi**. Percobaan ulang eksplisit memuat data. |
+| ORD-AT-03–06 · Status dan proyeksi | Backend memfinalisasi reservasi fixture yang sudah lewat ketika detail dibaca. Detail tetap **Menunggu Pembayaran** dan **Sedang diperiksa** serta menampilkan **Reservasi kedaluwarsa**. Riwayat menunjukkan pembuatan, penerimaan bukti, lalu kedaluwarsa dengan pelaku dari API. Fixture juga mencakup **Dibayar** dan **Siap Dikirim**, **Dikirim** tanpa resi, **Diterima** dengan resi, **Dibatalkan**, serta **Perlu perbaikan**. Akun pembaca melihat ringkasan pembayaran dan pengiriman. |
+| ORD-AT-01 / TX-03 · Snapshot dan presisi | Pesanan baru dari cart, quote, dan submit Checkout aktual menyimpan Rp235.000 dengan ongkir Rp0. Setelah nama produk, tarif, dan rekening tenant diubah, detail staf tetap menampilkan produk dan alamat tersimpan serta tagihan asli. Nominal fixture Rp9.007.199.254.740.993 tampil utuh di daftar, item, dan tagihan detail. |
+| ORD-AT-06 · Kosong, gagal, pulih | Tenant kosong menampilkan **Belum ada pesanan** dan detail tanpa event menampilkan **Belum ada riwayat** di ketiga lebar. Gangguan jaringan yang disuntikkan terpisah pada GET daftar, detail, dan riwayat pulih di ketiga lebar. Riwayat gagal mempertahankan detail. Pemulihan izin diuji di desktop. Retry melalui Enter atau Spasi memulihkan target dan fokus. |
+| ORD-AT-06 · Tata letak dan keyboard | Tabel tampil di desktop. Pada 320 dan 390 CSS px, daftar tampil sebagai kartu berlabel dan detail satu kolom. Tautan nomor setinggi setidaknya 44 px. Tab, Shift+Tab, dan Enter menavigasikan tautan nomor dan memindahkan fokus ke judul detail. Nama produk, SKU, alamat, dan resi panjang tidak menambah gulir mendatar pada ketiga lebar. |
+
+Gangguan koneksi dan satu HTTP 403 disuntikkan pada Fetch di profil uji. Pembacaan yang sukses, perbandingan akses, dan respons tertunda berasal dari backend Spring Boot. State pemenuhan dan perbaikan bukti disiapkan melalui fixture. Tahap sambungan aksi `UI-PAYMENT` dan `UI-SHIPPING` dikerjakan pada todo masing-masing. [Skenario desain](../design-notes/order-ui.md#skenario-browser-kondisi--aksi--hasil)
+
+Backup browser dipulihkan setelah uji. Pengecekan SQL memastikan jumlah 24 pesanan fixture kembali, izin pembaca tersedia, dan perubahan katalog serta nominal besar sudah dibersihkan. Sesi profil dan tab uji telah ditutup.
+
+## Bruno
+
+Dari `bruno/`, gunakan Bruno CLI 4.4.0 dengan opsi berikut. Run terukur menjalankan `node <bru.js> run` dari instalasi CLI pada cache npm terpisah setelah instalasi dengan `npm exec --yes --package=@usebruno/cli@4.4.0 -- bru --version`.
+
+```powershell
+$options = @('--env', 'Local', '--env-var', 'baseUrl=http://localhost:18146',
+    '--noproxy', '--sandbox', 'developer', '--reporter-skip-all-headers', '--reporter-skip-body')
+bru run smoke @options --reporter-html <direktori-laporan>/smoke.html
+bru run order-management -r @options --reporter-html <direktori-laporan>/order-management.html
+bru run @options --reporter-html <direktori-laporan>/collection.html
+```
+
+| Perintah | Hasil |
+| --- | --- |
+| `bru run smoke --env Local` | Lulus. Exit 0, 1 request, 2/2 tes. [Laporan HTML](http://127.0.0.1:9345/smoke.html) |
+| `bru run order-management -r --env Local` | Lulus. Exit 0, 1 request, 1/1 tes. Folder Order menguji penolakan daftar tanpa autentikasi. [Laporan HTML](http://127.0.0.1:9345/order-management.html) |
+| `bru run --env Local` | Gagal. Exit 1, 29/559 request lulus, 530 gagal dan 30/451 tes lulus. Koleksi lintas modul memerlukan fixture, akun, dan variabel skenario yang tidak dimuat pada database disposable ini. [Laporan HTML](http://127.0.0.1:9345/collection.html) |
+
+Laporan menghilangkan header dan body. Ketiga URL laporan lokal mengembalikan HTTP 200. Laporan tersedia pada mesin pengujian selama server loopback berjalan.
+
+## Jalankan ulang
+
+1. Dari root, buat instance uji dengan `& ./.agents/skills/create-postgres-database/scripts/create-database.ps1 -StateName Dagantara-Order-Staff -Port 15445`. Terapkan migrasi bernomor 01–18 ke database browser dengan `psql -X -w -v ON_ERROR_STOP=1 -f <migrasi>`. Gunakan kredensial dari berkas terenkripsi yang dikembalikan skrip.
+2. Muat [fixture dasar akses](../../bruno/admin-effective-access/fixture.sql) dengan `UM_TEST_PASSWORD` yang dibuat acak. Tambahkan `orders.read` ke role pembaca A dan pemilik B. Kaitkan akun tanpa izin ke role yang tidak memiliki `orders.read`. Siapkan 23 pesanan A dan satu pesanan B, snapshot tujuan dan item, catatan riwayat, reservasi lewat tenggat, serta satu toko kosong dengan role pembaca. Gunakan tabel dari [migrasi Order](../../backend/src/main/resources/db/16-order-management.sql) dan [migrasi reservasi](../../backend/src/main/resources/db/15-inventory-stock-reservation.sql).
+3. Atur `DB_URL=jdbc:postgresql://127.0.0.1:15445/dagantara`, kredensial proses PostgreSQL, signing key acak, dan `APP_PLATFORM_HOST=localhost`. Jalankan `& ./.agents/skills/spring-boot-run/scripts/run-backend.ps1 -Foreground -Port 18145`. Ulangi penerapan migrasi pada database Bruno dan jalankan salinan JAR Spring pada `18146` dengan JDBC ke database Bruno.
+4. Dari `frontend/`, jalankan `npm ci --no-audit --no-fund` lalu `npm run build:tenant-admin`. Untuk preview hasil build, atur `$env:PORT='4345'` dan `$env:BACKEND_URL='http://127.0.0.1:18145'`, lalu jalankan `node railway-web.mjs tenant-admin`.
+5. Buat profil dengan `orca tab profile create --label "Dagantara Order Staff" --scope isolated --json`. Buka URL daftar dengan `orca tab create --url <URL daftar> --profile <profileId> --json`. Gunakan `--page <browserPageId>` untuk `goto`, `viewport`, `wait`, `snapshot`, `keypress`, dan perintah halaman lain. Isi sandi fixture dengan `fill --value-stdin`. Ulangi skenario tabel di atas dengan lebar 320 dan 390 memakai `--mobile`, lalu 1280 tanpa mode mobile.
+6. Untuk mengulangi uji snapshot, adaptasikan [fixture Cart](../../bruno/cart-management/fixture.sql) dan [fixture Checkout](../../bruno/checkout-management/fixture.sql) ke tenant uji. Ikuti urutan tambah dua varian, quote, dan submit pada [CHK-AT-01](../../bruno/checkout-management/CHK-AT-01-submit-and-replay/). Setelah submit, ubah katalog, tarif, dan rekening hanya di database uji lalu buka pesanan melalui Tenant Admin.
+7. Untuk mengulang run yang sama di mesin pengujian, skrip sementara dan backup fixture browser tersedia di `%TEMP%/Dagantara-Order-Staff`. Skrip memakai kredensial terenkripsi dan tidak menyimpan bukti akses pembeli. Cadangkan database browser sebelum mengubahnya dengan `pg_dump -Fc`. Pulihkan database browser dengan `pg_restore --clean --if-exists --single-transaction --exit-on-error` dan tutup tab uji ketika selesai.
 </script>
 <script type="text/markdown" data-doc="README.md">
 # Dagantara
