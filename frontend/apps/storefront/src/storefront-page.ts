@@ -132,7 +132,7 @@ export class StorefrontPage {
       this.initialNavigation = false;
       this.focusResult = false;
       const main = this.main()?.nativeElement;
-      if (!main || !shouldFocus) return;
+      if (!main || !shouldFocus || route?.orderId) return;
       const card = this.returnCard && Array.from(main.querySelectorAll<HTMLElement>('[data-product-card]'))
         .find((link) => link.dataset['productCard'] === this.returnCard);
       const cartLink = this.returnCartLink && Array.from(document.querySelectorAll<HTMLElement>('[data-cart-link]'))

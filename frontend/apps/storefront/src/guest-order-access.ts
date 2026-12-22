@@ -1,5 +1,5 @@
 import { Subject } from 'rxjs';
-import { orderIdPattern } from './storefront-route';
+import { guestOrderRoute, orderIdPattern } from './storefront-route';
 
 let incoming: { path: string; token?: string } | undefined;
 const changes = new Subject<string>();
@@ -13,16 +13,20 @@ export function listenForGuestAccess(): void {
   window.addEventListener('hashchange', captureGuestAccess);
 }
 
-function captureGuestAccess(): void {
+function captureGuestAccess(event?: Event): void {
   const path = location.pathname.replace(/\/$/, '');
-  const match = /^\/(?:[a-z0-9][a-z0-9-]{0,62}\/)?orders\/([^/]+)$/.exec(path);
-  if (!match || !location.hash) {
+  const route = guestOrderRoute(path.slice(1).split('/'));
+  if (!route || !location.hash) {
     if (incoming?.path !== path) incoming = undefined;
+    if (route && event?.type === 'popstate') {
+      incoming = undefined;
+      changes.next(path);
+    }
     return;
   }
   const values = new URLSearchParams(location.hash.slice(1)).getAll('access');
   history.replaceState(history.state, '', location.pathname + location.search);
-  if (!orderIdPattern.test(match[1])) {
+  if (!orderIdPattern.test(route.orderId)) {
     incoming = undefined;
     return;
   }

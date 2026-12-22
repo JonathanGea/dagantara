@@ -10,7 +10,18 @@ const statusLabels: Record<string, string> = {
   PAID: 'Dibayar',
   CANCELLED: 'Dibatalkan',
 };
-const deadlineFormat = new Intl.DateTimeFormat('id-ID', {
+const fulfillmentLabels: Record<string, string> = {
+  READY_TO_SHIP: 'Siap Dikirim',
+  SHIPPED: 'Dikirim',
+  RECEIVED: 'Diterima',
+};
+const proofLabels: Record<string, string> = {
+  NOT_SUBMITTED: 'Belum ada bukti',
+  PENDING: 'Sedang diperiksa',
+  CHANGES_REQUESTED: 'Perlu perbaikan',
+  APPROVED: 'Disetujui',
+};
+const dateFormat = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta',
 });
 
@@ -29,12 +40,28 @@ export class OrderConfirmation {
   protected readonly formatPrice = formatPrice;
   protected readonly orderPath = computed(() => `${this.prefix()}/orders/${this.order().id}`);
   protected readonly status = computed(() => statusLabels[this.order().transactionStatus] ?? this.order().transactionStatus);
-  protected readonly deadline = computed(() => deadlineFormat.format(new Date(this.order().reservationExpiresAt)) + ' WIB');
-  protected readonly canPay = computed(() => this.order().transactionStatus === 'PENDING_PAYMENT' && !this.order().reservationExpired);
+  protected readonly fulfillment = computed(() => {
+    const status = this.order().fulfillmentStatus;
+    return status ? fulfillmentLabels[status] ?? status : 'Belum ada status pemenuhan';
+  });
+  protected readonly proof = computed(() => proofLabels[this.order().proofStatus] ?? this.order().proofStatus);
+  protected readonly canTransfer = computed(() => {
+    const order = this.order();
+    return order.transactionStatus === 'PENDING_PAYMENT' && !order.reservationExpired &&
+      order.proofStatus === 'NOT_SUBMITTED';
+  });
+  protected readonly address = computed(() => {
+    const { detail, village, district, city, province, postalCode } = this.order().destination;
+    return [detail, village, district, city, province, postalCode].filter((part) => part?.trim()).join(', ');
+  });
   protected readonly copyMessage = signal('');
   protected readonly manual = signal(false);
   protected readonly copying = signal(false);
   protected readonly link = computed(() => guestOrderLink(this.orderPath(), this.token()));
+
+  protected formatDate(value: string): string {
+    return dateFormat.format(new Date(value)) + ' WIB';
+  }
 
   protected async copy(): Promise<void> {
     if (this.copying()) return;
