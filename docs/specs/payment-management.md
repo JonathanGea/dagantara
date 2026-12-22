@@ -38,6 +38,14 @@ Checkout v1 menawarkan Transfer Bank Manual. Pembeli mengunggah gambar bukti tra
 - Persetujuan dan pembatalan yang bersamaan hanya boleh menghasilkan satu transisi. Pembatalan pesanan **Menunggu Pembayaran** menunggu pemeriksaan bukti selesai; jika pembatalan berhasil, status menjadi **Dibatalkan** dan reservasi aktif dilepas sesuai TX-05. Payment tidak membatalkan pesanan secara mandiri.
 - Pengulangan keputusan yang sama tidak boleh mengomit atau melepas reservasi lebih dari sekali. Akses dan izin staf, serta bukti akses pembeli tamu, tetap mengikuti pemeriksaan Order dan aturan tenant pada TX-04.
 
+## Desain UI
+
+Tahap `UI-PAYMENT` memperluas **Tagihan dan pembayaran** pada halaman privat pesanan tamu untuk unggah dan kirim ulang gambar serta melihat hasil pemeriksaan. Di Tenant Admin, **Tinjau pembayaran** membuka halaman verifikasi dalam tenant aktif. Staf `payments.verify` dapat membuka halaman itu melalui tautan internal dengan UUID pesanan. Akses daftar, detail, dan riwayat Order tetap mengikuti `orders.read`. [PAY-01–03](#implementation-decisions) · [ORD-04](order-management.md#ord-04--akses-staf-dan-tamu)
+
+Prasyarat implementasi untuk ORD-04 adalah menambahkan `transactionStatus` dari konteks Order ke `PaymentDtos.ReviewSummary` yang dibaca melalui endpoint Payment. Status transaksi dan status bukti ditampilkan terpisah. Kelayakan di layar menggunakan hasil baca server, sedangkan API memutuskan setiap tindakan berdasarkan keadaan terkini.
+
+[Rancangan layar, syarat UI dan API, pemulihan kegagalan, serta skenario browser](../design-notes/payment-ui.md)
+
 ## Testing Decisions
 
 Untuk penerimaan kontrak HTTP, jalankan `bru run --env Local` dari `bruno/`. Periksa respons serta status pesanan dan reservasi sesudah aksi.
