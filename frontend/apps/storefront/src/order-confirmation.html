@@ -1,23 +1,99 @@
+@let data = order();
 <div class="checkout-layout order-layout">
-  <section class="checkout-panel" aria-label="Status pesanan">
+  <section class="checkout-panel" aria-label="Nomor dan status pesanan">
     <dl class="checkout-contact">
-      <div><dt>Nomor pesanan</dt><dd><strong>{{ order().orderNumber }}</strong></dd></div>
-      <div><dt>Status</dt><dd><span class="stock available">{{ status() }}</span></dd></div>
-      <div><dt>Tenggat reservasi</dt><dd><time [attr.datetime]="order().reservationExpiresAt">{{ deadline() }}</time></dd></div>
+      <div><dt>Nomor pesanan</dt><dd><strong>{{ data.orderNumber }}</strong></dd></div>
+      @if (!created()) {
+        <div><dt>Dibuat pada</dt><dd><time [attr.datetime]="data.createdAt">{{ formatDate(data.createdAt) }}</time></dd></div>
+      }
+      <div><dt>Status transaksi</dt><dd><span class="stock" [class.available]="data.transactionStatus === 'PAID'">{{ status() }}</span></dd></div>
+      @if (!created()) {
+        <div><dt>Status pemenuhan</dt><dd>{{ fulfillment() }}</dd></div>
+      }
+      <div><dt>Tenggat reservasi</dt><dd><time [attr.datetime]="data.reservationExpiresAt">{{ formatDate(data.reservationExpiresAt) }}</time></dd></div>
     </dl>
-    @if (order().reservationExpired) { <p class="checkout-notice">Reservasi kedaluwarsa.</p> }
+    @if (data.reservationExpired) { <p class="checkout-notice">Reservasi kedaluwarsa.</p> }
   </section>
+
   <section class="checkout-panel checkout-costs" aria-labelledby="order-bill">
-    <h2 id="order-bill">Tagihan</h2>
-    <p class="checkout-total">{{ formatPrice(order().totalIdr) }}</p>
-    <h3>Transfer Bank Manual</h3>
-    @if (canPay()) { <p>Transfer sesuai tagihan sebelum tenggat reservasi.</p> }
+    <h2 id="order-bill">{{ created() ? 'Tagihan' : 'Tagihan dan pembayaran' }}</h2>
+    @if (created()) {
+      <p class="checkout-total">{{ formatPrice(data.totalIdr) }}</p>
+    } @else {
+      <dl class="checkout-totals">
+        <div><dt>Subtotal pesanan</dt><dd>{{ formatPrice(data.subtotalIdr) }}</dd></div>
+        <div><dt>Ongkir</dt><dd>{{ formatPrice(data.shippingFeeIdr) }}</dd></div>
+        <div class="checkout-total"><dt>Total tagihan</dt><dd>{{ formatPrice(data.totalIdr) }}</dd></div>
+      </dl>
+    }
+    <h3>{{ data.paymentMethod === 'MANUAL_BANK_TRANSFER' ? 'Transfer Bank Manual' : data.paymentMethod }}</h3>
+    @if (!created() || data.proofStatus !== 'NOT_SUBMITTED') {
+      <dl class="checkout-contact">
+        <div><dt>Status bukti</dt><dd><strong>{{ proof() }}</strong></dd></div>
+        @if (data.proofStatus === 'CHANGES_REQUESTED' && data.reviewReason) {
+          <div><dt>Alasan perbaikan</dt><dd>{{ data.reviewReason }}</dd></div>
+        }
+      </dl>
+    }
+    @if (canTransfer()) { <p>Transfer sesuai tagihan sebelum tenggat reservasi.</p> }
     <dl class="checkout-contact">
-      <div><dt>Bank</dt><dd>{{ order().transferInstructions.bankName }}</dd></div>
-      <div><dt>Nomor rekening</dt><dd>{{ order().transferInstructions.accountNumber }}</dd></div>
-      <div><dt>Pemilik rekening</dt><dd>{{ order().transferInstructions.accountHolder }}</dd></div>
+      <div><dt>Bank</dt><dd>{{ data.transferInstructions.bankName }}</dd></div>
+      <div><dt>Nomor rekening</dt><dd>{{ data.transferInstructions.accountNumber }}</dd></div>
+      <div><dt>Pemilik rekening</dt><dd>{{ data.transferInstructions.accountHolder }}</dd></div>
     </dl>
   </section>
+
+  @if (!created()) {
+    <section class="checkout-panel" aria-labelledby="order-items">
+      <h2 id="order-items">Item pesanan</h2>
+      <ul class="checkout-items order-items">
+        @for (item of data.items; track $index) {
+          <li>
+            <div>
+              <h3>{{ item.productName }}</h3>
+              @if (item.variantName) { <p>{{ item.variantName }}</p> }
+              <p>SKU {{ item.sku }}</p>
+            </div>
+            <dl class="checkout-totals">
+              <div><dt>Jumlah</dt><dd>{{ item.quantity.toLocaleString('id-ID') }}</dd></div>
+              <div><dt>Harga satuan</dt><dd>{{ formatPrice(item.unitPriceIdr) }}</dd></div>
+              <div><dt>Subtotal item</dt><dd>{{ formatPrice(item.subtotalIdr) }}</dd></div>
+            </dl>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="checkout-panel" aria-labelledby="order-destination">
+      <h2 id="order-destination">Kontak dan alamat tujuan</h2>
+      <dl class="checkout-contact">
+        <div><dt>Nama</dt><dd>{{ data.buyerName }}</dd></div>
+        <div><dt>Nomor HP</dt><dd>{{ data.buyerPhone }}</dd></div>
+        @if (data.buyerEmail) {
+          <div><dt>Email</dt><dd>{{ data.buyerEmail }}</dd></div>
+        }
+        <div><dt>Alamat tujuan</dt><dd>{{ address() }}</dd></div>
+        @if (data.destination.landmark) {
+          <div><dt>Patokan</dt><dd>{{ data.destination.landmark }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <section class="checkout-panel" aria-labelledby="order-delivery">
+      <h2 id="order-delivery">Pengiriman</h2>
+      <dl class="checkout-contact">
+        <div><dt>Metode</dt><dd>{{ data.shippingMethod === 'REGULAR' ? 'Pengiriman Reguler' : data.shippingMethod }}</dd></div>
+        <div><dt>Status pemenuhan</dt><dd>{{ fulfillment() }}</dd></div>
+        @if (data.carrier) {
+          <div><dt>Kurir</dt><dd>{{ data.carrier }}</dd></div>
+        }
+        @if (data.trackingNumber || data.fulfillmentStatus === 'SHIPPED' || data.fulfillmentStatus === 'RECEIVED') {
+          <div><dt>Resi</dt><dd>{{ data.trackingNumber || 'Resi belum dicatat' }}</dd></div>
+        }
+      </dl>
+    </section>
+  }
+
   <section class="checkout-panel private-actions" aria-labelledby="private-access">
     <h2 id="private-access">Tautan privat</h2>
     <p>Siapa pun yang memiliki tautan ini dapat membuka pesanan ini.</p>

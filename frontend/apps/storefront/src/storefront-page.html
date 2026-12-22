@@ -30,7 +30,7 @@
         (leavingForCart)="rememberCartLink($event.event, 'detail', $event.choices)" />
     }
   } @else if (state.route?.orderId) {
-    @for (route of [state.route!]; track route) {
+    @for (route of [state.route!]; track route.prefix + '/orders/' + route.orderId) {
       <app-guest-order [prefix]="route.prefix" [orderId]="route.orderId!" />
     }
   } @else if (state.route?.checkout && store()) {

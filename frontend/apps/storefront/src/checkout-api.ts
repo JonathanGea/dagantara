@@ -38,11 +38,26 @@ interface TransferInstructions {
 export interface GuestOrder {
   id: string;
   orderNumber: string;
+  createdAt: string;
   transactionStatus: string;
+  fulfillmentStatus: string | null;
+  buyerName: string;
+  buyerPhone: string;
+  buyerEmail: string | null;
+  subtotalIdr: bigint;
+  shippingMethod: string;
+  shippingFeeIdr: bigint;
   totalIdr: bigint;
+  paymentMethod: string;
   transferInstructions: TransferInstructions;
   reservationExpiresAt: string;
   reservationExpired: boolean;
+  destination: Destination;
+  items: (CheckoutLine & { sku: string })[];
+  carrier: string | null;
+  trackingNumber: string | null;
+  proofStatus: string;
+  reviewReason: string | null;
 }
 
 export interface CheckoutReceipt {
@@ -64,6 +79,8 @@ const integerKeys = ['quantity', 'availableQuantity', 'unitPriceIdr', 'subtotalI
 const maxLong = 9223372036854775807n;
 const isLong = (value: unknown): value is bigint => typeof value === 'bigint' && value >= 0n && value <= maxLong;
 const isText = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
+const isOptionalText = (value: unknown): value is string | null => value === null || typeof value === 'string';
+const isInstant = (value: unknown): value is string => isText(value) && Number.isFinite(Date.parse(value));
 
 function isLine(value: unknown): value is CheckoutLine {
   if (!value || typeof value !== 'object') return false;
@@ -85,11 +102,19 @@ function isOrder(value: unknown): value is GuestOrder {
   if (!value || typeof value !== 'object') return false;
   const order = value as Partial<GuestOrder>;
   const transfer = order.transferInstructions;
+  const address = order.destination;
   return isText(order.id) && orderIdPattern.test(order.id) && isText(order.orderNumber) &&
-    isText(order.transactionStatus) && isLong(order.totalIdr) &&
+    isInstant(order.createdAt) && isText(order.transactionStatus) && isOptionalText(order.fulfillmentStatus) &&
+    isText(order.buyerName) && isText(order.buyerPhone) && isOptionalText(order.buyerEmail) &&
+    isLong(order.subtotalIdr) && isLong(order.shippingFeeIdr) && isLong(order.totalIdr) &&
+    isText(order.shippingMethod) && isText(order.paymentMethod) && isText(order.proofStatus) &&
     !!transfer && isText(transfer.bankName) && isText(transfer.accountNumber) && isText(transfer.accountHolder) &&
-    typeof order.reservationExpired === 'boolean' && isText(order.reservationExpiresAt) &&
-    Number.isFinite(Date.parse(order.reservationExpiresAt));
+    typeof order.reservationExpired === 'boolean' && isInstant(order.reservationExpiresAt) &&
+    !!address && isText(address.detail) && isText(address.province) && isText(address.city) &&
+    isText(address.district) && isText(address.postalCode) && isOptionalText(address.village) &&
+    isOptionalText(address.landmark) && Array.isArray(order.items) && order.items.length > 0 &&
+    order.items.every((item) => isLine(item) && isText(item.sku)) &&
+    isOptionalText(order.carrier) && isOptionalText(order.trackingNumber) && isOptionalText(order.reviewReason);
 }
 
 function isReceipt(value: unknown): value is CheckoutReceipt {

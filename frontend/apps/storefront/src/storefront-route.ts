@@ -12,6 +12,18 @@ export interface StorefrontRoute {
 }
 
 export const orderIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const shopSlugPattern = /^[a-z0-9][a-z0-9-]{0,62}$/;
+
+export function guestOrderRoute(path: string[]): { prefix: string; orderId: string } | undefined {
+  const [first, second, third] = path;
+  if (path.length === 3 && shopSlugPattern.test(first) && second === 'orders') {
+    return { prefix: '/' + first, orderId: third };
+  }
+  if (path.length === 2 && first === 'orders' && !['products', 'cart', 'checkout'].includes(second)) {
+    return { prefix: '', orderId: second };
+  }
+  return undefined;
+}
 
 export function readStorefrontRoute(router: Router, url: string): StorefrontRoute | undefined {
   const tree = router.parseUrl(url);
@@ -20,13 +32,9 @@ export function readStorefrontRoute(router: Router, url: string): StorefrontRout
   if (path.length === 0) return { prefix: '', atRoot: true, query };
 
   const [first, second, third] = path;
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(first) || path.length > 3) return;
-  if (second === 'orders' && third && orderIdPattern.test(third)) {
-    return { prefix: '/' + first, orderId: third, query };
-  }
-  if (first === 'orders' && second && !third && orderIdPattern.test(second)) {
-    return { prefix: '', orderId: second, query };
-  }
+  if (!shopSlugPattern.test(first) || path.length > 3) return;
+  const guestOrder = guestOrderRoute(path);
+  if (guestOrder) return { ...guestOrder, query };
   if (first === 'checkout' && path.length === 1) {
     return { prefix: '', checkout: true, ambiguous: true, query };
   }
