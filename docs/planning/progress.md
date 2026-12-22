@@ -81,9 +81,9 @@ Desain `UI-CHECKOUT` memakai hasil `UI-CART`, `TX-AT` dan `CUS-AT`. `PD-UI` masi
 - [x] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi) · [Bukti HTTP dan SQL](ui-checkout-http-evidence.md) · [Build dan penerimaan browser CHK-AT-01–08 dan CART-AT-06](ui-checkout-evidence.md)
 - [x] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · [Desain dan skenario ORD-AT-06/07](../design-notes/order-ui.md)
 - [x] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi) · [Tenant Admin, ORD-AT-06 dan hasil Bruno](ui-order-staff-evidence.md) · [Storefront, ORD-AT-07 dan akses privat](ui-order-guest-evidence.md)
-- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen)
+- [x] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · [Desain dan skenario PAY-AT-01–07](../design-notes/payment-ui.md)
 - [ ] `UI-PAYMENT` · Implementasi · Bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-implementasi)
-- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen)
+- [x] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen) · [Desain dan skenario SHP-AT-05–07](../design-notes/shipping-ui.md)
 - [ ] `UI-SHIPPING` · Implementasi · Pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-implementasi)
 
 ### Penerimaan MVP
