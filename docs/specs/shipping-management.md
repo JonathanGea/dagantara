@@ -48,6 +48,14 @@ Order menampilkan status transaksi dan [status pemenuhan](../../GLOSSARY.md#stat
 - Shipping memakai pemeriksaan akses Order sebelum membaca alamat atau data pengiriman serta sebelum menjalankan aksi pada pesanan, sesuai [TX-04](transaction-contract.md#tx-04--pemeriksaan-akses-pesanan). Staf pemenuhan menggunakan salinan alamat asal dan tujuan dari Order sesuai ADR-SPEC.
 - Pembeli yang membuktikan akses atas pesanannya dapat melihat status pemenuhan, nama kurir setelah dicatat, dan nomor resi bila tersedia. Cara membuktikan akses tamu dan pemetaan izin staf dirinci di [ORD-SPEC](../planning/progress-prompts.md#ord-spec).
 
+## Desain UI
+
+`UI-SHIPPING` melanjutkan halaman pesanan staf dan pembeli dari `UI-ORDER`. Di Tenant Admin, **Buka pemenuhan** dari detail Order menuju halaman **Pemenuhan pesanan** pada URL tenant aktif. Staf dengan `shipping.fulfill` juga dapat membukanya lewat tautan internal berisi UUID pesanan. Halaman ini menggunakan proyeksi Shipping, termasuk item, kontak pengiriman, serta snapshot alamat asal dan tujuan. `orders.read` tetap menjadi syarat untuk daftar, detail, dan riwayat Order. [SHP-02–04](#implementation-decisions) · [ORD-04](order-management.md#ord-04--akses-staf-dan-tamu)
+
+Staf mengonfirmasi penyerahan ke kurir untuk menandai **Dikirim**, dengan nama kurir wajib dan resi opsional. Staf mengonfirmasi penerimaan paket untuk menandai **Diterima**. Layar mengikuti status server dan membaca ulang data saat hasil simpan belum pasti atau terjadi konflik. Di Storefront, bagian **Pengiriman** pada pesanan privat menyajikan status terbaru dari pembacaan pesanan, kurir, serta resi jika tercatat. Bukti akses tetap di memori dan dikirim lewat `X-Order-Access`. Proyeksi pembeli hanya menampilkan alamat tujuan dari pesanan. [SHP-03](#shp-03--aksi-dan-status-pemenuhan) · [TX-04–05](transaction-contract.md#tx-04--pemeriksaan-akses-pesanan)
+
+Lihat [rancangan layar, kontrak, pemulihan, dan target browser UI-SHIPPING](../design-notes/shipping-ui.md). [Prompt tahap Dokumen](../planning/progress-prompts.md#ui-shipping-dokumen)
+
 ## Testing Decisions
 
 Setelah API terkait terintegrasi, jalankan `bru run --env Local` dari `bruno/`. Periksa respons HTTP, konfigurasi tarif, snapshot, riwayat, dan keadaan pesanan serta stok sesuai skenario.
