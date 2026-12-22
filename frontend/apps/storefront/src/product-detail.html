@@ -1,0 +1,87 @@
+<div class="product-detail">
+  <section class="gallery" aria-label="Galeri foto produk">
+    <app-product-photo class="detail-photo" loading="eager" [url]="photo()?.url ?? null"
+       [alt]="product().name + ' · Foto ' + (photoIndex() + 1)" />
+    @if (gallery().length > 1) {
+      <div class="gallery-controls">
+        <button type="button" class="control arrow-control" aria-label="Foto sebelumnya" (click)="movePhoto(-1)">
+          <span aria-hidden="true">←</span>
+        </button>
+        <p role="status">Foto {{ photoIndex() + 1 }} dari {{ gallery().length }}</p>
+        <button type="button" class="control arrow-control" aria-label="Foto berikutnya" (click)="movePhoto(1)">
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    }
+  </section>
+
+  <div class="detail-info">
+    <h1 id="page-heading">{{ product().name }}</h1>
+    <p class="detail-price">{{ formatPrice(product().priceIdr) }}</p>
+    @if (product().categories.length) {
+      <ul class="categories" aria-label="Kategori produk">
+        @for (category of product().categories; track category.id) {
+          <li>{{ category.name }}</li>
+        }
+      </ul>
+    }
+    <div class="product-selection">
+      @for (option of product().options; track option.id) {
+        <label>
+          {{ option.name }}
+          <select #choice [value]="choices()[option.id] ?? ''" (change)="choose(option.id, choice.value)">
+            <option value="">Pilih {{ option.name }}</option>
+            @for (value of option.values; track value.id) {
+              <option [value]="value.id">{{ value.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      <p id="detail-stock" role="status" class="stock detail-stock" [class.available]="selectedVariant()?.availability === 'IN_STOCK'">
+        {{ availabilityLabel() }}
+      </p>
+    </div>
+    <section class="detail-cart" aria-label="Keranjang produk">
+      @let item = selectedItem();
+      @if (item) {
+        <p>Jumlah di keranjang: <strong>{{ item.quantity }}</strong></p>
+        @if (item.status === 'UNAVAILABLE' || item.availableQuantity === undefined || item.availableQuantity <= item.quantity) {
+          <p class="cart-labels">Lihat keranjang untuk menyesuaikan pilihan ini.</p>
+        }
+      }
+      <div class="cart-controls">
+        <button #addControl type="button" class="control primary-control" [attr.aria-disabled]="!canAdd()"
+          aria-describedby="detail-stock detail-cart-feedback"
+          (click)="add()">{{ item ? 'Tambah 1 lagi' : 'Tambah ke keranjang' }}</button>
+        @if (item) {
+          <a #cartLink class="control" data-cart-link="detail" [routerLink]="prefix() + '/cart'"
+            (click)="leavingForCart.emit({ event: $event, choices: choices() })">Lihat keranjang</a>
+        }
+      </div>
+      <div id="detail-cart-feedback" class="cart-feedback" role="status" aria-atomic="true">
+        @if (cart.reading()) {
+          <p>Memuat keranjang…</p>
+        }
+        @if (cart.pending()) {
+          <p>{{ cart.pending() }}</p>
+        }
+        @if (cart.notice()) {
+          <p>{{ cart.notice() }}</p>
+        }
+        @if (cart.readError()) {
+          <p>{{ cart.readError() }}</p>
+        }
+      </div>
+      @if (cart.readError()) {
+        <button type="button" class="control" [attr.aria-disabled]="cart.reading() || !!cart.pending()"
+          (click)="reloadCart($event)">Coba baca keranjang lagi</button>
+      }
+    </section>
+    @if (product().description; as description) {
+      <section class="description">
+        <h2>Deskripsi</h2>
+        <p>{{ description }}</p>
+      </section>
+    }
+  </div>
+</div>

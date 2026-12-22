@@ -54,8 +54,8 @@ Ringkasan dari branch `dev`. Tautan bukti mengarah ke verifikasi yang sudah terc
   - <a id="user-management"></a><a id="tenant-management"></a> [`USER-SPEC`](progress-prompts.md#user-spec) · [`USER-API`](progress-prompts.md#user-api) · [`ADMIN-ACCESS-SPEC`](progress-prompts.md#admin-access-spec) · [`ADMIN-ACCESS-DATA`](progress-prompts.md#admin-access-data) · [`TENANT-SPEC`](progress-prompts.md#tenant-spec) · [`TENANT-API`](progress-prompts.md#tenant-api)
   - <a id="product-management"></a><a id="inventory-management"></a><a id="store-settings"></a> [`PRODUCT-SPEC`](progress-prompts.md#product-spec) · [`PRODUCT-API`](progress-prompts.md#product-api) · [`INVENTORY-SPEC`](progress-prompts.md#inventory-spec) · [`INVENTORY-API`](progress-prompts.md#inventory-api) · [`STORE-SETTINGS-SPEC`](progress-prompts.md#store-settings-spec) · [`STORE-SETTINGS-API`](progress-prompts.md#store-settings-api)
 - Spring menyajikan halaman HTML daftar dan detail produk publik dengan identitas toko serta ketersediaan per varian di detail. API daftar mendukung pencarian nama dan filter kategori. <a id="product-catalog--discovery"></a> [Kode halaman Spring](../../backend/src/main/resources/storefront/products.html) · [`PD-SPEC`](progress-prompts.md#pd-spec) · [`PD-API`](progress-prompts.md#pd-api) · [Bukti Bruno](../../bruno/product-discovery/README.md#hasil-verifikasi)
-- API keranjang tamu mendukung baca, tambah, ubah jumlah, dan hapus item. Penambahan dan perubahan jumlah mengecek stok. Checkout dan Order menyimpan identitas tamu per pesanan, dengan bukti penerimaan pada `CUS-AT`. UI keranjang masih menunggu `SF-UI`. <a id="cart-management"></a><a id="customer-management"></a> [`CART-SPEC`](progress-prompts.md#cart-spec) · [`CART-API`](progress-prompts.md#cart-api) · [Bukti Bruno](../../bruno/cart-management/README.md#hasil-verifikasi) · [`CUS-SPEC`](progress-prompts.md#cus-spec)
-- Workspace Angular punya tiga aplikasi. Storefront Angular masih berupa rute dan halaman placeholder untuk daftar serta detail produk. <a id="fondasi-angular-dan-tailwind"></a> [Kode Storefront Angular](../../frontend/apps/storefront/src/app.ts) · [`0A`](progress-prompts.md#0a) · [`0B`](progress-prompts.md#0b) · [`0C`](progress-prompts.md#0c) · [`FE-SMOKE`](progress-prompts.md#fe-smoke) · [`DEV-TENANT-DATA`](progress-prompts.md#dev-tenant-data)
+- API keranjang tamu mendukung baca, tambah, ubah jumlah, dan hapus item. Penambahan dan perubahan jumlah mengecek stok. Checkout dan Order menyimpan identitas tamu per pesanan, dengan bukti penerimaan pada `CUS-AT`. <a id="cart-management"></a><a id="customer-management"></a> [`CART-SPEC`](progress-prompts.md#cart-spec) · [`CART-API`](progress-prompts.md#cart-api) · [Bukti Bruno](../../bruno/cart-management/README.md#hasil-verifikasi) · [`CUS-SPEC`](progress-prompts.md#cus-spec)
+- Workspace Angular punya tiga aplikasi. Storefront Angular menampilkan katalog publik, detail, galeri dan ketersediaan varian sesuai URL toko. <a id="fondasi-angular-dan-tailwind"></a> [Kode Storefront Angular](../../frontend/apps/storefront/src/storefront-page.ts) · [`0A`](progress-prompts.md#0a) · [`0B`](progress-prompts.md#0b) · [`0C`](progress-prompts.md#0c) · [`FE-SMOKE`](progress-prompts.md#fe-smoke) · [`DEV-TENANT-DATA`](progress-prompts.md#dev-tenant-data)
 
 ## Penerimaan backend transaksi selesai
 
@@ -68,22 +68,22 @@ Checkout, Order, Payment, Shipping, dan reservasi stok sudah terintegrasi. `dev`
 
 ### Storefront dan transaksi di browser
 
-Pekerjaan `SF-DATA` dan `PD-CATEGORIES-DATA` bisa dimulai secara paralel. `SF-UI` memakai desain `1C` dan data dari `SF-DATA`. Setelah `SF-UI` dan `PD-CATEGORIES-DATA` tersedia, `PD-UI` bisa berjalan bersama desain `UI-CART`. `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel setelah `UI-ORDER`. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
+Desain `UI-CHECKOUT` memakai hasil `UI-CART`, `TX-AT` dan `CUS-AT`. `PD-UI` masih memerlukan `PD-CATEGORIES-DATA`. `UI-PAYMENT` dan `UI-SHIPPING` bisa berjalan paralel setelah `UI-ORDER`. [Prasyarat lengkap](development-dependencies.md#prasyarat-untuk-todo)
 
 - [x] `1C` · Dokumen · Desain daftar dan detail produk publik di HP dan desktop · [Prompt](progress-prompts.md#1c) · [Layout dan skenario browser](../design-notes/storefront-layout.md)
-- [ ] `SF-DATA` · Implementasi · Data identitas dan ketersediaan Storefront · [Prompt](progress-prompts.md#sf-data)
+- [x] `SF-DATA` · Implementasi · Identitas publik dan ketersediaan kartu setelah reservasi · [Prompt](progress-prompts.md#sf-data) · [SF-AT-02–05, regresi dan batas fixture Bruno](../../bruno/storefront-management/README.md#hasil-verifikasi) · [Commit](https://github.com/JonathanGea/dagantara/commit/25d0713)
 - [ ] `PD-CATEGORIES-DATA` · Implementasi · Sumber pilihan kategori publik · [Prompt](progress-prompts.md#pd-categories-data)
-- [ ] `SF-UI` · Implementasi · Layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#sf-ui)
+- [x] `SF-UI` · Implementasi · Layout, daftar, dan detail produk publik · [Prompt](progress-prompts.md#sf-ui) · [Build, URL dan bukti browser 1C](sf-ui-evidence.md)
 - [ ] `PD-UI` · Implementasi · Pencarian dan filter kategori publik · [Prompt](progress-prompts.md#pd-ui)
-- [ ] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen) · Menunggu `SF-UI` untuk masuk dari detail produk.
-- [ ] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi)
-- [ ] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · Menunggu `UI-CART` untuk memulai checkout dari keranjang.
-- [ ] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi)
-- [ ] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · Menunggu `UI-CHECKOUT` untuk membuka pesanan dari konfirmasi.
-- [ ] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi)
-- [ ] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · Menunggu `UI-ORDER` untuk menyerahkan dan memeriksa bukti dari halaman pesanan.
+- [x] `UI-CART` · Dokumen · Desain keranjang tamu · [Prompt](progress-prompts.md#ui-cart-dokumen) · [Desain dan skenario CART-AT-01–05](../design-notes/storefront-cart-ui.md)
+- [x] `UI-CART` · Implementasi · Keranjang tamu · [Prompt](progress-prompts.md#ui-cart-implementasi) · [Build, URL dan penerimaan browser CART-AT-01–05](ui-cart-evidence.md)
+- [x] `UI-CHECKOUT` · Dokumen · Desain checkout tamu · [Prompt](progress-prompts.md#ui-checkout-dokumen) · [Desain, evaluasi Baymard dan skenario CHK-AT-01–08](../design-notes/storefront-checkout-ui.md)
+- [x] `UI-CHECKOUT` · Implementasi · Checkout tamu hingga konfirmasi · [Prompt](progress-prompts.md#ui-checkout-implementasi) · [Bukti HTTP dan SQL](ui-checkout-http-evidence.md) · [Build dan penerimaan browser CHK-AT-01–08 dan CART-AT-06](ui-checkout-evidence.md)
+- [x] `UI-ORDER` · Dokumen · Desain pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-dokumen) · [Desain dan skenario ORD-AT-06/07](../design-notes/order-ui.md)
+- [x] `UI-ORDER` · Implementasi · Pembacaan pesanan staf dan tamu · [Prompt](progress-prompts.md#ui-order-implementasi) · [Tenant Admin, ORD-AT-06 dan hasil Bruno](ui-order-staff-evidence.md) · [Storefront, ORD-AT-07 dan akses privat](ui-order-guest-evidence.md)
+- [x] `UI-PAYMENT` · Dokumen · Desain bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-dokumen) · [Desain dan skenario PAY-AT-01–07](../design-notes/payment-ui.md)
 - [ ] `UI-PAYMENT` · Implementasi · Bukti transfer dan verifikasi admin · [Prompt](progress-prompts.md#ui-payment-implementasi)
-- [ ] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen) · Menunggu `UI-ORDER` untuk mengakses pemenuhan dan pelacakan dari halaman pesanan.
+- [x] `UI-SHIPPING` · Dokumen · Desain pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-dokumen) · [Desain dan skenario SHP-AT-05–07](../design-notes/shipping-ui.md)
 - [ ] `UI-SHIPPING` · Implementasi · Pemenuhan dan pelacakan · [Prompt](progress-prompts.md#ui-shipping-implementasi)
 
 ### Penerimaan MVP

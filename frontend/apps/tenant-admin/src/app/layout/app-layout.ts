@@ -1,18 +1,19 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, Input, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, Input, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
 import type { PreviewProduct } from '../features/product-management/product-preview';
 import { AccessRecovery } from '../../../../../shared/admin/access-recovery';
 import { Icon } from '../../../../../shared/admin/icon';
-import { navigation, productsPage, settingsPage, NavigationPage } from './navigation';
+import { navigation, ordersPage, productsPage, settingsPage, NavigationPage } from './navigation';
 import { TenantAdminAccess } from '../core/tenant-admin-access';
 
 interface PageContext {
   page: NavigationPage;
   group?: string;
   product?: PreviewProduct;
+  detail?: boolean;
 }
 
 const sidebarPreference = 'dagantara.tenant-admin.sidebar';
@@ -21,6 +22,7 @@ type ThemeMode = 'light' | 'dark' | 'system';
 
 const searchablePages = [
   ...navigation.flatMap((group) => group.pages.map((page) => ({ ...page, group: group.label }))),
+  { ...ordersPage, group: '' },
   { ...settingsPage, group: '' },
 ];
 
@@ -40,12 +42,14 @@ export class AppLayout {
   private readonly router = inject(Router);
   protected readonly sessionAccess = inject(TenantAdminAccess);
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly browser = this.document.defaultView!;
   private readonly mobileQuery = this.browser.matchMedia('(max-width: 760px)');
   private readonly systemThemeQuery = this.browser.matchMedia('(prefers-color-scheme: dark)');
   private readonly systemDark = signal(this.systemThemeQuery.matches);
   private readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('mobileDrawer');
   private readonly sidebarToggle = viewChild<ElementRef<HTMLButtonElement>>('sidebarToggle');
+  private readonly orderAccessMessage = viewChild<ElementRef<HTMLElement>>('orderAccessMessage');
   private popoverTrigger?: HTMLButtonElement;
 
   readonly verifiedUrl = input.required<string>();
@@ -57,10 +61,12 @@ export class AppLayout {
   protected readonly offline = computed(() => this.sessionAccess.permissionState() === 'unavailable');
   protected readonly navigation = navigation;
   protected readonly visibleNavigation = computed(() =>
-    navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
+    [navigation[0], navigation[1], { label: ordersPage.label, icon: 'inventory' as const, pages: [ordersPage] }, navigation[2]]
+      .map((group) => ({ ...group, pages: group.pages.filter((page) => this.hasPageAccess(page.path)) }))
       .filter((group) => group.pages.length > 0),
   );
   protected readonly productsPage = productsPage;
+  protected readonly ordersPage = ordersPage;
   protected readonly settingsPage = settingsPage;
   protected readonly theme = signal(this.readThemePreference());
   protected readonly darkTheme = computed(() =>
@@ -78,9 +84,9 @@ export class AppLayout {
   protected readonly menuResults = computed(() =>
     searchablePages.filter((page) => this.hasPageAccess(page.path) && `${page.label} ${page.group}`.toLowerCase().includes(this.menuQuery())),
   );
-  protected readonly title = computed(() => this.active()?.product?.name ?? this.active()?.page.label ?? '');
+  protected readonly title = computed(() => this.active()?.detail ? 'Detail pesanan' : this.active()?.product?.name ?? this.active()?.page.label ?? '');
   protected readonly pageIcon = computed(() =>
-    navigation.find((group) => group.label === this.active()?.group)?.icon ?? 'settings',
+    this.active()?.page.path === ordersPage.path ? 'inventory' : navigation.find((group) => group.label === this.active()?.group)?.icon ?? 'settings',
   );
   protected readonly sidebarLabel = computed(() =>
     this.compact() ? 'Lebarkan sidebar' : 'Ringkas sidebar',
@@ -89,6 +95,17 @@ export class AppLayout {
   constructor() {
     this.document.documentElement.dataset['theme'] = this.theme();
     this.syncPage();
+    effect(() => {
+      const state = this.sessionAccess.permissionState();
+      if (this.active()?.page.path !== ordersPage.path || state === 'unknown') return;
+      if (state === 'ready' && this.sessionAccess.hasPermission('orders.read')) return;
+      const focused = this.document.activeElement;
+      afterNextRender(() => {
+        if (this.document.activeElement === this.document.body || this.document.activeElement === focused && focused?.closest('[data-orders], [data-orders-menu]')) {
+          this.orderAccessMessage()?.nativeElement.focus();
+        }
+      }, { injector: this.injector });
+    });
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       takeUntilDestroyed(),
@@ -202,6 +219,7 @@ export class AppLayout {
   }
 
   protected hasPageAccess(path: string): boolean {
+    if (path === ordersPage.path) return this.sessionAccess.hasNavigationPermission('orders.read');
     if (path.startsWith('katalog/')) return this.sessionAccess.hasNavigationPermission('catalog.read');
     if (path.startsWith('inventaris/')) return this.sessionAccess.hasNavigationPermission(path === 'inventaris/terima-barang' ? 'inventory.receive' : 'inventory.read');
     if (path === 'tim-akses/staf') return this.sessionAccess.hasNavigationPermission('users.read') || (this.sessionAccess.hasNavigationPermission('users.create') && this.sessionAccess.hasNavigationPermission('users.role.assign'));

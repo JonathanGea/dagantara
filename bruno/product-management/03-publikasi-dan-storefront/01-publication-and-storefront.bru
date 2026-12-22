@@ -133,7 +133,9 @@ tests {
     expect((await publication(id, "PUBLISHED")).data).to.deep.equal({ status: "PUBLISHED" });
     const cards = await request("GET", shop, published + "?size=100");
     expect(cards.meta.size).to.equal(100);
-    expect(cards.data.find(item => item.id === id)).to.deep.equal({ id, name, priceIdr: 125000, imageUrl: photos[0] });
+    expect(cards.data.find(item => item.id === id)).to.deep.equal({
+      id, name, priceIdr: 125000, imageUrl: photos[0], availability: "IN_STOCK"
+    });
     const detail = (await product(id)).data;
     expect(detail).to.include({ id, name, priceIdr: 125000, description: "Kaos katun", primaryCategoryId: category.id });
     expect(detail.categories).to.deep.equal([category]);
@@ -154,7 +156,9 @@ tests {
     await publication(defaultProduct.id, "PUBLISHED", 200, foreignManager, domain);
     const domainCards = (await request("GET", domain, published + "?size=100")).data;
     expect(domainCards.some(item => item.id === id)).to.equal(false);
-    expect(domainCards.find(item => item.id === defaultProduct.id).priceIdr).to.equal(0);
+    expect(domainCards.find(item => item.id === defaultProduct.id)).to.deep.equal({
+      id: defaultProduct.id, name: "Tas " + suffix, priceIdr: 0, imageUrl: null, availability: "OUT_OF_STOCK"
+    });
     expect((await product(defaultProduct.id, domain)).data.variants).to.deep.equal([
       { id: defaultProduct.variants[0].id, optionValueIds: [], availability: "OUT_OF_STOCK" }
     ]);

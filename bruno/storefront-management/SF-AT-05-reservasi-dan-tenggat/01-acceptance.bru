@@ -1,0 +1,19 @@
+meta {
+  name: SF-AT-05 Unit terakhir ditahan, dilepas, dan kembali tepat saat tenggat
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/actuator/health
+  body: none
+  auth: none
+}
+
+tests {
+  const { scenario } = require("./storefront-management/scenario.js");
+
+  test("SF-AT-05 Unit terakhir ditahan, dilepas, dan kembali tepat saat tenggat", async function () {
+    await scenario(bru, expect, res).reservationAvailability();
+  });
+}

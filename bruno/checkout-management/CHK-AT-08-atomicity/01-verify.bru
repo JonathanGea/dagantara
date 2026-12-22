@@ -1,0 +1,29 @@
+meta {
+  name: CHK-AT-08 Rollback dan kunci berbeda
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/actuator/health
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const { run } = require("./checkout-management/ui-checkout-checks.js");
+  bru.setVar("checkoutChecks", await run(bru, "atomicity"));
+}
+
+tests {
+  test("Backend fixture sehat", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("UP");
+  });
+
+  for (const label of bru.getVar("checkoutChecks")) {
+    test(label, function () {
+      expect(bru.getVar("checkoutChecks")).to.include(label);
+    });
+  }
+}

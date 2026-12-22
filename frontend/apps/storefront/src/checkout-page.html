@@ -1,0 +1,138 @@
+<h1 id="page-heading" tabindex="-1">{{ heading() }}</h1>
+<p class="checkout-live" role="status" aria-atomic="true">{{ busy() || (cart.reading() && !receipt() ? 'Memuat keranjang…' : '') }}</p>
+
+@if (receipt(); as result) {
+  <app-order-confirmation [prefix]="prefix()" [order]="result.order" [token]="result.guestAccessToken" [created]="true" />
+} @else {
+  @if (message()) {
+    <p id="checkout-message" class="checkout-notice" role="status" tabindex="-1">{{ message() }}</p>
+  }
+
+  @switch (step()) {
+    @case ('uncertain') {
+      <div class="checkout-recovery">
+        <p>Coba kirim lagi di tab ini sebelum memuat ulang, keluar, atau memulai keranjang baru di tab lain.</p>
+        <button class="control primary-control" type="button" [attr.aria-disabled]="!!busy()" (click)="send()">Coba kirim lagi</button>
+      </div>
+    }
+    @case ('denied') {
+      <a class="control" [routerLink]="cartPath()" [state]="{ checkoutReturn: 'checkout' }">Kembali ke keranjang</a>
+    }
+    @case ('repair') {
+      @if (issues().length) {
+        <ul class="checkout-issues">
+          @for (issue of issues(); track $index) { <li>{{ issue }}</li> }
+        </ul>
+      }
+      <a class="control primary-control" [routerLink]="cartPath()" [state]="{ checkoutReturn: 'repair' }">Perbaiki keranjang</a>
+    }
+    @case ('review') {
+      @if (quote(); as summary) {
+        @if (changes().length) {
+          <ul class="checkout-issues">
+            @for (change of changes(); track $index) { <li>{{ change }}</li> }
+          </ul>
+        }
+        <div class="checkout-layout">
+          <div class="checkout-stack">
+            <section class="checkout-panel" aria-labelledby="review-contact">
+              <h2 id="review-contact">Kontak dan tujuan</h2>
+              <dl class="checkout-contact">
+                <div><dt>Nama pembeli</dt><dd>{{ draft().buyerName?.trim() }}</dd></div>
+                <div><dt>Nomor HP</dt><dd>{{ draft().buyerPhone?.trim() }}</dd></div>
+                @if (draft().buyerEmail?.trim(); as email) {
+                  <div><dt>Email</dt><dd>{{ email }}</dd></div>
+                }
+                <div>
+                  <dt>Alamat pengiriman</dt>
+                  <dd>{{ draft().detail?.trim() }}</dd>
+                  <dd>
+                    @if (draft().village?.trim(); as village) { {{ village }}, }
+                    {{ draft().district?.trim() }}, {{ draft().city?.trim() }},
+                    {{ draft().province?.trim() }} {{ draft().postalCode?.trim() }}
+                  </dd>
+                  @if (draft().landmark?.trim(); as landmark) { <dd>Patokan · {{ landmark }}</dd> }
+                </div>
+              </dl>
+              <button class="control" type="button" [attr.aria-disabled]="!!busy()" (click)="edit()">Ubah data checkout</button>
+            </section>
+            <section class="checkout-panel" aria-labelledby="review-items">
+              <h2 id="review-items">Item pesanan</h2>
+              <ul class="checkout-items">
+                @for (item of summary.items; track item.variantId) {
+                  <li>
+                    <div><strong>{{ lineLabel(item) }}</strong><p>{{ item.quantity }} × {{ formatPrice(item.unitPriceIdr) }}</p></div>
+                    <strong>{{ formatPrice(item.subtotalIdr) }}</strong>
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
+          <section class="checkout-panel checkout-costs" aria-labelledby="review-costs">
+            <h2 id="review-costs">Ringkasan biaya</h2>
+            <dl class="checkout-totals">
+              <div><dt>Subtotal item</dt><dd>{{ formatPrice(summary.subtotalIdr) }}</dd></div>
+              <div><dt>Pengiriman Reguler</dt><dd>{{ formatPrice(summary.shippingFeeIdr) }}</dd></div>
+              <div class="checkout-total"><dt>Total</dt><dd>{{ formatPrice(summary.totalIdr) }}</dd></div>
+            </dl>
+            <p>Bayar dengan Transfer Bank Manual</p>
+            <button class="control primary-control" type="button" [attr.aria-disabled]="!!busy()" (click)="send()">Kirim pesanan</button>
+          </section>
+        </div>
+      }
+    }
+    @default {
+      <a class="back-link" [routerLink]="busy() ? null : cartPath()" [state]="{ checkoutReturn: blocked() ? 'repair' : 'checkout' }"
+        [attr.aria-disabled]="busy() ? 'true' : null">Kembali ke keranjang</a>
+      @if (cart.readError()) {
+        <p class="checkout-notice" role="status">{{ cart.readError() }}</p>
+        <button type="button" class="control" data-checkout-cart-retry
+          [attr.aria-disabled]="cart.reading()" (click)="reloadCart()">Coba baca keranjang lagi</button>
+      } @else if (cart.ready() && !cart.items()?.length) {
+        <p class="checkout-notice" role="status">Keranjang kosong.</p>
+        <a class="control primary-control" [routerLink]="prefix() + '/products'">Lanjut belanja</a>
+      } @else if (cart.ready() && blocked()) {
+        <p class="checkout-notice" role="status">Perbaiki pilihan sebelum checkout.</p>
+        <a class="control primary-control" [routerLink]="cartPath()" [state]="{ checkoutReturn: 'repair' }">Perbaiki keranjang</a>
+      } @else if (cart.ready()) {
+        <form class="checkout-form" autocomplete="off" novalidate (submit)="review($event)">
+          @if (validation().length) {
+            <section class="checkout-notice" aria-labelledby="checkout-errors">
+              <h2 id="checkout-errors">Periksa kolom berikut</h2>
+              <ul class="checkout-issues">
+                @for (field of validation(); track field.key) {
+                  <li><a [href]="'#checkout-' + field.key" (click)="focusField($event, field.key)">{{ field.label }}</a></li>
+                }
+              </ul>
+            </section>
+          }
+          @if (remediation() === 'shipping') {
+            <button class="control" type="button" [attr.aria-disabled]="!!busy()" (click)="!busy() && focusField()">Periksa alamat</button>
+          }
+          @for (group of groups; track group.label) {
+            <fieldset class="checkout-panel">
+              <legend>{{ group.label }}</legend>
+              @for (field of group.fields; track field.key) {
+                @let id = 'checkout-' + field.key;
+                @let error = errors()[field.key];
+                <div class="checkout-field">
+                  <label [for]="id">{{ field.label }} @if (!('optional' in field)) { <span class="required-mark">· Wajib</span> }</label>
+                  @if ('hint' in field) { <p [id]="id + '-hint'" class="field-hint">{{ field.hint }}</p> }
+                  <input #value [id]="id" [type]="'type' in field ? field.type : 'text'"
+                    [attr.inputmode]="'inputMode' in field ? field.inputMode : null" autocomplete="off"
+                    [required]="!('optional' in field)" [readOnly]="!!busy()" [value]="draft()[field.key] ?? ''"
+                    (input)="editField(field.key, value.value)" [attr.aria-invalid]="error ? 'true' : null"
+                    [attr.aria-describedby]="(error ? id + '-error ' : '') + ('hint' in field ? id + '-hint' : '') || null">
+                  @if (error) { <p [id]="id + '-error'" class="checkout-error">{{ error }}</p> }
+                </div>
+              }
+            </fieldset>
+          }
+          <button class="control primary-control" type="submit" [attr.aria-disabled]="!!busy()">
+            {{ remediation() ? 'Coba tinjau lagi' : 'Tinjau pesanan' }}
+          </button>
+        </form>
+      }
+    }
+  }
+}

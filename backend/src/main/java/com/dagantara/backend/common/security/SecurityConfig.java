@@ -22,6 +22,7 @@ import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_API_PRODUCTS
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CART;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CART_ITEM;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_CHECKOUT;
+import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_IDENTITY;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_LOGO;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCTS;
 import static com.dagantara.backend.common.api.ApiRoutes.STOREFRONT_PAGE_PRODUCT_ID;
@@ -61,6 +62,8 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.POST, STOREFRONT_SHOP + "/api/v1/orders/{orderId:[0-9a-fA-F-]{36}}/payment/proofs"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_LOGO + "/{logoId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_LOGO + "/{logoId}"),
+                paths.matcher(HttpMethod.GET, STOREFRONT_IDENTITY),
+                paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_IDENTITY),
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS),
                 paths.matcher(HttpMethod.GET, STOREFRONT_API_PRODUCTS + "/{productId}"),
                 paths.matcher(HttpMethod.GET, STOREFRONT_SHOP + STOREFRONT_API_PRODUCTS),

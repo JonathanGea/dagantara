@@ -1,0 +1,153 @@
+@if (id() && panel().state !== 'denied') {
+  <a class="order-action" [routerLink]="listPath" [queryParams]="{page: page()}" [state]="{orderFocus: id()}">Kembali ke pesanan</a>
+}
+<h1 id="order-title" tabindex="-1">{{ order()?.orderNumber ?? (id() ? 'Detail pesanan' : 'Pesanan') }}</h1>
+
+@switch (panel().state) {
+  @case ('loading') {
+    <p role="status">{{ id() ? 'Memuat detail pesanan…' : 'Memuat pesanan…' }}</p>
+  }
+  @case ('missing') {
+    <p id="order-missing" tabindex="-1" role="alert">Pesanan tidak tersedia.</p>
+  }
+  @case ('denied') {
+    <p id="order-denied" tabindex="-1" role="alert">Akses ditolak. Pesanan tidak dapat dibaca.</p>
+    <button class="order-action" type="button" (click)="retry()">Coba lagi</button>
+  }
+  @case ('error') {
+    <p role="alert">{{ id() ? 'Detail pesanan gagal dimuat.' : 'Daftar pesanan gagal dimuat.' }}</p>
+    <button class="order-action" type="button" (click)="retry()">Coba lagi</button>
+  }
+}
+
+@if (list(); as result) {
+  @if (result.meta.totalElements === 0) {
+    <p role="status">Belum ada pesanan.</p>
+  } @else {
+    <p class="summary" role="status">{{ result.meta.totalElements }} pesanan · Halaman {{ result.meta.page + 1 }} dari {{ result.meta.totalPages }}</p>
+    <table class="orders-table" role="table" aria-label="Daftar pesanan">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">Nomor pesanan</th>
+          <th role="columnheader" scope="col">Dibuat</th>
+          <th role="columnheader" scope="col">Total</th>
+          <th role="columnheader" scope="col">Status transaksi</th>
+          <th role="columnheader" scope="col">Status pemenuhan</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (row of result.rows; track row.id) {
+          <tr role="row">
+            <td role="cell"><a class="order-action" [id]="'order-link-' + row.id" [routerLink]="[listPath, row.id]"
+              [queryParams]="{page: result.meta.page}" (click)="rememberOrder($event, row.id)">{{ row.orderNumber }}</a></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">Dibuat</span><time [attr.datetime]="row.createdAt">{{ formatTime(row.createdAt) }}</time></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">Total</span><span>{{ rupiah.format(row.totalIdr) }}</span></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">Status transaksi</span><span class="status">{{ transactionLabels[row.transactionStatus] ?? row.transactionStatus }}</span></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">Status pemenuhan</span><span class="status">{{ row.fulfillmentStatus ? (fulfillmentLabels[row.fulfillmentStatus] ?? row.fulfillmentStatus) : 'Belum ada status pemenuhan' }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (result.meta.totalPages > 1) {
+      <nav class="pagination" aria-label="Halaman pesanan">
+        @if (!result.meta.first) {
+          <a class="order-action" [routerLink]="listPath" [queryParams]="{page: result.meta.page - 1}">Sebelumnya</a>
+        }
+        @if (!result.meta.last) {
+          <a class="order-action" [routerLink]="listPath" [queryParams]="{page: result.meta.page + 1}">Berikutnya</a>
+        }
+      </nav>
+    }
+  }
+}
+
+@if (order(); as item) {
+  <p class="summary" role="status">Dibuat <time [attr.datetime]="item.createdAt">{{ formatTime(item.createdAt) }}</time></p>
+  <dl class="order-status">
+    <div><dt>Status transaksi</dt><dd><span class="status">{{ transactionLabels[item.transactionStatus] ?? item.transactionStatus }}</span></dd></div>
+    <div><dt>Status pemenuhan</dt><dd><span class="status">{{ item.fulfillmentStatus ? (fulfillmentLabels[item.fulfillmentStatus] ?? item.fulfillmentStatus) : 'Belum ada status pemenuhan' }}</span></dd></div>
+    @if (item.reservationExpired || item.transactionStatus === 'PENDING_PAYMENT') {
+      <div><dt>Reservasi</dt><dd>
+        @if (item.reservationExpired) { <strong>Reservasi kedaluwarsa</strong><br> }
+        Tenggat <time [attr.datetime]="item.reservationExpiresAt">{{ formatTime(item.reservationExpiresAt) }}</time>
+      </dd></div>
+    }
+  </dl>
+
+  <div class="detail-grid">
+    <section class="panel wide" aria-labelledby="order-items">
+      <h2 id="order-items">Item pesanan</h2>
+      <ul class="items">
+        @for (line of item.items; track $index) {
+          <li>
+            <div><strong>{{ line.productName }}</strong><p>{{ line.variantName }}</p><p>SKU {{ line.sku }}</p></div>
+            <div><p>{{ line.quantity }} × {{ rupiah.format(line.unitPriceIdr) }}</p><strong>{{ rupiah.format(line.subtotalIdr) }}</strong></div>
+          </li>
+        }
+      </ul>
+    </section>
+    <section class="panel" aria-labelledby="order-totals">
+      <h2 id="order-totals">Tagihan</h2>
+      <dl class="fields amounts">
+        <div><dt>Subtotal</dt><dd>{{ rupiah.format(item.subtotalIdr) }}</dd></div>
+        <div><dt>Ongkir</dt><dd>{{ rupiah.format(item.shippingFeeIdr) }}</dd></div>
+        <div class="total"><dt>Total</dt><dd>{{ rupiah.format(item.totalIdr) }}</dd></div>
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="order-buyer">
+      <h2 id="order-buyer">Kontak dan alamat tujuan</h2>
+      <dl class="fields">
+        <div><dt>Nama</dt><dd>{{ item.buyerName }}</dd></div>
+        <div><dt>Nomor HP</dt><dd>{{ item.buyerPhone }}</dd></div>
+        @if (item.buyerEmail) { <div><dt>Email</dt><dd>{{ item.buyerEmail }}</dd></div> }
+        <div><dt>Alamat tujuan</dt><dd>{{ destination(item.destination) }}</dd></div>
+        @if (item.destination.landmark) { <div><dt>Patokan</dt><dd>{{ item.destination.landmark }}</dd></div> }
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="order-payment">
+      <h2 id="order-payment">Pembayaran</h2>
+      <dl class="fields">
+        <div><dt>Metode</dt><dd>{{ methodLabels[item.paymentMethod] ?? item.paymentMethod }}</dd></div>
+        <div><dt>Status bukti</dt><dd><span class="status">{{ proofLabels[item.proofStatus] ?? item.proofStatus }}</span></dd></div>
+        @if (item.reviewReason) { <div><dt>Alasan perbaikan</dt><dd>{{ item.reviewReason }}</dd></div> }
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="order-shipping">
+      <h2 id="order-shipping">Pengiriman</h2>
+      <dl class="fields">
+        <div><dt>Metode</dt><dd>{{ methodLabels[item.shippingMethod] ?? item.shippingMethod }}</dd></div>
+        <div><dt>Status</dt><dd>{{ item.fulfillmentStatus ? (fulfillmentLabels[item.fulfillmentStatus] ?? item.fulfillmentStatus) : 'Belum ada status pemenuhan' }}</dd></div>
+        @if (item.carrier) { <div><dt>Kurir</dt><dd>{{ item.carrier }}</dd></div> }
+        @if (item.trackingNumber || item.fulfillmentStatus === 'SHIPPED' || item.fulfillmentStatus === 'RECEIVED') {
+          <div><dt>Resi</dt><dd>{{ item.trackingNumber || 'Resi belum dicatat' }}</dd></div>
+        }
+      </dl>
+    </section>
+    <section class="panel wide" aria-labelledby="order-history-title">
+      <h2 id="order-history-title" tabindex="-1">Riwayat pesanan</h2>
+      @let events = history();
+      @switch (events.state) {
+        @case ('loading') { <p role="status">Memuat riwayat pesanan…</p> }
+        @case ('error') {
+          <p role="alert">Riwayat pesanan gagal dimuat.</p>
+          <button class="order-action" type="button" (click)="retryHistory(item.id)">Coba muat riwayat lagi</button>
+        }
+        @case ('ready') {
+          @if (events.data.length) {
+            <p class="visually-hidden" role="status">{{ events.data.length }} catatan riwayat dimuat.</p>
+            <ol class="history">
+              @for (event of events.data; track $index) {
+                <li>
+                  <div><strong>{{ eventLabels[event.eventType] ?? event.eventType }}</strong><p>{{ historyResults[event.result] ?? event.result }}</p></div>
+                  <div><time [attr.datetime]="event.occurredAt">{{ formatTime(event.occurredAt) }}</time><p>{{ actorLabels[event.actorType] ?? event.actorType }}@if (event.actorType === 'STAFF' && event.actorId) { · {{ event.actorId }}}</p></div>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p role="status">Belum ada riwayat.</p>
+          }
+        }
+      }
+    </section>
+  </div>
+}
