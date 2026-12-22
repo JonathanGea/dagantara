@@ -3,7 +3,8 @@ import { ProductPreview } from './features/product-management/product-preview';
 import { StaffList } from './features/user-management/staff-list';
 import { InventoryPage } from './features/inventory/inventory-page';
 import { StoreIdentityPage } from './features/store-settings/store-identity-page';
-import { navigation, productsPage, settingsPage } from './layout/navigation';
+import { OrderPage } from './features/orders/order-page';
+import { navigation, ordersPage, productsPage, settingsPage } from './layout/navigation';
 
 const sections: Route[] = navigation.flatMap((group) =>
   group.pages.map((page) => ({
@@ -30,6 +31,8 @@ const adminRoutes: Route[] = [
   { path: 'tim-akses/role/:id/izin', title: 'Ubah izin role | Dagantara', component: StaffList, data: { page: navigation[2].pages[1], group: navigation[2].label } },
   { path: 'tim-akses/role/:id', title: 'Detail role | Dagantara', component: StaffList, data: { page: navigation[2].pages[1], group: navigation[2].label } },
   ...sections,
+  { path: ordersPage.path, title: 'Pesanan | Dagantara', component: OrderPage, data: { page: ordersPage } },
+  { path: `${ordersPage.path}/:orderId`, title: 'Detail pesanan | Dagantara', component: OrderPage, data: { page: ordersPage, detail: true } },
   {
     path: settingsPage.path,
     title: 'Identitas toko | Dagantara',

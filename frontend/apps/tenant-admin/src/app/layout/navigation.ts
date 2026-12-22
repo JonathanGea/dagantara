@@ -4,6 +4,7 @@ export interface NavigationPage {
 }
 
 export const productsPage: NavigationPage = { label: 'Produk', path: 'katalog/produk' };
+export const ordersPage: NavigationPage = { label: 'Pesanan', path: 'pesanan' };
 
 export const navigation = [
   {
